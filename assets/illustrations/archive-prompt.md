@@ -1,0 +1,7 @@
+# Story archive illustration
+
+Created with the built-in Imagegen tool. Project asset: `story-archive.webp`, 1536 × 1024. Conceptual decorative illustration, not an actual venue or specific script.
+
+## Final prompt
+
+Use case: illustration-story. Create a premium wide landscape 3:2 editorial illustration for the background of an immersive roleplaying story library website. A theatrical archivist's desk, top down with slight depth, deep warm charcoal ink and oxblood palette, tactile engraved paper collage and realistic dimensional paper shadows. Keep the central 65 percent calm nearly empty dark desk for UI content overlay. Rich intricate objects concentrated on the far right edge and upper right: small layered paper Chinese pavilion, Japanese torii, antique theatrical half-mask, folded cream script pages without text, red wax sealed love letter, tiny rose, red thread weaving between them. Lower left corner: partial fan and old cinema ticket without text, mostly outside frame. The scene feels magical, inviting and sophisticated, spanning romance, mystery and historic fantasy. Warm antique gold highlights, restrained jade details, ivory paper, red velvet. Strong light and shadow and detailed artisan craftsmanship. No typography, no letters, no numbers, no UI, no borders, no watermarks. The dark central negative space must remain dark and quiet, no clutter. Match a luxurious handcrafted paper theatre storybook illustration rather than cartoon clipart.

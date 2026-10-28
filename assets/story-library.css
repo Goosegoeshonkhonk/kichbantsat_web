@@ -1,0 +1,43 @@
+/* Compact story folders on the theatre archivist's desk. */
+#v-list{position:relative;isolation:isolate;overflow:hidden;min-height:100vh}
+.library-scenery{position:absolute;inset:0 0 auto;height:920px;z-index:-1;pointer-events:none;overflow:hidden;animation:library-open 1.1s var(--ease-out) both}
+.library-scenery img{width:100%;height:100%;object-fit:cover;object-position:center top;mask-image:linear-gradient(#000 30%,transparent 100%)}
+#v-list .archive-header{display:block;padding:54px 0 36px;min-height:265px;max-width:760px}
+#v-list .archive-header h1{font-size:clamp(42px,5.4vw,64px);line-height:1.02;max-width:22ch;text-shadow:0 3px 14px var(--night)}
+#v-list .archive-header p{font-size:13px;max-width:49ch;margin-top:18px;color:var(--cream);line-height:1.8;text-shadow:0 2px 6px #000}
+#v-list .archive-tools{padding:20px 24px;background:var(--night-2);border:1px solid var(--night-line);border-radius:4px;gap:30px;align-items:center}
+#v-list .archive-filters{max-height:144px;gap:6px;padding:0 6px 0 0;scrollbar-width:thin;scrollbar-color:var(--red) var(--night-2)}
+#v-list .archive-filters button{background:transparent;border:0;border-bottom:1px solid var(--night-line);border-radius:0;font-size:12px;padding:8px 10px;min-height:40px}
+#v-list .archive-filters button[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+#v-list .archive-search{font-size:11px;gap:8px}#v-list .archive-search input{background:var(--night);font-size:12px}
+#v-list .archive-count{margin:22px 0 26px;color:var(--cream-2)}
+#v-list .archive-grid,.archive-preview .archive-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 24px}
+#v-list .archive-card,.archive-preview .archive-card{display:grid;grid-template-columns:126px minmax(0,1fr);gap:22px;align-items:start;background:var(--paper);color:var(--ink);padding:24px;position:relative;box-shadow:8px 16px 28px -22px #000b;border-radius:0 4px 4px 4px;transition:transform .3s var(--ease-out),box-shadow .3s var(--ease-out)}
+#v-list .archive-card::before,.archive-preview .archive-card::before{content:'';position:absolute;top:-8px;left:0;width:90px;height:9px;border-radius:4px 4px 0 0;background:var(--paper)}
+#v-list .archive-card:nth-child(even),.archive-preview .archive-card:nth-child(even){background:#e2d8c7;--folder-paper:#e2d8c7}
+#v-list .archive-card:nth-child(even)::before,.archive-preview .archive-card:nth-child(even)::before{background:var(--folder-paper)}
+#v-list .archive-art,.archive-preview .archive-art{width:100%;padding:0;background:none;box-shadow:5px 9px 16px -9px #35251f80;transform:rotate(-3deg)!important;overflow:hidden;transition:transform .3s var(--ease-out)}
+#v-list .archive-art::after,.archive-preview .archive-art::after{display:none}
+#v-list .archive-art img,.archive-preview .archive-art img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;transform:none}
+.archive-copy{min-width:0}
+#v-list .archive-tags,.archive-preview .archive-tags{color:var(--red-ink);font-size:10px;font-weight:600;line-height:1.6;margin:0 0 8px}
+#v-list .archive-title,.archive-preview .archive-title{color:var(--ink)}
+#v-list .archive-card h2,.archive-preview .archive-card h2{font-size:27px;line-height:1.05;margin:0;letter-spacing:0}
+#v-list .archive-card p,.archive-preview .archive-card p{font-size:12px;line-height:1.65;color:var(--ink-2);margin:12px 0 0;max-width:40ch;min-height:0!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#v-list .archive-facts,.archive-preview .archive-facts{color:var(--ink-2);font-size:10px!important;gap:6px 12px;line-height:1.6;margin-top:14px;padding-top:12px;border-top:1px solid var(--paper-3)}
+#v-list .archive-price,.archive-preview .archive-price{color:var(--ink);margin-left:0;font-weight:600}
+.archive-read{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:44px;padding:12px 0 0;background:none;border:0;color:var(--red-ink);font:600 11px var(--body);text-align:left}.archive-read svg{transition:transform .25s var(--ease-out)}
+@media(hover:hover){#v-list .archive-card:hover,.archive-preview .archive-card:hover{transform:translateY(-4px);box-shadow:10px 22px 35px -20px #000c}#v-list .archive-card:hover .archive-art,.archive-preview .archive-card:hover .archive-art{transform:rotate(0deg)!important}.archive-read:hover svg{transform:translateX(4px)}}
+.archive-card:focus-within{outline:2px solid var(--signature-red);outline-offset:5px}
+.archive-preview .archive-card:last-child:nth-child(odd){grid-column:1/-1;grid-template-columns:100px minmax(0,1fr);max-width:none}.archive-preview .archive-card:last-child:nth-child(odd) .archive-copy{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}.archive-preview .archive-card:last-child:nth-child(odd) .archive-copy p{grid-column:2;grid-row:1/4;margin-top:0;align-self:center}.archive-preview .archive-card:last-child:nth-child(odd) .archive-copy .archive-read{grid-column:2}.archive-preview .archive-card:last-child:nth-child(odd) .archive-facts{grid-column:1}
+@keyframes library-open{from{opacity:.5;transform:translateY(-12px)}to{opacity:1;transform:none}}
+@media(max-width:1000px){#v-list .archive-card,.archive-preview .archive-card{grid-template-columns:100px minmax(0,1fr);padding:20px;gap:16px}#v-list .archive-card h2,.archive-preview .archive-card h2{font-size:25px}}
+@media(max-width:767px){.library-scenery{height:670px;opacity:.8}.library-scenery img{object-position:70% top}#v-list .archive-header{padding:32px 0 24px;min-height:0}#v-list .archive-header h1{font-size:44px;max-width:13ch}#v-list .archive-header p{font-size:12px;max-width:34ch}#v-list .archive-tools{padding:16px;gap:16px;flex-direction:column-reverse;align-items:stretch}#v-list .archive-filters{max-height:none;gap:6px;padding:0 0 6px}#v-list .archive-filters button{min-height:44px;font-size:11px}#v-list .archive-grid,.archive-preview .archive-grid{grid-template-columns:1fr;gap:26px}#v-list .archive-card,.archive-preview .archive-card{grid-template-columns:90px minmax(0,1fr);gap:16px;padding:20px 16px}#v-list .archive-card h2,.archive-preview .archive-card h2{font-size:25px}#v-list .archive-tags,.archive-preview .archive-tags{font-size:9px}#v-list .archive-card p,.archive-preview .archive-card p{font-size:11px;line-height:1.7;-webkit-line-clamp:3}#v-list .archive-facts,.archive-preview .archive-facts{font-size:10px!important;margin-top:10px;padding-top:10px}.archive-preview .archive-card:last-child:nth-child(odd){grid-template-columns:90px minmax(0,1fr)}.archive-preview .archive-card:last-child:nth-child(odd) .archive-copy{display:block}.archive-preview .archive-card:last-child:nth-child(odd) .archive-copy p{margin-top:12px}#v-list .archive-count{font-size:11px;margin-block:18px 24px}}
+@media(prefers-reduced-motion:reduce){.library-scenery{animation:none}#v-list .archive-card,.archive-preview .archive-card,#v-list .archive-art,.archive-preview .archive-art,.archive-read svg{transition:none}}
+@media(max-width:767px){.library-scenery::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#191718c9, #19171840 75%,transparent)}#v-list .archive-header h1{max-width:13ch}}
+.archive-criteria{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:16px;align-items:end;border-top:1px solid var(--night-line);padding-top:18px}
+.archive-criteria label{display:grid;gap:8px;font-size:11px;color:var(--cream-2);min-width:0}
+.archive-criteria select{width:100%;min-height:44px;padding:10px 28px 10px 12px;border:1px solid var(--night-line);border-radius:3px;background:var(--night);color:var(--cream);font:12px var(--body);color-scheme:dark}
+.archive-reset{min-height:44px;padding:10px 12px;background:none;border:1px solid var(--night-line);border-radius:3px;color:var(--cream);font:12px var(--body)}.archive-reset:hover{background:var(--night-3)}
+.archive-filter-note{grid-column:1/-1;font-size:10px;color:var(--cream-2);line-height:1.6;margin:0}
+@media(max-width:767px){#v-list .archive-tools{display:grid;grid-template-columns:minmax(0,1fr)}#v-list .archive-search{grid-row:1}#v-list .archive-filters{grid-row:2}.archive-criteria{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.archive-criteria select{font-size:11px}.archive-criteria label{font-size:10px}.archive-reset{font-size:11px}}

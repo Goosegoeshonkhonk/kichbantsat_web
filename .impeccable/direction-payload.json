@@ -1,0 +1,115 @@
+{
+  "title": "Chọn thế giới hình ảnh cho web khách",
+  "question": "Xúc xắc chỉ định Quầy điện tín đêm. Giữ, lấy phương án khác, hay quay lại.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Quầy điện tín đêm",
+      "kicker": "THE ROLL",
+      "lineage": "Bưu điện Đông Dương 1930, điện tín giấy đục lỗ, con dấu cao su",
+      "thesis": "Mỗi khung giờ là một dòng điện tín: ngắn, có dấu, tính tiền theo đầu người như điện tín tính theo chữ. Từ chối kiểu hero tối chữ serif máu đỏ của mọi quán cùng loại.",
+      "palette": ["#0B1020", "#F1E6C8", "#4B3FB5", "#B5321F", "#C89B3C"],
+      "materials": ["giấy điện tín kem đục lỗ", "mực dấu tím", "dấu đỏ ĐÃ CỌC", "mặt quầy gỗ tối"],
+      "viewport": "Nền đêm xanh đen. Một tờ điện tín kem chiếm 70% màn điện thoại: tiêu đề kịch bản gõ máy, ngay dưới là ô SỐ NGƯỜI to nhất màn; các dòng khung giờ in lại tức thì theo số người, mỗi dòng kết bằng dấu PHÙ HỢP / CẦN ĐỦ 5 / CÒN 2. Nút GIỮ CHỖ là con dấu đỏ ở chân tờ.",
+      "risk": "Dễ trượt thành trang phục cổ trang nếu chữ máy gõ phủ mọi thứ; chữ thân phải là sans hiện đại, chỉ dòng điện tín mới gõ máy.",
+      "raised": [
+        {"from": "challenger-split-flap", "raise": "Các dòng khung giờ là một bảng sống xếp theo giờ, cột không bao giờ đổi, chỉ nội dung lật."},
+        {"from": "challenger-miura", "raise": "Một ô SỐ NGƯỜI kéo cả tờ điện tín in lại cùng lúc, không chỉnh từng dòng."},
+        {"from": "challenger-algorave", "raise": "Trạng thái sắp đổi được báo trước khi đổi: dòng “SẮP ĐỦ NHÓM” nhấp nháy hổ phách trước khi thành CA."},
+        {"from": "challenger-zine", "raise": "Màu nằm ở tờ giấy, không ở nhãn: chờ cọc là tờ kem, đã cọc là tờ có dấu đỏ, huỷ là tờ xám."},
+        {"from": "challenger-screenprint", "raise": "Dấu chồng dấu: ĐÃ CỌC in đè lên ĐÃ GIỮ CHỖ bằng mực trong, hai trạng thái cùng đọc được."},
+        {"from": "challenger-coil", "raise": "Mỗi dòng điện tín giữ đúng một thước đo 32 ký tự, không dòng nào dài hơn."}
+      ]
+    },
+    {
+      "id": "model-pick",
+      "label": "Vé rạp đêm",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "Vé xé rạp chiếu phim, bảng ghế, đèn marquee",
+      "thesis": "Đặt ca như đặt vé suất tối: chọn số ghế, thấy ghế trống trong phòng, cuống vé là mã đặt chỗ.",
+      "palette": ["#120F0E", "#E9DFC9", "#C8102E", "#E8B04B"],
+      "materials": ["cuống vé răng cưa", "ghế nhung đỏ", "đèn marquee"],
+      "viewport": "Marquee tên kịch bản, dưới là sơ đồ ghế 7 chỗ của từng khung giờ, ghế đã có người tô đậm; chọn số người là chọn ghế.",
+      "risk": "Quen thuộc với khách CGV nên dễ hiểu ngay, nhưng cũng là chỗ phần lớn bản dựng trong ngành này rơi vào."
+    },
+    {
+      "id": "challenger-split-flap",
+      "label": "Bảng lật nhà ga",
+      "verdict": "competitive",
+      "lineage": "Bảng split-flap ga tàu giờ cao điểm",
+      "thesis": "Khung giờ là bảng khởi hành: hàng xếp theo giờ, cột cố định, chữ lật từng ký tự khi còn chỗ đổi.",
+      "palette": ["#0A0A0A", "#F4F4F4", "#E0A41B", "#8E1F0B"],
+      "materials": ["mặt lật đen sơn trắng", "khung thép chải", "đèn hàng hổ phách"],
+      "viewport": "Bảng khởi hành toàn màn: GIỜ · PHÒNG · KIỂU · CÒN CHỖ · TRẠNG THÁI, số người của khách đổi cột CÒN CHỖ lật tức thì.",
+      "case": "Thắng về độ rõ sản phẩm (bảng slot sống), thua về nhận diện: khách trẻ không thấy mình ở ga tàu, và tối bí ẩn chỉ còn là màu đen.",
+      "risk": "Thành đồ chơi retro nếu lưới không nghiêm.",
+      "hero": "https://impeccable.style/worlds/cards/signals-instruments-split-flap-concourse-hero.webp"
+    },
+    {
+      "id": "challenger-algorave",
+      "label": "Sàn algorave",
+      "verdict": "declined",
+      "lineage": "Live coding nhạc trên sàn nhảy",
+      "palette": ["#000000", "#39FF14", "#FF2BD6", "#FFB000"],
+      "materials": ["mã nguồn chiếu lên tường", "phosphor"],
+      "case": "Khách đặt chỗ không nhận ra mình trong một buffer mã; sản phẩm mất rõ ràng.",
+      "kept": "Báo trước thay đổi trước khi nó xảy ra.",
+      "hero": "https://impeccable.style/worlds/cards/medium-native-algorave-source-floor-hero.webp"
+    },
+    {
+      "id": "challenger-coil",
+      "label": "Tháp đất cuộn",
+      "verdict": "declined",
+      "lineage": "Tháp gốm xây bằng dây đất",
+      "palette": ["#8B4A2B", "#C9A27E", "#F2E8DA", "#3B2A1E"],
+      "materials": ["đất nung", "sườn trắng"],
+      "case": "Không có liên hệ với trinh thám hay đặt chỗ; khách không nhận ra, sản phẩm không rõ.",
+      "kept": "Mỗi dòng giữ đúng một thước đo.",
+      "hero": "https://impeccable.style/worlds/cards/clay-ceramics-fracture-coiled-earth-tower-hero.webp"
+    },
+    {
+      "id": "challenger-miura",
+      "label": "Tấm gấp Miura",
+      "verdict": "declined",
+      "lineage": "Origami Miura, một lần kéo mở cả tấm",
+      "palette": ["#FFFFFF", "#D4AF37", "#9AA3B2", "#BFD7EA"],
+      "materials": ["giấy trắng", "lá vàng"],
+      "case": "Đẹp về cơ học nhưng xa khách chơi board game; không nói được chuyện cọc hay nhóm.",
+      "kept": "Một thao tác kéo mở cả hệ thống.",
+      "hero": "https://impeccable.style/worlds/cards/paper-folds-pleats-deployable-miura-orbit-sheet-hero.webp"
+    },
+    {
+      "id": "challenger-screenprint",
+      "label": "Đoàn rước in lụa",
+      "verdict": "declined",
+      "lineage": "In lụa chồng màu trên giấy dó",
+      "palette": ["#FFFFFF", "#00B4D8", "#F5A623", "#D62828"],
+      "materials": ["mực trong chồng màu", "giấy dó"],
+      "case": "Giàu hình nhưng rực và sáng, ngược với thế giới tối bí ẩn đã pin; sản phẩm chìm dưới hình.",
+      "kept": "Hai lớp chồng nhau vẫn đọc được cả hai.",
+      "hero": "https://impeccable.style/worlds/cards/ink-pigment-printmaking-screenprint-transparent-overlap-hero.webp"
+    },
+    {
+      "id": "challenger-zine",
+      "label": "Zine photocopy",
+      "verdict": "declined",
+      "lineage": "Trang trong zine photo trên giấy màu",
+      "palette": ["#F2C230", "#1A1A1A", "#E04E2E", "#9CC5E5"],
+      "materials": ["giấy copy màu", "mực toner"],
+      "case": "Giấy sáng, một cột chữ dài: không chịu được bảng khung giờ và trạng thái cọc.",
+      "kept": "Màu là tờ giấy, không phải nhãn.",
+      "hero": "https://impeccable.style/worlds/cards/rw-copy-shop-zine-interior-hero.webp"
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "canon": true,
+  "canonCard": {
+    "label": "Chuẩn ngành",
+    "thesis": "Trang quán board game trinh thám như mọi quán: nền đen, serif máu đỏ, ảnh kịch bản làm hero, nút Đặt lịch đỏ.",
+    "palette": ["#0D0D0D", "#EDE4D3", "#B5321F", "#C9A24D"],
+    "materials": ["ảnh hero", "serif hiển thị", "thẻ bo góc"],
+    "viewport": "Hero ảnh toàn màn, tiêu đề serif, 3 thẻ thông tin, nút đỏ.",
+    "risk": "Không phân biệt được với đối thủ, đúng như thiết kế."
+  },
+  "steer": true
+}

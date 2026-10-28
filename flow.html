@@ -1,0 +1,162 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sơ đồ vận hành Kịch bản sát</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one column of diagrams on the night ground, each with a short lead. */
+:root{--bg:#0B1020;--bg2:#121A33;--line:#2A3560;--fg:#EEE4CC;--fg2:#BDB49E;--fg3:#A69D87;--brass:#E2BC66;--red:#D64A33;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.55 'Be Vietnam Pro',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding-block:48px 96px;padding-inline:16px}
+@media(min-width:720px){.wrap{padding-inline:24px}}
+h1{font:400 clamp(40px,7vw,64px)/.95 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em;margin:0}
+h1 em{font-style:normal;color:var(--brass)}
+.lede{margin-top:16px;max-width:60ch;color:var(--fg2);font-size:17px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+nav a{color:var(--brass);font-size:13.5px;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 12px}
+nav a:hover{border-color:var(--brass)}
+section{margin-top:72px;scroll-margin-top:24px}
+h2{font:400 28px/1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em;margin:0}
+.lead{margin:12px 0 20px;max-width:64ch;color:var(--fg2)}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:20px;overflow-x:auto}
+pre.mermaid{margin:0;background:none}
+ol,ul{color:var(--fg2);padding-left:20px}
+li{margin:4px 0}
+b{color:var(--fg);font-weight:600}
+.note{margin-top:14px;font-size:14px;color:var(--fg3)}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:16px}
+th{text-align:left;font:600 11.5px/1 'Be Vietnam Pro',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--fg3);padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--fg2)}
+td b{color:var(--fg)}
+</style>
+<div class="wrap">
+  <h1>Website <em>Kịch bản sát</em> vận hành thế nào</h1>
+  <p class="lede">Sáu sơ đồ, đọc từ trên xuống: ai dùng gì, dữ liệu đi đâu, một ca sống qua những bước nào, và hệ thống nhắc ai lúc nào.</p>
+  <nav><a href="#kientruc">1. Kiến trúc</a><a href="#khach">2. Luồng khách</a><a href="#ca">3. Vòng đời ca</a><a href="#quyen">4. Ba vai trò</a><a href="#nhac">5. Nhắc lịch</a><a href="#sauca">6. Sau ca</a><a href="#auto">7. Tự động hoá</a></nav>
+
+  <section id="kientruc"><h2>1. Kiến trúc</h2>
+  <p class="lead">Một website Next.js cho khách và nhân viên, một Directus làm kho dữ liệu và admin. Mọi tích hợp bên ngoài nối vào Directus qua webhook.</p>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  K[Khách<br/>điện thoại buổi tối] --> W[Website Next.js<br/>Vercel]
+  NV[Nhân viên<br/>laptop, điện thoại] --> P[Portal /staff<br/>cùng Next.js]
+  AD[Admin] --> DA[Directus admin<br/>CMS + dữ liệu]
+  W --> D[(Directus + Postgres<br/>Neon)]
+  P --> D
+  DA --> D
+  D --> M[Meta Graph API<br/>Messenger, Instagram]
+  D --> Z[SMS, Zalo ZNS sau]
+  D --> T[Telegram bot<br/>nhóm nội bộ]
+  D --> G[Google Sheet<br/>Apps Script]
+  R2[(Ảnh bìa<br/>Cloudflare R2)] --> W
+  classDef k fill:#1B2447,stroke:#E2BC66,color:#EEE4CC
+  classDef d fill:#2A3560,stroke:#E2BC66,color:#EEE4CC
+  class K,NV,AD k
+  class D d
+  </pre></div>
+  <p class="note">Chi phí: 0 đến 125k/tháng lúc đầu, 0,7 đến 1,2 triệu khi 3 cơ sở. Zalo ZNS bật sau khi được duyệt, không đổi luồng.</p></section>
+
+  <section id="khach"><h2>2. Luồng khách</h2>
+  <p class="lead">Website là trang thông tin trước. Giữ chỗ chỉ là một bước ở cuối trang kịch bản, và cọc diễn ra trong nhóm chat.</p>
+  <div class="card"><pre class="mermaid">
+flowchart TD
+  A[Thấy bài Page, TikTok] --> B[Trang chủ: bìa nổi bật,<br/>lịch cuối tuần, người dẫn, review]
+  B --> C[Trang kịch bản:<br/>bìa, mô tả, 4 số, người dẫn, review]
+  C --> D{Muốn giữ chỗ?}
+  D -- Chưa --> E[Theo dõi kịch bản /<br/>Ghép tôi vào nhóm] --> F[Nhận tin khi có nhóm đang gom]
+  D -- Có --> G[Nhập số người, chọn ngày]
+  G --> H[Khung giờ in lại theo số người:<br/>Phù hợp / Cần đủ n / Chỉ còn n]
+  H --> I[Tên, SĐT bắt buộc,<br/>người dẫn mong muốn, nhắn người dẫn]
+  I --> J[Đóng dấu giữ chỗ → mã BK]
+  J --> K[Vào nhóm Messenger của ca]
+  K --> L[Chuyển cọc 50k/khách, gửi ảnh]
+  L --> M[Nhân viên xác nhận trong nhóm]
+  M --> N[Ca đủ điều kiện, admin xuất ca]
+  N --> O[Nhắc lịch T-24h, T-1h]
+  O --> Q[Chơi] --> R[Nhận link review trong nhóm]
+  </pre></div></section>
+
+  <section id="ca"><h2>3. Vòng đời một ca</h2>
+  <p class="lead">Một khung giờ chỉ được gọi là <b>ca</b> khi đủ năm điều kiện và admin bấm Xuất ca. Trước đó nó nằm ở Hàng chờ, nhân viên không thấy.</p>
+  <div class="card"><pre class="mermaid">
+flowchart LR
+  S1[1. Ghép nhóm] --> S2[2. Đủ team]
+  S2 --> S3[3. Cọc<br/>số tiền thực nhận<br/>hoặc admin miễn]
+  S3 --> S4[4. Chốt kịch bản,<br/>gán DM, gán phòng]
+  S4 --> C{Đủ 5 điều kiện?}
+  C -- chưa --> W[Hàng chờ:<br/>chip đỏ cho thứ còn thiếu]
+  W --> S1
+  C -- đủ --> S5[5. Xuất ca<br/>DM thấy Ca của tôi,<br/>bot đăng nhóm nội bộ]
+  S5 --> P[Chơi]
+  P --> S6[6. Đồng bộ Sheet,<br/>admin bấm Khớp]
+  S6 --> S7[7. Bot gửi link review<br/>vào nhóm chat]
+  S7 --> S8[8. Admin duyệt review<br/>→ web + Review của tôi]
+  classDef gate fill:#3D2F12,stroke:#E2BC66,color:#F2C97A
+  class C gate
+  </pre></div>
+  <table><tr><th>Điều kiện</th><th>Ai làm</th><th>Hệ thống không bao giờ</th></tr>
+  <tr><td><b>Đủ người</b> theo min của kịch bản</td><td>Khách + broadcast gom</td><td>Tự huỷ nhóm chưa đủ</td></tr>
+  <tr><td><b>Cọc</b> theo chính sách</td><td>Khách chuyển, nhân viên xác nhận, admin miễn cho khách uy tín</td><td>Tự nhả chỗ vì chưa cọc</td></tr>
+  <tr><td><b>Chốt kịch bản</b></td><td>Admin</td><td>Tự đổi kịch bản</td></tr>
+  <tr><td><b>Có DM</b></td><td>Admin, từ gợi ý theo lịch rảnh</td><td>Tự gán DM</td></tr>
+  <tr><td><b>Có phòng</b></td><td>Admin</td><td>Xếp trùng phòng</td></tr></table></section>
+
+  <section id="quyen"><h2>4. Ba vai trò</h2>
+  <p class="lead">Khách không cần tài khoản. Nhân viên thấy đúng việc của mình. Admin nhập toàn bộ dữ liệu.</p>
+  <div class="card"><pre class="mermaid">
+flowchart TB
+  subgraph Khách
+    k1[Trang chủ, Kịch bản, Tin tức,<br/>Người dẫn, Hỏi đáp, Chính sách]
+    k2[Giữ chỗ, Tra cứu, Nhóm chat]
+  end
+  subgraph Nhân viên
+    n1[Ca của tôi: chỉ ca đã xuất]
+    n2[Review của tôi: đã duyệt]
+    n3[Inbox: khi trực page]
+    n4[Nhóm ghép]
+    n5[Lịch rảnh: ngày / tuần / tuỳ chỉnh]
+  end
+  subgraph Admin
+    a1[Xuất ca + Hàng chờ + Sau ca]
+    a2[Hàng đợi, Inbox, Lịch DM, Nhóm ghép]
+    a3[Website: kịch bản, ảnh bìa,<br/>trường tự thêm, bìa nổi bật, tin, trang]
+    a4[Nhân sự, Review, Lương, Settings]
+  end
+  </pre></div></section>
+
+  <section id="nhac"><h2>5. Nhắc lịch, chống miss ca</h2>
+  <p class="lead">Cron chạy mỗi 5 phút, đọc bảng nhắc và gửi theo kênh ưu tiên. Mỗi mẫu gửi đúng một lần.</p>
+  <div class="card"><pre class="mermaid">
+gantt
+  title Mốc nhắc quanh giờ chơi (T = giờ bắt đầu ca)
+  dateFormat HH:mm
+  axisFormat %H:%M
+  section Khách
+  T-24h Nhắc lịch, nút Tôi sẽ đến   :a1, 00:00, 30m
+  T-1h  Nhắc giờ, địa chỉ           :a3, 23:00, 30m
+  section Admin + DM
+  T-3h  Tổng hợp ca, ai chưa xác nhận :b1, 21:00, 30m
+  section Người trực
+  T-1h  Gọi khách chưa bấm Tôi sẽ đến :c1, 23:00, 30m
+  </pre></div>
+  <ul><li>Kênh khách: Messenger nếu khách đã bấm nhận tin, nếu không thì SMS, rồi email. Zalo ZNS lên đầu khi có.</li><li>Kênh nội bộ: nhóm Messenger nội bộ hoặc Telegram, mỗi tin có link mở đúng màn hình portal.</li></ul></section>
+
+  <section id="sauca"><h2>6. Sau ca: Sheet và review</h2>
+  <p class="lead">Directus là nguồn sự thật. Sheet là bản sao cho kế toán, chỉ ghi ngược ba cột. Review chỉ lên web khi admin duyệt.</p>
+  <div class="card"><pre class="mermaid">
+sequenceDiagram
+  participant D as Directus
+  participant G as Google Sheet
+  participant A as Admin
+  participant N as Nhóm chat ca
+  participant K as Khách
+  participant W as Website
+  D->>G: Ca kết thúc: đẩy dòng ca (khách, cọc, thu tại quán, DM, đơn giá)
+  A->>D: Bấm Khớp Sheet sau khi đối chiếu
+  G-->>D: Chỉ 3 cột ghi ngược: ghi chú, điều chỉnh lương, đã trả
+  D->>N: Gửi link review (sau giờ kết thúc + 30 phút)
+  K->>D: Gửi review (kịch bản + người dẫn), trạng thái chờ duyệt
+  A->>D: Duyệt / gỡ từng review
+  D->>W: Chỉ review đã duyệt hiện trên web và Review của tôi
+  </pre></div></section>
+</div>

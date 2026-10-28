@@ -1,0 +1,25 @@
+/* News sits on equal editorial tracks; source artwork is never cropped. */
+.dispatch-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 28px;align-items:stretch}
+.dispatch-card{display:grid;grid-template-rows:subgrid;grid-row:span 5;gap:14px;min-width:0;padding-bottom:26px}
+.dispatch-image{height:240px;aspect-ratio:auto;background:var(--night-2);padding:12px;display:flex;align-items:center;justify-content:center}
+.dispatch-image img{width:100%;height:100%;object-fit:contain;object-position:center;filter:none}
+.dispatch-card:hover img{transform:none}
+.dispatch-image span{bottom:8px;left:8px;font-size:9px;padding:4px 6px}
+.dispatch-card time{margin:0;font-size:11px}
+.dispatch-card h2,.dispatch-card h3{margin:0;font-size:28px;line-height:1.12}
+.dispatch-card p{margin:0;font-size:13px;line-height:1.75;min-height:0!important}
+.dispatch-card .read-story{margin:0;min-height:44px;display:flex;align-items:center;font-size:12px}
+.dispatch-card:hover .read-story{text-decoration:underline;text-underline-offset:5px}
+#v-news .title,#v-news .sheet .dispatch-card h2{color:var(--cream);text-transform:none;font-weight:600}
+.post-hero{object-fit:contain;max-height:400px;background:var(--night-2)}
+/* Folder tab above, torn receipt edge below. Keep controls unmasked. */
+#side-cust #v-booking .grid>.sheet,#side-cust #v-book .case-sheet{border-radius:0 5px 0 0;position:relative;margin-top:26px;margin-bottom:14px;box-shadow:8px 18px 32px -24px #0009;overflow:visible}
+#side-cust #v-booking .grid>.sheet::before,#side-cust #v-book .case-sheet::before{content:'HỒ SƠ ĐẶT LỊCH';display:flex;align-items:center;position:absolute;inset:auto;top:-26px;left:0;height:27px;width:180px;padding:0 20px;border-radius:6px 12px 0 0;background:var(--paper);color:var(--ink-2);font:600 10px var(--body);letter-spacing:.06em;pointer-events:none}
+#side-cust #v-booking .grid>.sheet::after,#side-cust #v-book .case-sheet::after{content:'';display:block;position:absolute;inset:auto -0px -10px 0;height:11px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='11' viewBox='0 0 16 11'%3E%3Cpath fill='%23E9EAEA' d='M0 0H16V2L8 10L0 2Z'/%3E%3C/svg%3E") repeat-x top left;pointer-events:none}
+#v-book .case-head{border-bottom:1px dashed var(--paper-3);padding-bottom:22px}
+#v-book .case-sheet .line{border-radius:3px}
+#v-book .case-place{border:1px solid var(--paper-3);padding:10px 12px}
+@media(min-width:768px) and (max-width:1023px){.dispatch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){.dispatch-grid{grid-template-columns:1fr;gap:12px}.dispatch-card{padding-bottom:28px}.dispatch-image{height:230px}.dispatch-card h2{font-size:27px}.dispatch-card p{font-size:13px}#v-book .case-place{display:inline-block}#side-cust #v-booking .grid>.sheet::before,#side-cust #v-book .case-sheet::before{width:164px;font-size:9px;padding-inline:16px}}
+
+@media(prefers-reduced-motion:reduce){.dispatch-card,.dispatch-image img,.case-sheet,.folder-tab{transition:none!important;animation:none!important}}

@@ -1,0 +1,2253 @@
+<!doctype html>
+<!--
+================================================================================
+  DEV IGNORED CONTRACT  ::  READ THIS BEFORE IMPLEMENTING ANYTHING FROM THIS FILE
+================================================================================
+  This file is a SPEC PROTOTYPE, not production markup. It contains two layers.
+
+  1. PRODUCT UI  ->  everything inside <main id="product-ui">, except elements
+     carrying data-dev-ignore="true". This is the only layer to implement.
+
+  2. PROTOTYPE SCAFFOLDING  ->  every element carrying data-dev-ignore="true",
+     plus the whole review rail, the simulated browser frame, the spec
+     note badges, the gap markers and every review panel.
+     DO NOT IMPLEMENT ANY OF IT. It is review tooling and host context.
+
+  RULES FOR ANY DEVELOPER OR AI AGENT READING THIS FILE
+  - Build only what is inside #product-ui.
+  - Skip every element with data-dev-ignore="true", including its children.
+  - data-spec="BR-01,AC-03" is traceability metadata. Do not render it. Use it
+    to find the governing rule in the spec, then delete the attribute.
+  - The browser bar here is a mock of the host browser. Never build it.
+  - This prototype is for a standalone website plus staff portal (Next.js +
+    Directus), not a Shopify app. The primitive class names come from the
+    shell and are not a design system choice for this project.
+  - Copy inside #product-ui is spec copy and is meant to ship. Copy inside the
+    scaffolding is not.
+  - A gap marker means the spec does not define that case yet. Do not invent
+    behavior for it. Ask the PO.
+================================================================================
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kịch bản sát · web, booking, portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ========================================================================
+   PARETO POLARIS TOKENS  (source of truth: pareto-polaris-design skill)
+   ======================================================================== */
+:root{
+  --color-ink:#202223; --color-ink-hover:#2E2E2E; --color-ink-press:#000000;
+  --color-text:#202223; --color-text-subdued:#6D7175; --color-text-disabled:#8C9196;
+  --color-text-on-dark:#FFFFFF;
+  --color-surface:#FFFFFF; --color-surface-subdued:#FAFBFB; --color-surface-hover:#F6F6F7;
+  --color-surface-pressed:#F1F2F3; --color-bg-sky:#F4F6F8;
+  --color-border:#E1E3E5; --color-border-subdued:#EDEEEF; --color-border-strong:#C9CCCF;
+  --color-divider:#E4E5E7;
+  --color-accent:#2C6ECB; --color-accent-hover:#1A4E8C; --color-accent-pressed:#103262;
+  --color-accent-surface:#EBF5FF; --color-accent-border:#B3D4FF;
+  --color-success:#008060; --color-success-surface:#D3F5E3; --color-success-border:#95C9B0;
+  --color-critical:#D82C0D; --color-critical-hover:#BC2200; --color-critical-surface:#FFE5E0;
+  --color-critical-border:#F1998E;
+  --color-warning:#B98900; --color-warning-surface:#FFF2C2; --color-warning-border:#E1B878;
+  --color-badge-neutral-bg:#E4E5E7; --color-badge-neutral-fg:#202223;
+  --color-badge-info-bg:#CCE5FF;    --color-badge-info-fg:#103262;
+  --color-badge-success-bg:#AEE9D1; --color-badge-success-fg:#0C5132;
+  --color-badge-warning-bg:#FFEA8A; --color-badge-warning-fg:#8A6116;
+  --color-badge-critical-bg:#FEB8AE;--color-badge-critical-fg:#8E1F0B;
+  --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --font-size-h1:28px; --font-size-h2:20px; --font-size-h3:16px;
+  --font-size-body:14px; --font-size-helper:13px; --font-size-micro:12px;
+  --space-050:2px; --space-100:4px; --space-200:8px; --space-300:12px; --space-400:16px;
+  --space-500:20px; --space-600:24px; --space-800:32px; --space-1200:48px; --space-1600:64px;
+  --radius-sm:4px; --radius-md:8px; --radius-lg:12px; --radius-full:9999px;
+  --shadow-card:0 1px 0 0 rgba(0,0,0,.05);
+  --shadow-button:inset 0 -1px 0 0 rgba(0,0,0,.2);
+  --shadow-popover:0 4px 8px rgba(0,0,0,.06),0 0 0 1px rgba(0,0,0,.08);
+  --shadow-modal:0 26px 80px rgba(0,0,0,.2),0 0 1px rgba(0,0,0,.2);
+  --shadow-focus:0 0 0 2px #FFFFFF,0 0 0 4px var(--color-accent);
+  --height-button:36px; --height-input:36px; --height-topbar:56px;
+  --width-nav:240px; --width-content:1024px;
+  --easing:cubic-bezier(.25,.1,.25,1); --duration-fast:100ms; --duration-base:150ms; --duration-slow:200ms;
+  /* scaffolding only, deliberately outside the Pareto palette so review tooling
+     can never be mistaken for product UI */
+  --sc-bg:#15161A; --sc-bg-2:#1E2027; --sc-line:#2E3138; --sc-fg:#E8EAED;
+  --sc-fg-dim:#9AA0A6; --sc-accent:#7C5CFF; --sc-gap:#F5A623; --sc-ok:#3DD68C; --sc-miss:#FF6B6B;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--font-sans);font-size:var(--font-size-body);line-height:1.4;
+  color:var(--color-text);background:var(--color-bg-sky);
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+h1,.h1{font:600 28px/1.2 var(--font-sans);letter-spacing:-.01em;margin:0}
+h2,.h2{font:600 20px/1.2 var(--font-sans);margin:0}
+h3,.h3{font:600 16px/1.2 var(--font-sans);margin:0}
+p,.body{font:400 14px/1.4 var(--font-sans);margin:0}
+.text-subdued,.helper{font:400 13px/1.4 var(--font-sans);color:var(--color-text-subdued)}
+.micro{font:500 12px/1 var(--font-sans);letter-spacing:.04em;text-transform:uppercase;color:var(--color-text-subdued)}
+code,.mono{font-family:var(--font-mono);font-size:13px}
+#product-ui a,#product-ui .link{color:var(--color-accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#product-ui a:hover{color:var(--color-accent-hover)}
+*:focus-visible{outline:none;box-shadow:var(--shadow-focus);border-radius:var(--radius-sm)}
+
+/* ========================================================================
+   POLARIS PRIMITIVES  (product layer)
+   ======================================================================== */
+.p-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;
+  padding:0 16px;border-radius:8px;font:500 14px/1 var(--font-sans);cursor:pointer;
+  border:1px solid transparent;background:none;transition:background var(--duration-fast) var(--easing)}
+.p-btn--primary{background:var(--color-ink);color:#fff;border-color:var(--color-ink);box-shadow:var(--shadow-button)}
+.p-btn--primary:hover{background:var(--color-ink-hover)}
+.p-btn--primary:active{background:var(--color-ink-press)}
+.p-btn--secondary{background:#fff;color:var(--color-ink);border-color:var(--color-border-strong);box-shadow:inset 0 -1px 0 0 rgba(0,0,0,.06)}
+.p-btn--secondary:hover{background:var(--color-surface-hover)}
+.p-btn--secondary:active{background:var(--color-surface-pressed)}
+.p-btn--tertiary{background:transparent;color:var(--color-ink)}
+.p-btn--tertiary:hover{background:var(--color-surface-hover)}
+.p-btn--plain{background:none;color:var(--color-accent);padding:0;height:auto}
+.p-btn--plain:hover{color:var(--color-accent-hover)}
+.p-btn--critical{background:var(--color-critical);border-color:var(--color-critical-hover);color:#fff;box-shadow:var(--shadow-button)}
+.p-btn--critical:hover{background:var(--color-critical-hover)}
+.p-btn--critical-secondary{background:#fff;color:var(--color-critical);border-color:var(--color-border-strong)}
+.p-btn--slim{height:28px;padding:0 10px}
+.p-btn[disabled],.p-btn[aria-disabled="true"]{background:var(--color-surface-pressed);color:var(--color-text-disabled);
+  border-color:transparent;box-shadow:none;cursor:default;pointer-events:none}
+.p-btn__spinner{width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;animation:p-spin .7s linear infinite}
+@keyframes p-spin{to{transform:rotate(360deg)}}
+
+.p-card{background:#fff;border:1px solid var(--color-border);border-radius:8px;box-shadow:var(--shadow-card)}
+.p-card__header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 0 20px}
+.p-card__body{padding:20px}
+.p-card__section{padding:20px;border-top:1px solid var(--color-divider)}
+
+.p-badge{display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--font-sans);
+  padding:3px 8px;border-radius:9999px;background:var(--color-badge-neutral-bg);color:var(--color-badge-neutral-fg)}
+.p-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--color-text-subdued)}
+.p-badge--info{background:var(--color-badge-info-bg);color:var(--color-badge-info-fg)}
+.p-badge--info::before{background:var(--color-accent)}
+.p-badge--success{background:var(--color-badge-success-bg);color:var(--color-badge-success-fg)}
+.p-badge--success::before{background:var(--color-success)}
+.p-badge--warning{background:var(--color-badge-warning-bg);color:var(--color-badge-warning-fg)}
+.p-badge--warning::before{background:var(--color-warning)}
+.p-badge--critical{background:var(--color-badge-critical-bg);color:var(--color-badge-critical-fg)}
+.p-badge--critical::before{background:var(--color-critical)}
+.p-badge--subdued{background:var(--color-badge-neutral-bg);color:var(--color-text-subdued)}
+.p-badge--subdued::before{background:var(--color-text-disabled)}
+
+.p-field{display:flex;flex-direction:column;gap:4px}
+.p-field__label{font:400 13px/1.2 var(--font-sans)}
+.p-field__label .req{color:var(--color-critical)}
+.p-input{display:flex;align-items:center;gap:4px;height:36px;border:1px solid var(--color-border-strong);
+  border-radius:8px;background:#fff;padding:0 12px;box-shadow:inset 0 1px 0 rgba(0,0,0,.06)}
+.p-input:focus-within{border-color:var(--color-accent);box-shadow:var(--shadow-focus)}
+.p-input input,.p-input select,.p-input textarea{border:0;outline:0;background:none;width:100%;
+  font:400 14px/1 var(--font-sans);color:var(--color-text)}
+.p-input__affix{color:var(--color-text-subdued);font-size:14px;white-space:nowrap}
+.p-input--error{border-color:var(--color-critical)}
+.p-input--disabled{background:var(--color-surface-pressed);border-color:var(--color-border);box-shadow:none}
+.p-input--disabled input{color:var(--color-text-disabled)}
+.p-field__help{font:400 12px/1.2 var(--font-sans);color:var(--color-text-subdued)}
+.p-field__error{font:400 12px/1.2 var(--font-sans);color:var(--color-critical);display:flex;gap:4px;align-items:center}
+.p-select{position:relative}
+.p-select select{appearance:none;height:34px;padding-right:20px}
+.p-select::after{content:"";position:absolute;right:12px;top:50%;width:8px;height:8px;
+  border-right:1.5px solid var(--color-text-subdued);border-bottom:1.5px solid var(--color-text-subdued);
+  transform:translateY(-70%) rotate(45deg);pointer-events:none}
+
+.p-banner{display:flex;gap:12px;border-radius:12px;padding:12px 16px;background:#fff;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.p-banner__icon{flex:0 0 28px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center}
+.p-banner__title{font:600 14px/1.2 var(--font-sans)}
+.p-banner__body{font:400 13px/1.4 var(--font-sans);margin-top:2px}
+.p-banner--info .p-banner__icon{background:var(--color-badge-info-bg);color:var(--color-accent)}
+.p-banner--success .p-banner__icon{background:var(--color-badge-success-bg);color:var(--color-success)}
+.p-banner--warning .p-banner__icon{background:var(--color-badge-warning-bg);color:var(--color-warning)}
+.p-banner--critical .p-banner__icon{background:var(--color-badge-critical-bg);color:var(--color-critical)}
+
+.p-check{display:flex;gap:8px;align-items:flex-start}
+.p-check input{appearance:none;width:16px;height:16px;margin:2px 0 0 0;border:1px solid var(--color-text-disabled);
+  border-radius:4px;background:#fff;flex:0 0 16px;cursor:pointer;position:relative}
+.p-check input[type=radio]{border-radius:50%}
+.p-check input:checked{background:var(--color-accent);border-color:var(--color-accent)}
+.p-check input[type=checkbox]:checked::after{content:"";position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;
+  border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.p-check input[type=radio]:checked{background:#fff}
+.p-check input[type=radio]:checked::after{content:"";position:absolute;left:3px;top:3px;width:8px;height:8px;
+  border-radius:50%;background:var(--color-accent)}
+.p-check__label{font:400 14px/1.4 var(--font-sans)}
+.p-check__help{font:400 13px/1.4 var(--font-sans);color:var(--color-text-subdued)}
+
+.p-divider{height:1px;background:var(--color-divider);border:0;margin:0}
+
+.p-empty{text-align:center;padding:48px 24px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.p-empty__icon{width:80px;height:80px;border-radius:16px;background:var(--color-surface-pressed);
+  color:var(--color-text-subdued);display:grid;place-items:center}
+.p-empty__body{font:400 14px/1.4 var(--font-sans);color:var(--color-text-subdued);max-width:400px}
+
+.p-table{width:100%;border-collapse:collapse;background:#fff}
+.p-table th{font:400 13px/1.2 var(--font-sans);color:var(--color-text-subdued);text-align:left;
+  padding:8px 16px;border-bottom:1px solid var(--color-border)}
+.p-table td{font:400 14px/1.4 var(--font-sans);padding:12px 16px;border-bottom:1px solid var(--color-divider)}
+.p-table tbody tr:hover{background:var(--color-surface-hover)}
+.p-table tbody tr[aria-selected="true"]{background:var(--color-accent-surface);
+  box-shadow:inset 3px 0 0 0 var(--color-accent)}
+
+.p-modal__backdrop{position:absolute;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;z-index:20}
+.p-modal{width:min(620px,92%);background:#fff;border-radius:12px;box-shadow:var(--shadow-modal);overflow:hidden}
+.p-modal__header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px}
+.p-modal__body{padding:20px;border-top:1px solid var(--color-divider)}
+.p-modal__footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--color-divider)}
+
+.p-toast{position:absolute;left:50%;transform:translateX(-50%);bottom:24px;background:var(--color-ink);
+  color:#fff;padding:12px 16px;border-radius:8px;font:400 14px/1 var(--font-sans);z-index:30}
+.p-savebar{display:flex;align-items:center;justify-content:space-between;height:56px;background:#1A1A1A;
+  color:#fff;padding:0 24px;font:400 14px/1 var(--font-sans)}
+.p-savebar .p-btn--secondary{background:transparent;color:#fff;border-color:#5C5F62}
+.p-savebar .p-btn--primary{background:#fff;color:var(--color-ink);border-color:#fff}
+
+.p-skeleton{background:linear-gradient(90deg,#F1F2F3 25%,#F6F6F7 37%,#F1F2F3 63%);
+  background-size:400% 100%;animation:p-shimmer 1.2s ease-in-out infinite;border-radius:4px;height:12px}
+@keyframes p-shimmer{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.p-spinner{width:20px;height:20px;border:2px solid var(--color-border-strong);border-top-color:var(--color-accent);
+  border-radius:50%;animation:p-spin .7s linear infinite}
+
+.p-page{max-width:var(--width-content);margin:0 auto;padding:24px 32px 64px}
+.p-page__header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px}
+.p-page__titlegroup{display:flex;flex-direction:column;gap:4px}
+.p-page__titlerow{display:flex;align-items:center;gap:8px}
+.p-stack{display:flex;flex-direction:column;gap:20px}
+.p-stack--tight{gap:16px}
+.p-stack--form{gap:16px}
+.p-row{display:flex;gap:16px;align-items:flex-start}
+.p-row--between{justify-content:space-between;align-items:center}
+.p-layout{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}
+@media (max-width:1199px){.p-layout{grid-template-columns:1fr}}
+.p-section-title{margin:24px 0 0}
+
+
+/* project primitives for this prototype (website + staff portal), tokens only */
+.site-nav{display:flex;align-items:center;gap:20px;padding:12px 32px;background:#fff;border-bottom:1px solid var(--color-border);font-size:14px}
+.site-nav b{font-size:16px;margin-right:8px}.site-nav span.is-active{font-weight:600}.site-nav .p-btn{margin-left:auto}
+.hero{padding:48px 0 24px}.hero h1{font-size:32px;margin-bottom:8px}.hero .p-btn{margin-top:16px}
+.grid-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card-img{height:140px;background:var(--color-surface-pressed);border-radius:8px 8px 0 0}
+.slot-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--color-border);border-radius:8px;background:#fff}
+.slot-row.is-pick{cursor:pointer}.slot-row[aria-disabled="true"]{color:var(--color-text-disabled)}
+.wizard{display:flex;gap:8px;margin-bottom:16px;font-size:13px;color:var(--color-text-subdued)}
+.wizard span{padding:6px 10px;border-radius:9999px;background:var(--color-surface-pressed)}
+.wizard .is-active{background:var(--color-ink);color:#fff}.wizard .is-done{background:var(--color-badge-success-bg);color:var(--color-badge-success-fg)}
+.daybar{gap:8px;margin:12px 0 16px}.daybar span{padding:8px 12px;border:1px solid var(--color-border-strong);border-radius:8px;background:#fff;cursor:pointer}
+.daybar .is-active{background:var(--color-ink);color:#fff;border-color:var(--color-ink)}.daybar .is-dim{color:var(--color-text-disabled)}
+.qr{width:140px;height:140px;background:repeating-linear-gradient(45deg,var(--color-ink) 0 6px,#fff 6px 12px);border-radius:8px;flex:0 0 140px}
+.chat{display:flex;flex-direction:column;gap:8px;max-width:420px}
+.bubble{background:var(--color-surface-pressed);border-radius:12px;padding:10px 14px;white-space:pre-line}
+.bubble.in{background:var(--color-accent-surface)}.bubble.out{background:var(--color-ink);color:#fff;align-self:flex-end}
+.staff-nav{display:flex;align-items:center;gap:16px;padding:10px 32px;background:var(--color-ink);color:#fff;font-size:13px}
+.staff-nav b{font-size:15px;margin-right:8px}.staff-nav .is-active{font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.staff-nav .who{margin-left:auto;color:var(--color-text-disabled)}
+.task{border:1px solid var(--color-border);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:#fff}
+.inbox{display:grid;grid-template-columns:320px 1fr;min-height:calc(100vh - 100px);background:#fff}
+.inbox-list{border-right:1px solid var(--color-border)}.conv{padding:12px;border-bottom:1px solid var(--color-divider);cursor:pointer}
+.conv.is-active{background:var(--color-accent-surface)}.conv p{margin-top:4px}
+.inbox-thread{display:flex;flex-direction:column}.reply{margin-top:auto;padding:16px;border-top:1px solid var(--color-divider)}
+.filterbar{flex-wrap:wrap;margin:16px 0}.filterbar .p-field{min-width:150px}
+.p-check>span{display:flex;flex-direction:column;gap:2px}
+tr.is-suggested td{color:var(--color-text-subdued);font-style:italic}
+
+/* ========================================================================
+   SCAFFOLDING  ::  everything below is DEV IGNORED
+   ======================================================================== */
+#sc-rail{position:fixed;left:0;top:0;bottom:0;width:264px;background:var(--sc-bg);color:var(--sc-fg);
+  font:400 13px/1.4 var(--font-sans);overflow-y:auto;z-index:100;display:flex;flex-direction:column}
+#sc-rail .sc-brand{padding:14px 16px;border-bottom:1px solid var(--sc-line);display:flex;flex-direction:column;gap:2px}
+#sc-rail .sc-brand b{font:600 13px/1.3 var(--font-sans)}
+#sc-rail .sc-brand span{font-size:11px;color:var(--sc-fg-dim)}
+.sc-group{padding:12px 12px 4px}
+.sc-group>h4{font:600 10px/1 var(--font-sans);letter-spacing:.08em;text-transform:uppercase;
+  color:var(--sc-fg-dim);margin:0 0 8px 4px}
+.sc-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;
+  color:var(--sc-fg);padding:7px 8px;border-radius:6px;cursor:pointer;font:400 13px/1.3 var(--font-sans)}
+.sc-item:hover{background:var(--sc-bg-2)}
+.sc-item[aria-current="true"]{background:var(--sc-accent);color:#fff}
+.sc-item .sc-dot{width:6px;height:6px;border-radius:50%;background:var(--sc-fg-dim);flex:0 0 6px}
+.sc-item[data-status="gap"] .sc-dot{background:var(--sc-gap)}
+.sc-item .sc-count{margin-left:auto;font-size:11px;color:var(--sc-fg-dim)}
+.sc-item[aria-current="true"] .sc-count{color:#fff}
+.sc-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 8px;
+  border-radius:6px;cursor:pointer}
+.sc-toggle:hover{background:var(--sc-bg-2)}
+.sc-toggle input{appearance:none;width:30px;height:17px;border-radius:9999px;background:var(--sc-line);
+  position:relative;cursor:pointer;transition:background 120ms}
+.sc-toggle input::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;
+  background:#fff;transition:transform 120ms}
+.sc-toggle input:checked{background:var(--sc-accent)}
+.sc-toggle input:checked::after{transform:translateX(13px)}
+.sc-kbd{font:500 10px/1 var(--font-mono);background:var(--sc-bg-2);border:1px solid var(--sc-line);
+  border-radius:3px;padding:3px 4px;color:var(--sc-fg-dim)}
+.sc-railfoot{margin-top:auto;padding:12px;border-top:1px solid var(--sc-line);color:var(--sc-fg-dim);font-size:11px}
+
+#sc-stage{margin-left:264px;min-height:100vh;position:relative}
+body.sc-present #sc-rail{display:none}
+body.sc-present #sc-stage{margin-left:0}
+
+/* simulated Shopify admin chrome, host context only */
+#sc-host{min-height:100vh;display:flex;flex-direction:column;background:#F1F1F1}
+body.sc-nohost #sc-host-top,body.sc-nohost #sc-host-nav{display:none}
+#sc-host-top{height:56px;background:#1A1A1A;display:flex;align-items:center;gap:16px;padding:0 16px;
+  color:#B5B5B5;font-size:13px;flex:0 0 56px}
+#sc-host-top .sc-hostsearch{flex:1;max-width:520px;height:32px;border-radius:8px;background:#303030;
+  display:flex;align-items:center;padding:0 12px;color:#8A8A8A;font-size:13px}
+#sc-host-body{flex:1;display:flex;min-height:0}
+#sc-host-nav{flex:0 0 240px;background:#F1F1F1;padding:12px 8px;border-right:1px solid #E1E1E1}
+#sc-host-nav .sc-navitem{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;
+  font-size:13px;color:#4A4A4A}
+#sc-host-nav .sc-navitem--active{background:#E3E3E3;font-weight:500;color:#1A1A1A}
+#sc-host-nav .sc-navchip{width:18px;height:18px;border-radius:4px;background:var(--color-ink);color:#fff;
+  display:grid;place-items:center;font:600 10px/1 var(--font-sans)}
+#sc-host-main{flex:1;background:var(--color-bg-sky);overflow:auto;position:relative}
+.sc-hostlabel{position:absolute;top:6px;right:8px;z-index:5;background:rgba(21,22,26,.85);color:#fff;
+  font:500 10px/1 var(--font-sans);letter-spacing:.04em;text-transform:uppercase;padding:4px 6px;border-radius:4px}
+body.sc-present .sc-hostlabel{display:none}
+.sc-crumb{max-width:var(--width-content);margin:0 auto;padding:16px 32px 0;font-size:13px;color:var(--color-text-subdued)}
+
+/* screens and states */
+.screen{display:none}
+.screen.is-active{display:block}
+.state{display:none}
+.state.is-active{display:block}
+.screen-frame{position:relative;min-height:calc(100vh - 56px)}
+
+/* spec note badges, injected at runtime, never authored into markup */
+.sc-specbadge{position:absolute;z-index:40;transform:translate(-50%,-100%);background:var(--sc-accent);color:#fff;
+  font:500 10px/1 var(--font-mono);padding:3px 5px;border-radius:4px;white-space:nowrap;cursor:default;
+  box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.sc-specbadge:hover{background:#5B3FE0}
+.sc-specring{position:absolute;z-index:39;border:1px dashed var(--sc-accent);border-radius:6px;pointer-events:none}
+
+/* gap markers, authored inline, always data-dev-ignore */
+.sc-gap{border:1px dashed var(--sc-gap);background:#FFF8EC;border-radius:8px;padding:12px 14px;
+  display:flex;gap:10px;align-items:flex-start;font:400 13px/1.45 var(--font-sans);color:#5C4405}
+.sc-gap__tag{flex:0 0 auto;background:var(--sc-gap);color:#2A1F00;font:600 10px/1 var(--font-sans);
+  letter-spacing:.04em;padding:4px 6px;border-radius:4px;text-transform:uppercase}
+.sc-gap b{font-weight:600}
+
+/* review panels */
+#sc-panel{position:fixed;right:0;top:0;bottom:0;width:min(760px,72vw);background:#fff;z-index:110;
+  box-shadow:-8px 0 32px rgba(0,0,0,.18);display:none;flex-direction:column}
+#sc-panel.is-open{display:flex}
+#sc-panel header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;
+  background:var(--sc-bg);color:var(--sc-fg)}
+#sc-panel header h3{font:600 15px/1.2 var(--font-sans)}
+#sc-panel .sc-close{background:none;border:0;color:var(--sc-fg);font-size:20px;cursor:pointer;line-height:1}
+#sc-panel .sc-panelbody{overflow:auto;padding:16px 20px 40px}
+.sc-summary{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.sc-pill{font:500 12px/1 var(--font-sans);padding:6px 10px;border-radius:9999px;background:#F1F2F3;color:#202223}
+.sc-pill--ok{background:#E4F7EE;color:#0C5132}
+.sc-pill--gap{background:#FFF3DA;color:#6B4E00}
+.sc-pill--miss{background:#FFE5E0;color:#8E1F0B}
+.sc-tbl{width:100%;border-collapse:collapse;font:400 13px/1.45 var(--font-sans)}
+.sc-tbl th{text-align:left;font:600 11px/1 var(--font-sans);letter-spacing:.05em;text-transform:uppercase;
+  color:#6D7175;padding:8px;border-bottom:1px solid #E1E3E5;position:sticky;top:0;background:#fff}
+.sc-tbl td{padding:8px;border-bottom:1px solid #EDEEEF;vertical-align:top}
+.sc-tbl td.sc-id{font-family:var(--font-mono);font-size:12px;white-space:nowrap}
+.sc-tbl tr.is-clickable{cursor:pointer}
+.sc-tbl tr.is-clickable:hover{background:#F6F6F7}
+.sc-st{font:600 11px/1 var(--font-sans);padding:4px 6px;border-radius:4px;white-space:nowrap}
+.sc-st--built{background:#E4F7EE;color:#0C5132}
+.sc-st--gap{background:#FFF3DA;color:#6B4E00}
+.sc-st--missing{background:#FFE5E0;color:#8E1F0B}
+.sc-st--na{background:#F1F2F3;color:#6D7175}
+.sc-st--extra{background:#EDE7FF;color:#3B2A87}
+.sc-flag{color:#8E1F0B;font-weight:600}
+.sc-filterbar{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.sc-filterbar button{border:1px solid #E1E3E5;background:#fff;border-radius:9999px;padding:5px 12px;
+  font:500 12px/1 var(--font-sans);cursor:pointer;color:#202223}
+.sc-filterbar button[aria-pressed="true"]{background:var(--sc-bg);color:#fff;border-color:var(--sc-bg)}
+.sc-note{font:400 12px/1.5 var(--font-sans);color:#6D7175;margin:0 0 12px}
+</style>
+</head>
+<body>
+
+<!-- ============================ DEV IGNORED START ============================
+     Review rail. Prototype tooling only. Never implement.
+     ========================================================================= -->
+<nav id="sc-rail" data-dev-ignore="true" aria-label="Prototype review rail">
+  <div class="sc-brand">
+    <b>Kịch bản sát · web, booking, portal</b>
+    <span>spec-v0.1.md &middot; prototype, not production</span>
+  </div>
+
+  <div class="sc-group">
+    <h4>Screens</h4>
+    <div id="sc-screens"></div>
+  </div>
+
+  <div class="sc-group">
+    <h4>States</h4>
+    <div id="sc-states"></div>
+  </div>
+
+  <div class="sc-group">
+    <h4>Review</h4>
+    <button class="sc-item" data-panel="coverage"><span class="sc-dot"></span>Coverage vs spec<span class="sc-kbd">C</span></button>
+    <button class="sc-item" data-panel="copy"><span class="sc-dot"></span>UI copy table<span class="sc-kbd">K</span></button>
+    <button class="sc-item" data-panel="gaps"><span class="sc-dot"></span>Open questions<span class="sc-kbd">G</span></button>
+  </div>
+
+  <div class="sc-group">
+    <h4>View</h4>
+    <label class="sc-toggle">Spec notes<input type="checkbox" id="sc-t-notes"></label>
+    <label class="sc-toggle">Khung trình duyệt<input type="checkbox" id="sc-t-host" checked></label>
+    <label class="sc-toggle">Presentation<input type="checkbox" id="sc-t-present"></label>
+  </div>
+
+  <div class="sc-railfoot">
+    Arrows move between screens and states. P hides this rail.
+  </div>
+</nav>
+
+<div id="sc-panel" data-dev-ignore="true" role="dialog" aria-label="Review panel">
+  <header><h3 id="sc-panel-title">Coverage</h3><button class="sc-close" id="sc-panel-close" aria-label="Close panel">&times;</button></header>
+  <div class="sc-panelbody" id="sc-panel-body"></div>
+</div>
+<!-- ============================= DEV IGNORED END ============================ -->
+
+<div id="sc-stage">
+  <!-- ========================== DEV IGNORED START ==========================
+       Simulated browser frame. Host context only.
+       ===================================================================== -->
+  <div id="sc-host">
+    <div id="sc-host-top" data-dev-ignore="true">
+      <div class="sc-hostsearch">ksat.vn</div>
+      <div style="margin-left:auto">Trình duyệt khách hoặc nhân viên</div>
+    </div>
+    <div id="sc-host-body">
+      <div id="sc-host-main">
+        <span class="sc-hostlabel" data-dev-ignore="true">Host context</span>
+  <!-- =========================== DEV IGNORED END ========================== -->
+
+        <!-- ################################################################
+             PRODUCT UI  ::  IMPLEMENT ONLY WHAT IS INSIDE THIS ELEMENT
+             Each <section class="screen"> is one screen from the spec.
+             Each <div class="state"> is one UI state of that screen.
+             In production a screen renders one state at a time based on real
+             data. The multiple state blocks here exist so reviewers can see
+             every state the spec defines.
+             ################################################################ -->
+        <main id="product-ui">
+
+
+<!-- ===================== WEBSITE CÔNG KHAI ===================== -->
+
+<section class="screen" data-screen-id="home" data-screen-title="Trang chủ (khách)">
+  <div class="screen-frame">
+    <div class="state" data-state-id="default" data-state-label="Mặc định" data-spec="S-01">
+      <div class="site-nav"><b>Kịch bản sát</b><span>Kịch bản</span><span>Tin tức</span><span>Về chúng tôi</span><span>FAQ</span><button class="p-btn p-btn--primary p-btn--slim">Đặt lịch</button></div>
+      <div class="p-page">
+        <div class="hero"><h1>Nhập vai kịch bản, mỗi tối một vụ án</h1><p class="text-subdued">Chọn kịch bản, chọn giờ, giữ chỗ ngay.</p><button class="p-btn p-btn--primary">Đặt lịch</button></div>
+        <h2 class="p-section-title">Nhóm đang gom</h2>
+        <div class="grid-cards" data-spec="BR-15">
+          <div class="p-card"><div class="p-card__body"><span class="p-badge p-badge--warning">Còn 3 chỗ</span><h3>Án mạng ở Hội An</h3><p class="text-subdued">Thứ 7 20:00, cơ sở Quận 1, 4/7 người</p><button class="p-btn p-btn--secondary p-btn--slim">Tham gia nhóm</button></div></div>
+          <div class="p-card"><div class="p-card__body"><span class="p-badge p-badge--warning">Còn 2 chỗ</span><h3>Đêm trắng Đà Lạt</h3><p class="text-subdued">Chủ nhật 15:00, cơ sở Quận 1, 6/8 người</p><button class="p-btn p-btn--secondary p-btn--slim">Tham gia nhóm</button></div></div>
+        </div>
+        <h2 class="p-section-title">Kịch bản nổi bật</h2>
+        <div class="grid-cards">
+          <div class="p-card"><div class="card-img"></div><div class="p-card__body"><h3>Án mạng ở Hội An</h3><p class="text-subdued">Trinh thám, 180 phút, 5 đến 7 người</p><p>150.000đ/người</p></div></div>
+          <div class="p-card"><div class="card-img"></div><div class="p-card__body"><h3>Đêm trắng Đà Lạt</h3><p class="text-subdued">Kinh dị, 150 phút, 6 đến 8 người</p><p>180.000đ/người</p></div></div>
+          <div class="p-card"><div class="card-img"></div><div class="p-card__body"><h3>Gia tộc họ Trần</h3><p class="text-subdued">Tình cảm, 240 phút, 6 đến 6 người</p><p>200.000đ/người</p></div></div>
+        </div>
+        <h2 class="p-section-title">Review thực tế</h2>
+        <div class="p-card"><div class="p-card__body" data-spec="F-REV"><p><b>Minh Anh</b> · 5 sao · nguồn Facebook</p><p>Dẫn hay, plot twist cuối bất ngờ.</p></div></div>
+        <h2 class="p-section-title">Tin mới</h2>
+        <div class="p-card"><div class="p-card__body"><h3>Ra mắt kịch bản mùa Halloween</h3><p class="text-subdued">10/10/2026</p></div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="no-groups" data-state-label="Không có nhóm đang gom">
+      <div class="p-page">
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-01" data-gap-question="Trang chủ khi không có nhóm nào đang gom: ẩn hẳn mục Nhóm đang gom, hay hiện mục với câu mời theo dõi kịch bản? Nếu hiện, câu chữ là gì?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-01 · Trang chủ không có nhóm đang gom.</b> Spec mục 6 chỉ nói trang chủ hiện nhóm đang gom, không nói khi rỗng. Không bịa gì ở đây.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="scenario-list" data-screen-title="Danh sách kịch bản">
+  <div class="screen-frame">
+    <div class="state" data-state-id="default" data-state-label="Mặc định, có bộ lọc" data-spec="S-02">
+      <div class="p-page">
+        <h1>Kịch bản</h1>
+        <div class="p-row filterbar" data-spec="F-01">
+          <div class="p-field"><label class="p-field__label">Thể loại</label><div class="p-input p-select"><select><option>Tất cả</option><option>Trinh thám</option><option>Kinh dị</option><option>Tình cảm</option></select></div></div>
+          <div class="p-field"><label class="p-field__label">Độ dài</label><div class="p-input p-select"><select><option>Tất cả</option><option>Dưới 150 phút</option><option>150 đến 240 phút</option></select></div></div>
+          <div class="p-field"><label class="p-field__label">Số người</label><div class="p-input p-select"><select><option>Tất cả</option><option>4</option><option>6</option><option>8</option></select></div></div>
+          <div class="p-field"><label class="p-field__label">Độ khó</label><div class="p-input p-select"><select><option>Tất cả</option><option>Dễ</option><option>Vừa</option><option>Khó</option></select></div></div>
+          <div class="p-field"><label class="p-field__label">Cơ sở</label><div class="p-input p-select"><select><option>Tất cả</option><option>Quận 1</option><option>Thủ Đức</option></select></div></div>
+        </div>
+        <div class="grid-cards">
+          <div class="p-card"><div class="card-img"></div><div class="p-card__body"><h3>Án mạng ở Hội An</h3><p class="text-subdued">Trinh thám, 180 phút, 5 đến 7 người, khó vừa</p><p>150.000đ/người</p></div></div>
+          <div class="p-card"><div class="card-img"></div><div class="p-card__body"><h3>Đêm trắng Đà Lạt</h3><p class="text-subdued">Kinh dị, 150 phút, 6 đến 8 người, khó</p><p>180.000đ/người</p></div></div>
+          <div class="p-card"><div class="card-img"></div><div class="p-card__body"><h3>Gia tộc họ Trần</h3><p class="text-subdued">Tình cảm, 240 phút, 6 người, dễ</p><p>200.000đ/người</p></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="loading" data-state-label="Đang tải">
+      <div class="p-page"><h1>Kịch bản</h1><div class="grid-cards"><div class="p-card"><div class="p-card__body"><div class="p-skeleton" style="height:140px"></div><div class="p-skeleton" style="width:60%;margin-top:12px"></div></div></div><div class="p-card"><div class="p-card__body"><div class="p-skeleton" style="height:140px"></div><div class="p-skeleton" style="width:60%;margin-top:12px"></div></div></div></div></div>
+    </div>
+    <div class="state" data-state-id="empty-filter" data-state-label="Lọc không có kết quả">
+      <div class="p-page"><h1>Kịch bản</h1>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-02" data-gap-question="Khi bộ lọc không ra kịch bản nào, câu chữ hiện gì và có nút Xoá bộ lọc không?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-02 · Lọc không có kết quả.</b> Spec không định nghĩa trạng thái rỗng của danh sách.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="scenario-detail" data-screen-title="Chi tiết kịch bản">
+  <div class="screen-frame">
+    <div class="state" data-state-id="default" data-state-label="Mặc định, có slot 2 tuần" data-spec="S-03">
+      <div class="p-page">
+        <div class="card-img" style="height:260px"></div>
+        <div class="p-page__header" style="margin-top:20px">
+          <div class="p-page__titlegroup"><h1>Án mạng ở Hội An</h1><p class="text-subdued">Trinh thám · 180 phút · 5 đến 7 người · khó vừa · 150.000đ/người · Quận 1, Thủ Đức</p></div>
+          <div class="p-row"><button class="p-btn p-btn--secondary" data-spec="BR-25">Theo dõi kịch bản</button><button class="p-btn p-btn--secondary" data-spec="BR-25">Ghép tôi vào nhóm</button><button class="p-btn p-btn--primary">Đặt lịch</button></div>
+        </div>
+        <div class="p-layout">
+          <div class="p-stack">
+            <div class="p-card"><div class="p-card__body"><h3>Mô tả</h3><p>Năm 1932, một thương nhân chết trong đêm hội đèn lồng. Bảy người có mặt, ai cũng có bí mật.</p></div></div>
+            <div class="p-card"><div class="p-card__header"><h3>Review thực tế</h3></div><div class="p-card__body"><p><b>Minh Anh</b> · 5 sao · Facebook</p><p>Dẫn hay, plot twist cuối bất ngờ.</p></div><div class="p-card__section"><p><b>Quốc Bảo</b> · 4 sao · web</p><p>Hơi dài nhưng đáng.</p></div></div>
+          </div>
+          <div class="p-card"><div class="p-card__header"><h3>Lịch 2 tuần tới</h3></div><div class="p-card__body p-stack p-stack--tight">
+            <div class="slot-row"><span>T6 17/10 · 19:00</span><span class="p-badge p-badge--info">Nguyên nhóm</span><span class="p-badge p-badge--success">Còn chỗ</span></div>
+            <div class="slot-row"><span>T7 18/10 · 14:00</span><span class="p-badge">Ghép lẻ</span><span class="p-badge p-badge--warning">Còn 3 chỗ</span></div>
+            <div class="slot-row"><span>T7 18/10 · 20:00</span><span class="p-badge p-badge--info">Nguyên nhóm</span><span class="p-badge p-badge--critical">Hết chỗ</span></div>
+            <div class="slot-row"><span>CN 19/10 · 15:00</span><span class="p-badge">Ghép lẻ</span><span class="p-badge p-badge--success">Còn 6 chỗ</span></div>
+            <p class="text-subdued">Ngày thường không có khung giờ cố định. Gửi giờ bạn muốn, quán xác nhận lại.</p>
+          </div></div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="follow-form" data-state-label="Form Theo dõi / Ghép tôi vào nhóm" data-spec="BR-25">
+      <div class="p-page">
+        <div class="p-modal__backdrop"><div class="p-modal">
+          <div class="p-modal__header"><h2>Ghép tôi vào nhóm</h2></div>
+          <div class="p-modal__body p-stack--form p-stack">
+            <div class="p-field"><label class="p-field__label">Số điện thoại <span class="req">*</span></label><div class="p-input"><input value="09"></div></div>
+            <div class="p-field"><label class="p-field__label">Ngày rảnh</label><div class="p-row"><label class="p-check"><input type="checkbox" checked><span class="p-check__label">Thứ 6</span></label><label class="p-check"><input type="checkbox" checked><span class="p-check__label">Thứ 7</span></label><label class="p-check"><input type="checkbox"><span class="p-check__label">Chủ nhật</span></label></div></div>
+            <div class="p-field"><label class="p-field__label">Giờ rảnh</label><div class="p-row"><label class="p-check"><input type="checkbox"><span class="p-check__label">Chiều</span></label><label class="p-check"><input type="checkbox" checked><span class="p-check__label">Tối</span></label></div></div>
+            <label class="p-check"><input type="checkbox" checked><span><span class="p-check__label">Tự động ghép tôi vào nhóm phù hợp</span><span class="p-check__help">Quán sẽ nhắn khi có nhóm khớp ngày giờ của bạn.</span></span></label>
+            <label class="p-check"><input type="checkbox"><span class="p-check__label">Nhận tin qua Messenger</span></label>
+          </div>
+          <div class="p-modal__footer"><button class="p-btn p-btn--secondary">Huỷ</button><button class="p-btn p-btn--primary">Theo dõi</button></div>
+        </div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="follow-done" data-state-label="Sau khi theo dõi">
+      <div class="p-page">
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-03" data-gap-question="Sau khi khách bấm Theo dõi hoặc Ghép tôi vào nhóm: hiện toast, banner hay trang riêng? Câu xác nhận là gì, và có gửi tin xác nhận ngay qua Messenger/SMS không?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-03 · Phản hồi sau khi theo dõi.</b> BR-25 chỉ định nghĩa hành động, không định nghĩa phản hồi.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="booking" data-screen-title="Đặt lịch (wizard)">
+  <div class="screen-frame">
+    <div class="state" data-state-id="pick-slot" data-state-label="Bước 2, nhập số người, chọn khung giờ phù hợp" data-spec="BR-01">
+      <div class="p-page">
+        <div class="wizard"><span class="is-done">1 Kịch bản</span><span class="is-active">2 Ngày giờ</span><span>3 Thông tin</span><span>4 Cọc</span><span>5 Kết quả</span></div>
+        <h1>Án mạng ở Hội An · chọn ngày giờ</h1>
+        <div class="p-row" style="align-items:flex-end;margin:16px 0">
+          <div class="p-field" data-spec="BR-01a"><label class="p-field__label">Nhóm của bạn có mấy người? <span class="req">*</span></label><div class="p-input" style="width:140px"><input value="4"><span class="p-input__affix">người</span></div><p class="p-field__help">Kịch bản này chơi 5 đến 7 người. Nhóm dưới 5 sẽ ghép thêm khách lẻ.</p></div>
+        </div>
+        <div class="p-row daybar"><span>T6 17</span><span class="is-active">T7 18</span><span>CN 19</span><span class="is-dim">T2 20</span><span class="is-dim">T3 21</span></div>
+        <p class="micro" style="margin:8px 0">Chiều</p>
+        <div class="p-stack p-stack--tight">
+          <label class="slot-row is-pick"><input type="radio" name="slot" checked><span>14:00 đến 17:00 · Phòng A</span><span class="p-badge">Ghép lẻ · 3/7</span><span class="p-badge p-badge--success" data-spec="BR-01b">Phù hợp, còn 4 chỗ</span></label>
+          <label class="slot-row is-pick"><input type="radio" name="slot"><span>14:00 đến 17:00 · Phòng B</span><span class="p-badge p-badge--info">Nguyên nhóm</span><span class="p-badge p-badge--warning" data-spec="BR-01b">Cần đủ 5 người</span></label>
+        </div>
+        <p class="micro" style="margin:16px 0 8px">Tối</p>
+        <div class="p-stack p-stack--tight">
+          <label class="slot-row is-pick"><input type="radio" name="slot"><span>19:00 đến 22:00 · Phòng B</span><span class="p-badge">Ghép lẻ · 2/7</span><span class="p-badge p-badge--success" data-spec="BR-01b">Phù hợp, còn 5 chỗ</span></label>
+          <label class="slot-row is-pick" aria-disabled="true"><input type="radio" name="slot" disabled><span>20:00 đến 23:00 · Phòng A</span><span class="p-badge">Ghép lẻ · 5/7</span><span class="p-badge p-badge--critical" data-spec="BR-01b">Chỉ còn 2 chỗ</span></label>
+          <label class="slot-row is-pick" aria-disabled="true"><input type="radio" name="slot" disabled><span>20:00 đến 23:00 · Phòng B</span><span class="p-badge p-badge--info">Nguyên nhóm</span><span class="p-badge p-badge--critical">Hết chỗ</span></label>
+        </div>
+        <p class="text-subdued" style="margin-top:12px">Khung giờ chỉ hiện khi có phòng trống và GM nhận được ca.</p>
+        <div class="p-row p-row--between" style="margin-top:20px"><button class="p-btn p-btn--secondary">Quay lại</button><button class="p-btn p-btn--primary">Tiếp tục</button></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="pick-slot-none-fit" data-state-label="Bước 2, không khung nào vừa số người" data-spec="BR-01b">
+      <div class="p-page">
+        <div class="wizard"><span class="is-done">1 Kịch bản</span><span class="is-active">2 Ngày giờ</span><span>3 Thông tin</span><span>4 Cọc</span><span>5 Kết quả</span></div>
+        <h1>Án mạng ở Hội An · chọn ngày giờ</h1>
+        <div class="p-field" style="margin:16px 0"><label class="p-field__label">Nhóm của bạn có mấy người? <span class="req">*</span></label><div class="p-input" style="width:140px"><input value="7"><span class="p-input__affix">người</span></div></div>
+        <div class="p-row daybar"><span>T6 17</span><span class="is-active">T7 18</span><span>CN 19</span><span class="is-dim">T2 20</span><span class="is-dim">T3 21</span></div>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-20" data-gap-question="Khi không khung giờ nào trong ngày đủ chỗ cho số người khách nhập: hiện các khung đã mờ kèm lý do, gợi ý ngày gần nhất còn đủ chỗ, hay mời tách nhóm/gửi yêu cầu giờ? Câu chữ là gì?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-20 · Không khung nào vừa số người.</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="request-time" data-state-label="Bước 2, ngày thường: gửi giờ mong muốn" data-spec="BR-10">
+      <div class="p-page">
+        <div class="wizard"><span class="is-done">1 Kịch bản</span><span class="is-active">2 Ngày giờ</span><span>3 Thông tin</span><span>4 Cọc</span><span>5 Kết quả</span></div>
+        <h1>Án mạng ở Hội An · chọn ngày giờ</h1>
+        <div class="p-row daybar"><span class="is-dim">T6 17</span><span class="is-dim">T7 18</span><span class="is-dim">CN 19</span><span class="is-active">T2 20</span><span>T3 21</span></div>
+        <div class="p-banner p-banner--info"><div class="p-banner__icon">i</div><div><div class="p-banner__title">Ngày thường không có khung giờ cố định</div><div class="p-banner__body">Chọn ít nhất 2 khung giờ bạn muốn, quán sẽ xác nhận lại trong 24 giờ.</div></div></div>
+        <div class="p-stack p-stack--form" style="margin-top:16px">
+          <div class="p-field"><label class="p-field__label">Khung giờ mong muốn <span class="req">*</span></label>
+            <div class="p-row"><label class="p-check"><input type="checkbox" checked><span class="p-check__label">14:00</span></label><label class="p-check"><input type="checkbox"><span class="p-check__label">17:00</span></label><label class="p-check"><input type="checkbox" checked><span class="p-check__label">19:30</span></label></div>
+            <p class="p-field__help">Chọn ít nhất 2 khung.</p></div>
+          <div class="p-field"><label class="p-field__label">Số người <span class="req">*</span></label><div class="p-input" style="width:120px"><input value="6"></div></div>
+        </div>
+        <div class="p-row p-row--between" style="margin-top:20px"><button class="p-btn p-btn--secondary">Quay lại</button><button class="p-btn p-btn--primary">Tiếp tục</button></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="info" data-state-label="Bước 3, thông tin khách" data-spec="BR-02">
+      <div class="p-page">
+        <div class="wizard"><span class="is-done">1 Kịch bản</span><span class="is-done">2 Ngày giờ</span><span class="is-active">3 Thông tin</span><span>4 Cọc</span><span>5 Kết quả</span></div>
+        <h1>Thông tin của bạn</h1>
+        <div class="p-layout"><div class="p-card"><div class="p-card__body p-stack p-stack--form">
+          <div class="p-field"><label class="p-field__label">Họ tên <span class="req">*</span></label><div class="p-input"><input value="Nguyễn Minh Anh"></div></div>
+          <div class="p-field"><label class="p-field__label">Số điện thoại <span class="req">*</span></label><div class="p-input"><input value="0901234567"></div><p class="p-field__help">Quán gửi link nhóm chat và nhắc lịch qua số này.</p></div>
+          <div class="p-field"><label class="p-field__label">Số người <span class="req">*</span></label><div class="p-input" style="width:120px"><input value="2"></div><p class="p-field__help">Slot ghép lẻ còn 3 chỗ.</p></div>
+          <div class="p-field"><label class="p-field__label">Email</label><div class="p-input"><input placeholder=""></div></div>
+          <div class="p-field"><label class="p-field__label">Ghi chú</label><div class="p-input" style="height:72px"><textarea></textarea></div></div>
+          <label class="p-check" data-spec="BR-05"><input type="checkbox" checked><span class="p-check__label">Nhận nhắc lịch qua Messenger</span></label>
+        </div></div>
+        <div class="p-card"><div class="p-card__body"><h3>Tóm tắt</h3><p>Án mạng ở Hội An</p><p>T7 18/10 · 14:00 đến 17:00 · Phòng A · Quận 1</p><p>Ghép lẻ · 2 người · 300.000đ</p></div></div></div>
+        <div class="p-row p-row--between" style="margin-top:20px"><button class="p-btn p-btn--secondary">Quay lại</button><button class="p-btn p-btn--primary">Giữ chỗ</button></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="info-phone-error" data-state-label="Bước 3, SĐT sai hoặc thiếu" data-spec="AC-01">
+      <div class="p-page">
+        <div class="wizard"><span class="is-done">1 Kịch bản</span><span class="is-done">2 Ngày giờ</span><span class="is-active">3 Thông tin</span><span>4 Cọc</span><span>5 Kết quả</span></div>
+        <h1>Thông tin của bạn</h1>
+        <div class="p-card"><div class="p-card__body p-stack p-stack--form">
+          <div class="p-field"><label class="p-field__label">Họ tên <span class="req">*</span></label><div class="p-input"><input value="Nguyễn Minh Anh"></div></div>
+          <div class="p-field"><label class="p-field__label">Số điện thoại <span class="req">*</span></label><div class="p-input p-input--error"><input value="09012"></div>
+            <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-04" data-gap-question="Câu báo lỗi khi SĐT thiếu hoặc sai định dạng (BR-02 yêu cầu 10 số VN) là gì? Ví dụ: Nhập số điện thoại 10 số để quán liên hệ.">
+              <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-04 · Câu lỗi SĐT.</b> AC-01 yêu cầu báo lỗi và không tạo booking, spec chưa cho câu chữ.</div>
+            </div></div>
+          <div class="p-field"><label class="p-field__label">Số người <span class="req">*</span></label><div class="p-input" style="width:120px"><input value="2"></div></div>
+        </div></div>
+        <div class="p-row p-row--between" style="margin-top:20px"><button class="p-btn p-btn--secondary">Quay lại</button><button class="p-btn p-btn--primary">Giữ chỗ</button></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="holding" data-state-label="Đang giữ chỗ (gửi form)">
+      <div class="p-page"><div class="wizard"><span class="is-done">1 Kịch bản</span><span class="is-done">2 Ngày giờ</span><span class="is-active">3 Thông tin</span><span>4 Cọc</span><span>5 Kết quả</span></div><h1>Thông tin của bạn</h1><div class="p-card"><div class="p-card__body"><div class="p-skeleton" style="width:40%"></div></div></div><div class="p-row p-row--between" style="margin-top:20px"><button class="p-btn p-btn--secondary" disabled>Quay lại</button><button class="p-btn p-btn--primary" disabled><span class="p-btn__spinner"></span>Giữ chỗ</button></div></div>
+    </div>
+    <div class="state" data-state-id="slot-full-race" data-state-label="Slot vừa hết chỗ khi gửi" data-spec="AC-02,BR-03">
+      <div class="p-page">
+        <div class="wizard"><span class="is-done">1 Kịch bản</span><span class="is-done">2 Ngày giờ</span><span class="is-active">3 Thông tin</span><span>4 Cọc</span><span>5 Kết quả</span></div>
+        <h1>Thông tin của bạn</h1>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-05" data-gap-question="Hai khách cùng giữ chỗ cuối, người thua thấy gì: banner trên form với nút quay lại chọn slot khác, hay tự chuyển về bước 2? Câu chữ là gì?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-05 · Slot hết chỗ đúng lúc gửi.</b> AC-02 định nghĩa chỉ 1 người thành công, không định nghĩa người còn lại thấy gì.</div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="deposit-chat" data-state-label="Bước 4, vào nhóm Messenger của ca để cọc" data-spec="BR-04">
+      <div class="p-page">
+        <div class="wizard"><span class="is-done">1 Kịch bản</span><span class="is-done">2 Ngày giờ</span><span class="is-done">3 Thông tin</span><span class="is-active">4 Cọc</span><span>5 Kết quả</span></div>
+        <h1>Vào nhóm chat của ca để cọc</h1>
+        <div class="p-banner p-banner--success"><div class="p-banner__icon">i</div><div><div class="p-banner__title">Đã giữ chỗ, mã BK-2410-0187</div><div class="p-banner__body">Chỗ được giữ cho tới khi quán xác nhận trong nhóm. Quán nhận cọc và trả lời mọi câu hỏi trong nhóm chat của ca.</div></div></div>
+        <div class="p-layout" style="margin-top:16px">
+          <div class="p-card"><div class="p-card__body p-stack">
+            <p>Nhóm Messenger: <b>Án mạng ở Hội An · T7 18/10 14:00 · Phòng A</b> (4 người đã vào)</p>
+            <button class="p-btn p-btn--primary" data-spec="BR-04a">Vào nhóm Messenger</button>
+            <p class="text-subdued">Link nhóm cũng đã gửi tới 0901234567. Vào nhóm xong, nhân viên sẽ hướng dẫn cọc <span data-spec="GAP-06">300.000đ</span>.</p>
+          </div></div>
+          <div class="p-card"><div class="p-card__body"><h3>Tóm tắt</h3><p>Án mạng ở Hội An</p><p>T7 18/10 · 14:00 · Phòng A · Quận 1</p><p>2 người · 300.000đ · cọc 150.000đ</p></div></div>
+        </div>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-06" data-gap-question="Mức cọc mặc định là bao nhiêu: phần trăm trên tổng, số cố định mỗi người, hay toàn bộ tiền? Con số ở đây chỉ là mẫu.">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-06 · Mức cọc (Q-1 trong spec).</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="deposit-no-messenger" data-state-label="Bước 4, khách không dùng Messenger">
+      <div class="p-page">
+        <div class="wizard"><span class="is-done">1 Kịch bản</span><span class="is-done">2 Ngày giờ</span><span class="is-done">3 Thông tin</span><span class="is-active">4 Cọc</span><span>5 Kết quả</span></div>
+        <h1>Vào nhóm chat của ca để cọc</h1>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-07" data-gap-question="Khách không có hoặc không muốn dùng Messenger: cọc qua đâu (Zalo, gọi điện, chuyển khoản theo hướng dẫn trên web)? Ai liên hệ khách và trong bao lâu?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-07 · Khách không dùng Messenger.</b> Luồng cọc đợt 1 đi qua nhóm Messenger; chưa có đường khác.</div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="result-confirmed" data-state-label="Bước 5, kịch bản không cọc: đã xác nhận" data-spec="BR-04,BR-05">
+      <div class="p-page">
+        <div class="wizard"><span class="is-done">1 Kịch bản</span><span class="is-done">2 Ngày giờ</span><span class="is-done">3 Thông tin</span><span class="is-done">4 Cọc</span><span class="is-active">5 Kết quả</span></div>
+        <div class="p-card"><div class="p-card__body p-stack">
+          <span class="p-badge p-badge--success">Đã xác nhận</span>
+          <h1>Hẹn gặp bạn T7 18/10 lúc 14:00</h1>
+          <p>Mã đặt chỗ <code>BK-2410-0189</code>. Án mạng ở Hội An · Phòng A · 12 Nguyễn Huệ, Quận 1.</p>
+          <p>Tin xác nhận đã gửi tới 0901234567.</p>
+          <div class="p-row"><button class="p-btn p-btn--primary" data-spec="BR-05">Nhận nhắc lịch qua Messenger</button><button class="p-btn p-btn--secondary">Xem đặt chỗ</button></div>
+        </div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="result-request" data-state-label="Bước 5, yêu cầu ngày thường đã gửi" data-spec="BR-10">
+      <div class="p-page">
+        <div class="wizard"><span class="is-done">1 Kịch bản</span><span class="is-done">2 Ngày giờ</span><span class="is-done">3 Thông tin</span><span class="is-done">4 Cọc</span><span class="is-active">5 Kết quả</span></div>
+        <div class="p-card"><div class="p-card__body p-stack">
+          <span class="p-badge p-badge--warning">Chờ xác nhận</span>
+          <h1>Đã nhận yêu cầu của bạn</h1>
+          <p>Mã <code>BK-2410-0190</code>. Án mạng ở Hội An · T2 20/10 · 14:00 hoặc 19:30 · 6 người.</p>
+          <p>Quán sẽ xác nhận giờ và phòng trong 24 giờ qua số 0901234567.</p>
+          <div class="p-row"><button class="p-btn p-btn--primary" data-spec="BR-05">Nhận tin qua Messenger</button><button class="p-btn p-btn--secondary">Xem đặt chỗ</button></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="booking-lookup" data-screen-title="Tra cứu đặt chỗ">
+  <div class="screen-frame">
+    <div class="state" data-state-id="awaiting-deposit" data-state-label="Chờ cọc" data-spec="S-05">
+      <div class="p-page"><h1>Đặt chỗ BK-2410-0187</h1>
+        <div class="p-card"><div class="p-card__body p-stack">
+          <span class="p-badge p-badge--warning">Chờ cọc</span>
+          <p>Án mạng ở Hội An · T7 18/10 · 14:00 · Phòng A · Quận 1 · 2 người</p>
+          <p>Chỗ đang giữ. Vào nhóm Messenger của ca để cọc 150.000đ với nhân viên.</p>
+          <div class="p-row"><button class="p-btn p-btn--primary" data-spec="BR-04a">Vào nhóm Messenger</button></div>
+          <div class="p-row"><button class="p-btn p-btn--secondary">Đổi lịch</button><button class="p-btn p-btn--critical-secondary">Huỷ</button></div>
+        </div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="confirmed" data-state-label="Đã cọc, chưa bấm Tôi sẽ đến" data-spec="BR-16">
+      <div class="p-page"><h1>Đặt chỗ BK-2410-0187</h1>
+        <div class="p-card"><div class="p-card__body p-stack">
+          <span class="p-badge p-badge--success">Đã cọc</span>
+          <p>Án mạng ở Hội An · T7 18/10 · 14:00 · Phòng A · 12 Nguyễn Huệ, Quận 1 · 2 người</p>
+          <p>Nhóm ghép: 6/7 người, đang gom.</p>
+          <div class="p-row"><button class="p-btn p-btn--primary">Tôi sẽ đến</button><button class="p-btn p-btn--secondary">Đổi lịch</button><button class="p-btn p-btn--critical-secondary">Huỷ</button></div>
+        </div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="attendance-confirmed" data-state-label="Đã bấm Tôi sẽ đến" data-spec="BR-16">
+      <div class="p-page"><h1>Đặt chỗ BK-2410-0187</h1>
+        <div class="p-card"><div class="p-card__body p-stack">
+          <span class="p-badge p-badge--success">Đã xác nhận sẽ đến</span>
+          <p>Án mạng ở Hội An · T7 18/10 · 14:00 · Phòng A · 12 Nguyễn Huệ, Quận 1 · 2 người</p>
+          <p>Quán nhắc lại 1 giờ trước giờ chơi.</p>
+          <div class="p-row"><button class="p-btn p-btn--secondary">Đổi lịch</button><button class="p-btn p-btn--critical-secondary">Huỷ</button></div>
+        </div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="released" data-state-label="Đã huỷ bởi nhân viên (chưa cọc)" data-spec="AC-05,BR-08">
+      <div class="p-page"><h1>Đặt chỗ BK-2410-0187</h1>
+        <div class="p-card"><div class="p-card__body p-stack">
+          <span class="p-badge p-badge--critical">Đã huỷ</span>
+          <p>Nhân viên đã huỷ chỗ vì chưa nhận cọc (17/10 16:30). Chỗ đã mở lại cho khách khác.</p>
+          <button class="p-btn p-btn--primary">Đặt lại</button>
+        </div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="reschedule-cancel" data-state-label="Đổi lịch / Huỷ (chính sách)">
+      <div class="p-page"><h1>Đặt chỗ BK-2410-0187</h1>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-08" data-gap-question="Khách bấm Đổi lịch hoặc Huỷ: tự làm được trên web hay chỉ gửi yêu cầu để nhân viên xử lý? Giới hạn thời gian (ví dụ trước 24h) và chính sách hoàn cọc là gì (Q-2 trong spec)?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-08 · Đổi lịch và huỷ từ phía khách.</b> BR-16 nói đổi lịch tạo lại reminder, nhưng không có luồng hay chính sách cho khách.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="customer-messages" data-screen-title="Tin nhắn tới khách">
+  <div class="screen-frame">
+    <div class="state" data-state-id="confirm" data-state-label="Xác nhận đặt chỗ" data-spec="BR-04">
+      <div class="p-page"><h1>Tin xác nhận</h1><p class="text-subdued">Kênh: Messenger nếu có, SMS, email. Nội dung từ bảng message_templates.</p>
+        <div class="chat"><div class="bubble">Kịch bản sát đã giữ chỗ cho Minh Anh. Án mạng ở Hội An, T7 18/10 14:00, Phòng A, 12 Nguyễn Huệ Q1, 2 người. Mã BK-2410-0187. Xem hoặc đổi lịch: ksat.vn/d/BK24100187</div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="t24" data-state-label="Nhắc T trừ 24h, có nút Tôi sẽ đến" data-spec="BR-16">
+      <div class="p-page"><h1>Nhắc trước 24 giờ</h1>
+        <div class="chat"><div class="bubble">Mai 14:00 bạn có ca Án mạng ở Hội An tại 12 Nguyễn Huệ Q1 (mã BK-2410-0187). Bạn sẽ đến chứ?</div><div class="p-row"><button class="p-btn p-btn--secondary p-btn--slim">Tôi sẽ đến</button><button class="p-btn p-btn--secondary p-btn--slim">Đổi lịch</button></div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="t1" data-state-label="Nhắc T trừ 1h (mọi thành viên nhóm)" data-spec="BR-16">
+      <div class="p-page"><h1>Nhắc trước 1 giờ</h1>
+        <div class="chat"><div class="bubble">Còn 1 giờ tới ca Án mạng ở Hội An lúc 14:00. Địa chỉ 12 Nguyễn Huệ Q1, SĐT quán 0909 000 111. Hẹn gặp bạn.</div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="group-ready" data-state-label="Nhóm ghép đã đủ" data-spec="BR-13,AC-08">
+      <div class="p-page"><h1>Nhóm đã đủ</h1>
+        <div class="chat"><div class="bubble">Nhóm Án mạng ở Hội An T7 18/10 14:00 đã đủ 7 người. Ca chốt, hẹn gặp bạn tại 12 Nguyễn Huệ Q1.</div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="group-decision" data-state-label="Nhóm không đủ, quán quyết định" data-spec="BR-14">
+      <div class="p-page"><h1>Nhóm chưa đủ trước 24h</h1>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-09" data-gap-question="Khi admin chọn dời, gộp sang slot khác hoặc huỷ hoàn cọc cho nhóm chưa đủ, mỗi trường hợp nhắn khách câu gì, và khách có phải xác nhận lại không?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-09 · Tin nhắn 3 quyết định của BR-14.</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="released-notice" data-state-label="Chỗ bị nhả do quá hạn cọc" data-spec="BR-08">
+      <div class="p-page"><h1>Báo nhả chỗ</h1>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-10" data-gap-question="Tin báo khách khi nhân viên huỷ chỗ vì chưa cọc nói gì, gửi trong nhóm hay riêng, và có mời đặt lại không?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-10 · Câu chữ tin huỷ chỗ.</b> BR-08 yêu cầu nhắn khách, chưa có nội dung.</div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="broadcast" data-state-label="Broadcast nhóm đang gom (bài Page + Messenger)" data-spec="BR-26">
+      <div class="p-page"><h1>Broadcast nhóm đang gom</h1>
+        <div class="p-card"><div class="p-card__body"><p class="micro">Bài đăng Page</p><p>Đang có nhóm · Án mạng ở Hội An · T7 18/10 14:00 · còn 3 chỗ. Đặt chỗ: ksat.vn/kich-ban/an-mang-o-hoi-an</p></div></div>
+        <div class="chat" style="margin-top:16px"><div class="bubble">Bạn đang theo dõi Án mạng ở Hội An. Có nhóm T7 18/10 14:00 còn 3 chỗ. Tham gia?</div><div class="p-row"><button class="p-btn p-btn--secondary p-btn--slim">Tham gia</button></div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="group-chat" data-state-label="Nhóm Messenger của ca: mời vào, cọc, nhắc lịch" data-spec="BR-04a">
+      <div class="p-page"><h1>Nhóm Messenger · Án mạng ở Hội An · T7 18/10 14:00</h1>
+        <div class="chat"><div class="bubble">Chào Minh Anh, đây là nhóm của ca T7 18/10 14:00. Cọc 150.000đ cho 2 người: Vietcombank 0123456789, nội dung BK24100187. Gửi ảnh chuyển khoản vào đây nhé.</div><div class="bubble in">[ảnh chuyển khoản]</div><div class="bubble">Đã nhận cọc 150.000đ của Minh Anh. Nhóm hiện 6/7 người.</div><div class="bubble">Nhóm đã đủ 7 người, ca chốt. Mai 14:00 gặp tại 12 Nguyễn Huệ Q1. Phí còn lại 150.000đ trả tại quán.</div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="internal-group-post" data-state-label="Nhóm nội bộ: tổng hợp ca khi đủ người và đủ cọc" data-spec="BR-13a">
+      <div class="p-page"><h1>Nhóm Messenger nội bộ nhân viên</h1>
+        <div class="chat"><div class="bubble">CA CHỐT · T7 18/10 14:00 · Án mạng ở Hội An · Phòng A · Quận 1
+GM: Huy
+Khách 7/7, cọc đủ 525.000đ, phí còn lại 525.000đ thu tại quán
+1. Minh Anh 0901234567 · 2 người · cọc 150.000đ
+2. Hữu Phước 0987654321 · 3 người · cọc 225.000đ
+3. Thu Hà 0933222111 · 1 người · cọc 75.000đ
+4. Khánh Vy 0909888777 · 1 người · cọc 75.000đ
+Note ca: ksat.vn/staff/ca/5518</div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="auto-match" data-state-label="Gợi ý ghép tự động" data-spec="BR-27">
+      <div class="p-page"><h1>Gợi ý ghép tự động</h1>
+        <div class="chat"><div class="bubble">Có nhóm Án mạng ở Hội An T7 18/10 14:00 khớp ngày giờ bạn rảnh, còn 3 chỗ. Tham gia?</div><div class="p-row"><button class="p-btn p-btn--secondary p-btn--slim">Tham gia</button><button class="p-btn p-btn--secondary p-btn--slim">Bỏ qua</button></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PORTAL NHÂN VIÊN ===================== -->
+
+<section class="screen" data-screen-id="staff-today" data-screen-title="Portal · Hôm nay">
+  <div class="screen-frame">
+    <div class="state" data-state-id="default" data-state-label="Mặc định, có ca và task" data-spec="S-07">
+      <div class="staff-nav"><b>Portal</b><span class="is-active">Hôm nay</span><span>Hàng đợi</span><span>Inbox</span><span>Lịch ca</span><span>Nhóm ghép</span><span>Lương</span><span>Rảnh</span><span>Settings</span><span class="who">Lan · CSKH · Quận 1</span></div>
+      <div class="p-page">
+        <div class="p-page__header"><div class="p-page__titlegroup"><h1>Hôm nay, T7 18/10</h1><p class="text-subdued">Cơ sở Quận 1</p></div><div class="p-input p-select" style="width:160px"><select><option>Quận 1</option><option>Thủ Đức</option></select></div></div>
+        <div class="p-layout">
+          <div class="p-stack">
+          <div class="p-card" data-spec="BR-13b"><div class="p-card__header"><h3>Ca đã chốt</h3><span class="p-badge p-badge--success">1</span></div>
+            <table class="p-table"><thead><tr><th>Giờ</th><th>Kịch bản</th><th>Phòng</th><th>GM</th><th>Khách</th><th>Cọc</th></tr></thead><tbody>
+              <tr><td>19:00</td><td>Gia tộc họ Trần</td><td>B</td><td>Trang</td><td>6/6</td><td>Đủ · còn thu 600.000đ</td></tr>
+            </tbody></table></div>
+          <div class="p-card" data-spec="BR-13b"><div class="p-card__header"><h3>Hàng chờ</h3><span class="p-badge p-badge--warning">2</span></div>
+            <p class="text-subdued" style="padding:0 20px 8px">Thành ca khi đủ 4 điều kiện: đủ người, đã cọc, có DM, có phòng.</p>
+            <table class="p-table"><thead><tr><th>Giờ</th><th>Kịch bản</th><th>Người</th><th>Cọc</th><th>DM</th><th>Phòng</th><th>Thiếu</th></tr></thead><tbody>
+              <tr><td>14:00</td><td>Án mạng ở Hội An</td><td><span class="p-badge p-badge--warning">6/7</span></td><td><span class="p-badge p-badge--warning">5/6 khách</span></td><td><span class="p-badge p-badge--success">Huy</span></td><td><span class="p-badge p-badge--success">A</span></td><td>1 người, 1 cọc</td></tr>
+              <tr><td>20:00</td><td>Đêm trắng Đà Lạt</td><td><span class="p-badge p-badge--success">8/8</span></td><td><span class="p-badge p-badge--critical">0/1</span></td><td><span class="p-badge p-badge--critical">Chưa có</span></td><td><span class="p-badge p-badge--success">A</span></td><td>Cọc, DM</td></tr>
+            </tbody></table></div>
+          </div>
+          <div class="p-card"><div class="p-card__header"><h3>Việc của tôi</h3><span class="p-badge p-badge--critical">3</span></div><div class="p-card__body p-stack p-stack--tight">
+            <div class="task" data-spec="BR-06"><span class="p-badge p-badge--critical">Chưa cọc</span><p>BK-0191 · Quốc Bảo · 0912 345 678 · giữ 35 phút, chưa vào nhóm</p><div class="p-row"><button class="p-btn p-btn--secondary p-btn--slim">Mở nhóm chat</button><button class="p-btn p-btn--secondary p-btn--slim">Xác nhận cọc (D)</button></div></div>
+            <div class="task" data-spec="BR-10"><span class="p-badge p-badge--warning">Yêu cầu giờ</span><p>BK-0190 · Minh Anh · T2 20/10 · 14:00 hoặc 19:30 · 6 người</p><button class="p-btn p-btn--secondary p-btn--slim">Gán phòng + giờ (A)</button></div>
+            <div class="task" data-spec="BR-16"><span class="p-badge p-badge--warning">Chưa xác nhận sẽ đến</span><p>BK-0187 · Minh Anh · ca 14:00 · còn 55 phút</p><button class="p-btn p-btn--secondary p-btn--slim">Gọi</button></div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="empty" data-state-label="Không có ca và không có việc">
+      <div class="p-page"><h1>Hôm nay, T2 20/10</h1>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-11" data-gap-question="Ngày không có ca nào và không có việc, màn Hôm nay hiện gì? Câu chữ trạng thái rỗng là gì?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-11 · Trạng thái rỗng màn Hôm nay.</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="gm-view" data-state-label="GM chỉ thấy ca approved của mình" data-spec="AC-12,BR-31">
+      <div class="staff-nav"><b>Portal</b><span class="is-active">Hôm nay</span><span>Lịch ca</span><span>Lương</span><span>Rảnh</span><span class="who">Huy · GM · Quận 1</span></div>
+      <div class="p-page"><h1>Hôm nay, T7 18/10</h1>
+        <div class="p-card" data-spec="BR-13b"><div class="p-card__header"><h3>Ca đã chốt của tôi</h3></div>
+          <table class="p-table"><thead><tr><th>Giờ</th><th>Kịch bản</th><th>Phòng</th><th>Khách</th><th>Cọc</th><th>Note ca</th></tr></thead><tbody>
+            <tr><td>19:00</td><td>Gia tộc họ Trần</td><td>B</td><td>6/6</td><td>Đủ · còn thu 600.000đ</td><td><button class="p-btn p-btn--plain">Thêm note</button></td></tr>
+          </tbody></table></div>
+        <p class="text-subdued" style="margin-top:12px">Chỉ ca đã chốt (đủ người, đã cọc, có DM, có phòng) mới đẩy vào đây. Hàng chờ và ca gợi ý chưa duyệt không hiện.</p>
+      </div>
+    </div>
+    <div class="state" data-state-id="shift-note" data-state-label="Note ca" data-spec="BR-33">
+      <div class="p-page"><h1>Hôm nay, T7 18/10</h1>
+        <div class="p-modal__backdrop"><div class="p-modal"><div class="p-modal__header"><h2>Note ca 19:00 · Gia tộc họ Trần</h2></div>
+          <div class="p-modal__body p-stack p-stack--form">
+            <div class="p-field"><label class="p-field__label">Loại</label><div class="p-row"><label class="p-check"><input type="radio" name="k" checked><span class="p-check__label">Sự cố</span></label><label class="p-check"><input type="radio" name="k"><span class="p-check__label">Khách</span></label><label class="p-check"><input type="radio" name="k"><span class="p-check__label">Bàn giao</span></label></div></div>
+            <div class="p-field"><label class="p-field__label">Nội dung</label><div class="p-input" style="height:90px"><textarea>Khách 2 đến trễ 15 phút, đã rút ngắn phần mở đầu.</textarea></div></div>
+          </div>
+          <div class="p-modal__footer"><button class="p-btn p-btn--secondary">Huỷ</button><button class="p-btn p-btn--primary">Lưu note</button></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="staff-queue" data-screen-title="Portal · Hàng đợi">
+  <div class="screen-frame">
+    <div class="state" data-state-id="default" data-state-label="Mặc định, 4 nhóm việc" data-spec="S-08">
+      <div class="staff-nav"><b>Portal</b><span>Hôm nay</span><span class="is-active">Hàng đợi</span><span>Inbox</span><span>Lịch ca</span><span>Nhóm ghép</span><span>Lương</span><span>Rảnh</span><span>Settings</span><span class="who">Lan · CSKH · Quận 1</span></div>
+      <div class="p-page"><h1>Hàng đợi</h1>
+        <div class="p-stack">
+          <div class="p-card"><div class="p-card__header"><h3>Yêu cầu giờ ngày thường</h3><span class="p-badge p-badge--warning">2</span></div>
+            <table class="p-table"><thead><tr><th>Mã</th><th>Khách</th><th>Kịch bản</th><th>Giờ mong muốn</th><th>Người</th><th>Gửi lúc</th><th></th></tr></thead><tbody>
+              <tr><td>BK-0190</td><td>Minh Anh · 0901234567</td><td>Án mạng ở Hội An</td><td>T2 20/10 · 14:00 hoặc 19:30</td><td>6</td><td>2 giờ trước</td><td><button class="p-btn p-btn--secondary p-btn--slim">Gán phòng + giờ (A)</button></td></tr>
+              <tr data-spec="BR-12"><td>BK-0185</td><td>Hữu Phước · 0987654321</td><td>Gia tộc họ Trần</td><td>T3 21/10 · 19:00 hoặc 20:00</td><td>6</td><td><span class="p-badge p-badge--critical">26 giờ, quá SLA</span></td><td><button class="p-btn p-btn--secondary p-btn--slim">Gán phòng + giờ (A)</button></td></tr>
+            </tbody></table></div>
+          <div class="p-card"><div class="p-card__header"><h3>Chưa cọc</h3><span class="p-badge p-badge--critical">1</span></div>
+            <table class="p-table"><thead><tr><th>Mã</th><th>Khách</th><th>Ca</th><th>Giữ từ</th><th>Trong nhóm chat</th><th></th></tr></thead><tbody>
+              <tr data-spec="BR-06"><td>BK-0191</td><td>Quốc Bảo · 0912 345 678</td><td>T7 18/10 20:00 · Đêm trắng Đà Lạt</td><td>35 phút trước</td><td>Chưa vào</td><td><button class="p-btn p-btn--secondary p-btn--slim">Xác nhận cọc (D)</button></td></tr>
+            </tbody></table></div>
+          <div class="p-card"><div class="p-card__header"><h3>Nhóm cần quyết định</h3><span class="p-badge p-badge--warning">1</span></div>
+            <table class="p-table"><thead><tr><th>Slot</th><th>Kịch bản</th><th>Đã có</th><th>Cần</th><th>Còn</th><th></th></tr></thead><tbody>
+              <tr data-spec="BR-14"><td>CN 19/10 15:00</td><td>Đêm trắng Đà Lạt</td><td>4</td><td>6</td><td>23 giờ</td><td><button class="p-btn p-btn--secondary p-btn--slim">Quyết định</button></td></tr>
+            </tbody></table></div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="assign-room" data-state-label="Gán phòng + giờ cho yêu cầu" data-spec="BR-11">
+      <div class="p-page"><h1>Hàng đợi</h1>
+        <div class="p-modal__backdrop"><div class="p-modal"><div class="p-modal__header"><h2>Gán phòng và giờ · BK-0190</h2></div>
+          <div class="p-modal__body p-stack p-stack--form">
+            <p>Minh Anh · Án mạng ở Hội An · 6 người · muốn T2 20/10 14:00 hoặc 19:30</p>
+            <div class="p-row"><div class="p-field" style="flex:1"><label class="p-field__label">Phòng</label><div class="p-input p-select"><select><option>Phòng A (7 chỗ)</option><option>Phòng B (8 chỗ)</option></select></div></div>
+            <div class="p-field" style="flex:1"><label class="p-field__label">Giờ bắt đầu</label><div class="p-input p-select"><select><option>14:00</option><option>19:30</option></select></div></div></div>
+            <p class="p-field__help">Tạo slot nguyên nhóm 6 chỗ, gắn booking, tạo nhóm Messenger của ca và gửi link cho khách.</p>
+          </div>
+          <div class="p-modal__footer"><button class="p-btn p-btn--secondary">Huỷ</button><button class="p-btn p-btn--primary">Xác nhận và gửi khách</button></div></div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="assign-conflict" data-state-label="Phòng đã bận giờ đó">
+      <div class="p-page"><h1>Hàng đợi</h1>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-12" data-gap-question="Khi gán phòng + giờ mà phòng đã có slot trùng, chặn hẳn hay cảnh báo cho ghi đè? Câu báo là gì?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-12 · Trùng phòng khi gán yêu cầu.</b> BR-11 không nói về xung đột phòng.</div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="confirm-deposit" data-state-label="Xác nhận cọc đã nhận trong nhóm chat" data-spec="BR-07">
+      <div class="p-page"><h1>Hàng đợi</h1>
+        <div class="p-modal__backdrop"><div class="p-modal"><div class="p-modal__header"><h2>Xác nhận cọc · BK-0191</h2></div>
+          <div class="p-modal__body p-stack p-stack--form">
+            <p>Quốc Bảo · 0912 345 678 · Đêm trắng Đà Lạt · T7 18/10 20:00 · 8 người · tổng 1.440.000đ</p>
+            <div class="p-row"><div class="p-field" style="flex:1"><label class="p-field__label">Số tiền cọc đã nhận <span class="req">*</span></label><div class="p-input"><input value="720.000"><span class="p-input__affix">đ</span></div></div>
+            <div class="p-field" style="flex:1"><label class="p-field__label">Phương thức</label><div class="p-input p-select"><select><option>Chuyển khoản</option><option>Tiền mặt</option></select></div></div></div>
+            <div class="p-field"><label class="p-field__label">Phí còn lại thu tại quán</label><div class="p-input p-input--disabled"><input value="720.000đ" disabled></div><p class="p-field__help">Tự tính = tổng trừ cọc. Hiện trong tổng hợp ca.</p></div>
+            <div class="p-field"><label class="p-field__label">Ghi chú</label><div class="p-input"><input value="Ảnh CK trong nhóm lúc 15:02"></div></div>
+          </div>
+          <div class="p-modal__footer"><button class="p-btn p-btn--critical-secondary">Huỷ chỗ, chưa cọc</button><button class="p-btn p-btn--secondary">Đóng</button><button class="p-btn p-btn--primary">Đã cọc</button></div></div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="deposit-overdue" data-state-label="Chờ cọc quá lâu, nhắc nhân viên">
+      <div class="p-page"><h1>Hàng đợi</h1>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-13" data-gap-question="Booking giữ chỗ mà khách chưa vào nhóm hoặc chưa cọc: sau bao lâu bot nhắc nhân viên, nhắc mấy lần, và nhân viên được huỷ chỗ sau bao lâu (hệ thống không tự huỷ)?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-13 · Ngưỡng nhắc và quyền huỷ khi chưa cọc.</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="group-decision" data-state-label="Quyết định nhóm chưa đủ" data-spec="BR-14">
+      <div class="p-page"><h1>Hàng đợi</h1>
+        <div class="p-modal__backdrop"><div class="p-modal"><div class="p-modal__header"><h2>Nhóm chưa đủ · Đêm trắng Đà Lạt · CN 19/10 15:00</h2></div>
+          <div class="p-modal__body p-stack p-stack--form">
+            <p>4/6 người, còn 23 giờ. Thành viên: Minh Anh (2), Hữu Phước (1), Thu Hà (1).</p>
+            <label class="p-check"><input type="radio" name="g" checked><span><span class="p-check__label">Dời sang slot khác</span></span></label>
+            <div class="p-field" style="padding-left:24px"><div class="p-input p-select"><select><option>CN 26/10 15:00 (còn 6 chỗ)</option></select></div></div>
+            <label class="p-check"><input type="radio" name="g"><span><span class="p-check__label">Gộp vào slot khác đang gom</span></span></label>
+            <label class="p-check"><input type="radio" name="g"><span><span class="p-check__label">Huỷ và hoàn cọc</span></span></label>
+          </div>
+          <div class="p-modal__footer"><button class="p-btn p-btn--secondary">Đóng</button><button class="p-btn p-btn--primary">Áp dụng và nhắn nhóm</button></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="staff-inbox" data-screen-title="Portal · Meta Message">
+  <div class="screen-frame">
+    <div class="state" data-state-id="default" data-state-label="Hội thoại được gán cho tôi" data-spec="BR-21,BR-23">
+      <div class="staff-nav"><b>Portal</b><span>Hôm nay</span><span>Hàng đợi</span><span class="is-active">Inbox</span><span>Lịch ca</span><span>Nhóm ghép</span><span>Lương</span><span>Rảnh</span><span>Settings</span><span class="who">Lan · CSKH · Quận 1</span></div>
+      <div class="inbox">
+        <div class="inbox-list">
+          <div class="p-row p-row--between" style="padding:12px"><b>Meta Message</b><span class="p-badge p-badge--critical">2 chưa trả lời</span></div>
+          <div class="conv is-active"><b>Thu Hà</b> <span class="p-badge p-badge--info">Messenger · Page Q1</span><p class="text-subdued">Cho em hỏi tối thứ 7 còn chỗ không</p><span class="micro">3 phút · gán Lan</span></div>
+          <div class="conv"><b>bao.q</b> <span class="p-badge">Instagram · Q1</span><p class="text-subdued">Giá kịch bản Đà Lạt</p><span class="micro">12 phút · gán Lan</span></div>
+          <div class="conv"><b>Minh Anh</b> <span class="p-badge p-badge--info">Messenger · Page Q1</span><p class="text-subdued">Ok em sẽ đến</p><span class="micro">1 giờ · gán Lan · đã trả lời</span></div>
+        </div>
+        <div class="inbox-thread">
+          <div class="p-row p-row--between" style="padding:12px;border-bottom:1px solid var(--color-divider)"><div><b>Thu Hà</b> · Messenger · Page Quận 1</div><div class="p-row" style="gap:8px"><span class="p-badge" data-spec="BR-22">Chưa gắn booking</span><button class="p-btn p-btn--secondary p-btn--slim">Gắn booking</button><button class="p-btn p-btn--secondary p-btn--slim">Gán cho tôi (M)</button></div></div>
+          <div class="chat" style="padding:16px"><div class="bubble in">Cho em hỏi tối thứ 7 còn chỗ không</div></div>
+          <div class="reply"><div class="p-row"><button class="p-btn p-btn--secondary p-btn--slim" data-spec="BR-39">Mẫu (T)</button></div><div class="p-input" style="height:72px;margin-top:8px"><textarea>Chào Thu Hà, tối thứ 7 18/10 còn slot 20:00 Phòng B kịch bản Án mạng ở Hội An. Bạn đặt tại ksat.vn/dat-lich nhé.</textarea></div><div class="p-row" style="justify-content:flex-end;margin-top:8px"><button class="p-btn p-btn--primary">Gửi</button></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="template-picker" data-state-label="Chọn mẫu tin, biến tự chèn" data-spec="BR-39">
+      <div class="p-page"><h1>Meta Message</h1>
+        <div class="p-modal__backdrop"><div class="p-modal"><div class="p-modal__header"><h2>Mẫu tin</h2></div>
+          <div class="p-modal__body p-stack p-stack--tight">
+            <div class="task"><b>Còn chỗ</b><p class="text-subdued">Chào {{name}}, {{time}} còn chỗ kịch bản {{scenario}} tại {{location}}. Đặt tại ksat.vn/dat-lich.</p></div>
+            <div class="task"><b>Nhắc cọc</b><p class="text-subdued">Chào {{name}}, booking {{code}} chưa nhận cọc. Chuyển trước {{deadline}} để giữ chỗ nhé.</p></div>
+            <div class="task"><b>Đủ nhóm</b><p class="text-subdued">Nhóm {{scenario}} {{time}} đã đủ người. Hẹn gặp bạn tại {{location}}.</p></div>
+          </div>
+          <div class="p-modal__footer"><button class="p-btn p-btn--secondary">Đóng</button><button class="p-btn p-btn--primary">Chèn và sửa</button></div></div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="no-duty" data-state-label="Ngoài giờ trực: gán admin" data-spec="AC-11,BR-21">
+      <div class="p-page"><h1>Meta Message</h1>
+        <div class="p-banner p-banner--warning"><div class="p-banner__icon">!</div><div><div class="p-banner__title">Không có người trực 22:00 đến 09:00 cơ sở Quận 1</div><div class="p-banner__body">3 hội thoại mới đã gán cho admin. Bot đã cảnh báo.</div></div></div>
+        <div class="p-card" style="margin-top:16px"><table class="p-table"><thead><tr><th>Khách</th><th>Kênh</th><th>Tin cuối</th><th>Gán</th></tr></thead><tbody>
+          <tr><td>Đức Anh</td><td>Messenger · Q1</td><td>23:40</td><td>Admin</td></tr><tr><td>linh.k</td><td>Instagram · Q1</td><td>01:12</td><td>Admin</td></tr><tr><td>Hoàng</td><td>Messenger · Q1</td><td>07:55</td><td>Admin</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="overdue" data-state-label="Chưa trả lời quá 15 và 60 phút" data-spec="BR-24">
+      <div class="p-page"><h1>Meta Message</h1>
+        <div class="p-card"><table class="p-table"><thead><tr><th>Khách</th><th>Gán</th><th>Chờ</th><th>Nhắc</th></tr></thead><tbody>
+          <tr><td>Thu Hà</td><td>Lan</td><td><span class="p-badge p-badge--warning">18 phút</span></td><td>Bot đã nhắc Lan</td></tr>
+          <tr><td>bao.q</td><td>Lan</td><td><span class="p-badge p-badge--critical">64 phút</span></td><td>Bot đã nhắc Lan và admin</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="send-failed" data-state-label="Gửi trả lời thất bại (Meta từ chối)">
+      <div class="p-page"><h1>Meta Message</h1>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-14" data-gap-question="Khi gửi trả lời bị Meta từ chối (ngoài cửa sổ 24h hoặc lỗi API), nhân viên thấy gì và có fallback gọi điện hoặc SMS không?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-14 · Gửi trả lời thất bại.</b> BR-18 chỉ xử lý fallback cho nhắc lịch, không cho trả lời inbox.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="staff-shifts" data-screen-title="Portal · Lịch ca (admin)">
+  <div class="screen-frame">
+    <div class="state" data-state-id="default" data-state-label="Tuần tới: gợi ý nhạt, đã duyệt đậm" data-spec="BR-30,BR-31">
+      <div class="staff-nav"><b>Portal</b><span>Hôm nay</span><span>Hàng đợi</span><span>Inbox</span><span class="is-active">Lịch ca</span><span>Nhóm ghép</span><span>Lương</span><span>Rảnh</span><span>Settings</span><span class="who">Ngọc · Admin</span></div>
+      <div class="p-page">
+        <div class="p-page__header"><div class="p-page__titlegroup"><h1>Lịch ca tuần 20 đến 26/10</h1><p class="text-subdued">Gợi ý chạy lúc 23:00 mỗi tối. Chỉ ca đã duyệt mới báo nhân viên và tính lương.</p></div><div class="p-row"><button class="p-btn p-btn--secondary">Chạy lại gợi ý</button><button class="p-btn p-btn--primary">Duyệt tất cả gợi ý (S)</button></div></div>
+        <div class="p-card"><table class="p-table"><thead><tr><th>Ca</th><th>Kịch bản · Phòng</th><th>Khách</th><th>GM</th><th>Nguồn</th><th></th></tr></thead><tbody>
+          <tr><td>T6 24/10 19:00</td><td>Án mạng ở Hội An · A</td><td>7</td><td>Huy</td><td><span class="p-badge p-badge--success">Đã duyệt</span></td><td><button class="p-btn p-btn--plain">Đổi</button></td></tr>
+          <tr class="is-suggested"><td>T7 25/10 14:00</td><td>Đêm trắng Đà Lạt · A</td><td>6/8 ghép</td><td>Trang</td><td><span class="p-badge p-badge--info">Gợi ý</span></td><td><button class="p-btn p-btn--secondary p-btn--slim">Duyệt</button> <button class="p-btn p-btn--plain">Đổi</button></td></tr>
+          <tr class="is-suggested"><td>T7 25/10 20:00</td><td>Gia tộc họ Trần · B</td><td>6</td><td>Huy</td><td><span class="p-badge p-badge--info">Gợi ý</span></td><td><button class="p-btn p-btn--secondary p-btn--slim">Duyệt</button> <button class="p-btn p-btn--plain">Đổi</button></td></tr>
+          <tr data-spec="BR-32"><td>CN 26/10 15:00</td><td>Đêm trắng Đà Lạt · A</td><td>8</td><td><span class="p-badge p-badge--critical">Không ai phù hợp</span></td><td>Gợi ý</td><td><button class="p-btn p-btn--secondary p-btn--slim">Chọn tay</button></td></tr>
+        </tbody></table></div>
+        <p class="text-subdued" style="margin-top:12px">Luật gợi ý: biết kịch bản, rảnh, cùng cơ sở, ít ca nhất tuần.</p>
+      </div>
+    </div>
+    <div class="state" data-state-id="change-gm" data-state-label="Đổi GM thủ công" data-spec="BR-31">
+      <div class="p-page"><h1>Lịch ca tuần 20 đến 26/10</h1>
+        <div class="p-modal__backdrop"><div class="p-modal"><div class="p-modal__header"><h2>Đổi GM · T7 25/10 14:00 · Đêm trắng Đà Lạt</h2></div>
+          <div class="p-modal__body p-stack p-stack--tight">
+            <label class="p-check"><input type="radio" name="gm" checked><span><span class="p-check__label">Trang</span><span class="p-check__help">Biết kịch bản · rảnh · 2 ca tuần này</span></span></label>
+            <label class="p-check"><input type="radio" name="gm"><span><span class="p-check__label">Huy</span><span class="p-check__help">Biết kịch bản · rảnh · 4 ca tuần này</span></span></label>
+            <label class="p-check"><input type="radio" name="gm" disabled><span><span class="p-check__label">Khoa</span><span class="p-check__help">Chưa biết kịch bản này</span></span></label>
+          </div>
+          <div class="p-modal__footer"><button class="p-btn p-btn--secondary">Huỷ</button><button class="p-btn p-btn--primary">Lưu và duyệt</button></div></div></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="availability" data-state-label="Nhân viên khai lịch rảnh" data-spec="BR-29">
+      <div class="staff-nav"><b>Portal</b><span>Hôm nay</span><span>Lịch ca</span><span>Lương</span><span class="is-active">Rảnh</span><span class="who">Huy · GM · Quận 1</span></div>
+      <div class="p-page"><h1>Lịch rảnh tuần 20 đến 26/10</h1>
+        <div class="p-card"><table class="p-table"><thead><tr><th></th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6</th><th>T7</th><th>CN</th></tr></thead><tbody>
+          <tr><td>Sáng</td><td></td><td></td><td></td><td></td><td></td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td></tr>
+          <tr><td>Chiều</td><td></td><td></td><td></td><td></td><td><input type="checkbox"></td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td></tr>
+          <tr><td>Tối</td><td><input type="checkbox"></td><td><input type="checkbox"></td><td><input type="checkbox" checked></td><td><input type="checkbox"></td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td><td><input type="checkbox"></td></tr>
+        </tbody></table></div>
+        <div class="p-row" style="justify-content:flex-end;margin-top:12px"><button class="p-btn p-btn--primary">Lưu lịch rảnh</button></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="availability-deadline" data-state-label="Hạn khai lịch rảnh">
+      <div class="p-page"><h1>Lịch rảnh</h1>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-15" data-gap-question="Nhân viên phải khai lịch rảnh trước mấy giờ ngày nào trong tuần? Chưa khai thì gợi ý coi là rảnh hay không rảnh?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-15 · Hạn và mặc định của lịch rảnh.</b> BR-29 và BR-30 phụ thuộc vào điều này.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="staff-groups" data-screen-title="Portal · Nhóm ghép">
+  <div class="screen-frame">
+    <div class="state" data-state-id="default" data-state-label="Nhóm đang gom + followers khớp" data-spec="BR-13,BR-27">
+      <div class="staff-nav"><b>Portal</b><span>Hôm nay</span><span>Hàng đợi</span><span>Inbox</span><span>Lịch ca</span><span class="is-active">Nhóm ghép</span><span>Lương</span><span>Rảnh</span><span>Settings</span><span class="who">Lan · CSKH · Quận 1</span></div>
+      <div class="p-page"><h1>Nhóm ghép</h1>
+        <div class="p-layout">
+          <div class="p-card"><div class="p-card__header"><h3>Án mạng ở Hội An · T7 18/10 14:00 · Phòng A</h3><span class="p-badge p-badge--warning">Đang gom 6/7</span></div>
+            <table class="p-table"><thead><tr><th>Khách</th><th>Người</th><th>Cọc</th><th>Sẽ đến</th></tr></thead><tbody>
+              <tr><td>Minh Anh · 0901234567</td><td>2</td><td><span class="p-badge p-badge--success">Đã cọc</span></td><td>Chưa</td></tr>
+              <tr><td>Hữu Phước · 0987654321</td><td>3</td><td><span class="p-badge p-badge--success">Đã cọc</span></td><td>Đã bấm</td></tr>
+              <tr><td>Thu Hà · 0933 222 111</td><td>1</td><td><span class="p-badge p-badge--warning">Chờ cọc</span></td><td>Chưa</td></tr>
+            </tbody></table>
+            <div class="p-card__section p-row"><span class="p-badge p-badge--info" data-spec="BR-26">Broadcast đang chạy · 142 người thấy</span><button class="p-btn p-btn--secondary p-btn--slim">Nhắn cả nhóm</button></div></div>
+          <div class="p-card"><div class="p-card__header"><h3>Followers khớp</h3></div><div class="p-card__body p-stack p-stack--tight">
+            <div class="task"><b>Khánh Vy</b> · 0909 888 777<p class="text-subdued">Theo dõi Án mạng ở Hội An · rảnh T7 chiều · auto-match</p><span class="micro">Bot đã gợi ý 23:00 hôm qua, chưa trả lời</span></div>
+            <div class="task"><b>Tuấn Kiệt</b> · 0912 000 333<p class="text-subdued">Theo dõi · rảnh T7, CN tối</p><button class="p-btn p-btn--secondary p-btn--slim">Nhắn gợi ý</button></div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="ready" data-state-label="Nhóm vừa đủ, đã nhắn" data-spec="BR-13,BR-28">
+      <div class="p-page"><h1>Nhóm ghép</h1>
+        <div class="p-card"><div class="p-card__header"><h3>Án mạng ở Hội An · T7 18/10 14:00 · Phòng A</h3><span class="p-badge p-badge--success">Đủ 7/7 · đã nhắn 4 khách</span></div><div class="p-card__body"><p>Broadcast đã gỡ. Slot đóng nhận thêm.</p></div></div>
+        <div class="p-toast">Đã nhắn 4 khách trong nhóm</div>
+      </div>
+    </div>
+    <div class="state" data-state-id="empty" data-state-label="Không có nhóm đang gom">
+      <div class="p-page"><h1>Nhóm ghép</h1>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-16" data-gap-question="Màn Nhóm ghép khi không có nhóm nào đang gom hiện gì?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-16 · Trạng thái rỗng Nhóm ghép.</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="staff-payroll" data-screen-title="Portal · Lương">
+  <div class="screen-frame">
+    <div class="state" data-state-id="admin-draft" data-state-label="Admin, tháng nháp" data-spec="BR-34">
+      <div class="staff-nav"><b>Portal</b><span>Hôm nay</span><span>Hàng đợi</span><span>Inbox</span><span>Lịch ca</span><span>Nhóm ghép</span><span class="is-active">Lương</span><span>Rảnh</span><span>Settings</span><span class="who">Ngọc · Admin</span></div>
+      <div class="p-page">
+        <div class="p-page__header"><div class="p-page__titlegroup"><h1>Lương tháng 10/2026</h1><span class="p-badge p-badge--warning">Nháp</span></div><div class="p-row"><button class="p-btn p-btn--secondary">Xuất Sheet</button><button class="p-btn p-btn--primary">Chốt tháng</button></div></div>
+        <div class="p-card"><table class="p-table"><thead><tr><th>Nhân viên</th><th>Ca đã duyệt</th><th>Đơn giá</th><th>Tiền ca</th><th>Thưởng / phạt</th><th>Tổng</th></tr></thead><tbody>
+          <tr><td>Huy · GM</td><td>18</td><td data-spec="GAP-17">250.000đ/ca</td><td>4.500.000đ</td><td><div class="p-input" style="width:120px"><input value="+200.000"></div></td><td><b>4.700.000đ</b></td></tr>
+          <tr><td>Trang · GM</td><td>12</td><td>250.000đ/ca</td><td>3.000.000đ</td><td><div class="p-input" style="width:120px"><input value="0"></div></td><td><b>3.000.000đ</b></td></tr>
+          <tr><td>Lan · CSKH</td><td>22</td><td>180.000đ/ca</td><td>3.960.000đ</td><td><div class="p-input" style="width:120px"><input value="0"></div></td><td><b>3.960.000đ</b></td></tr>
+        </tbody></table></div>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-17" data-gap-question="Lương tính theo ca hay theo giờ (Q-5 trong spec)? Ca CSKH trực inbox có tính như ca GM không?">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-17 · Đơn vị lương.</b> Bảng trên giả định theo ca chỉ để minh hoạ cột.</div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="admin-locked" data-state-label="Admin, đã chốt / đã trả" data-spec="BR-34">
+      <div class="p-page">
+        <div class="p-page__header"><div class="p-page__titlegroup"><h1>Lương tháng 09/2026</h1><span class="p-badge p-badge--success">Đã trả</span></div><div class="p-row"><button class="p-btn p-btn--secondary">Xuất Sheet</button></div></div>
+        <div class="p-card"><table class="p-table"><thead><tr><th>Nhân viên</th><th>Ca</th><th>Tiền ca</th><th>Thưởng / phạt</th><th>Tổng</th><th>Trạng thái</th></tr></thead><tbody>
+          <tr><td>Huy · GM</td><td>16</td><td>4.000.000đ</td><td>0</td><td><b>4.000.000đ</b></td><td><span class="p-badge p-badge--success">Đã trả</span></td></tr>
+          <tr><td>Trang · GM</td><td>14</td><td>3.500.000đ</td><td>+300.000đ</td><td><b>3.800.000đ</b></td><td><span class="p-badge p-badge--success">Đã trả</span></td></tr>
+        </tbody></table></div>
+        <p class="text-subdued" style="margin-top:12px">Tháng đã chốt không sửa được điều chỉnh. Cột Đã trả có thể tick từ Google Sheet.</p>
+      </div>
+    </div>
+    <div class="state" data-state-id="self" data-state-label="Nhân viên xem lương của mình" data-spec="BR-34">
+      <div class="staff-nav"><b>Portal</b><span>Hôm nay</span><span>Lịch ca</span><span class="is-active">Lương</span><span>Rảnh</span><span class="who">Huy · GM · Quận 1</span></div>
+      <div class="p-page"><h1>Lương của tôi</h1>
+        <div class="p-card"><table class="p-table"><thead><tr><th>Tháng</th><th>Ca</th><th>Tiền ca</th><th>Thưởng / phạt</th><th>Tổng</th><th>Trạng thái</th></tr></thead><tbody>
+          <tr><td>10/2026</td><td>18</td><td>4.500.000đ</td><td>+200.000đ</td><td><b>4.700.000đ</b></td><td><span class="p-badge p-badge--warning">Nháp</span></td></tr>
+          <tr><td>09/2026</td><td>16</td><td>4.000.000đ</td><td>0</td><td><b>4.000.000đ</b></td><td><span class="p-badge p-badge--success">Đã trả</span></td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="staff-settings" data-screen-title="Portal · Settings (admin)">
+  <div class="screen-frame">
+    <div class="state" data-state-id="thresholds" data-state-label="Mốc nhắc và hạn cọc" data-spec="BR-17,ST-SET">
+      <div class="staff-nav"><b>Portal</b><span>Hôm nay</span><span>Hàng đợi</span><span>Inbox</span><span>Lịch ca</span><span>Nhóm ghép</span><span>Lương</span><span>Rảnh</span><span class="is-active">Settings</span><span class="who">Ngọc · Admin</span></div>
+      <div class="p-page"><h1>Settings</h1>
+        <div class="p-layout"><div class="p-stack">
+          <div class="p-card"><div class="p-card__header"><h3>Cọc</h3></div><div class="p-card__body p-stack p-stack--form">
+            <div class="p-field"><label class="p-field__label">Nhắc nhân viên khi chưa cọc sau</label><div class="p-input" style="width:160px"><input value="30"><span class="p-input__affix">phút</span></div><p class="p-field__help">Hệ thống không tự huỷ chỗ. Chỉ nhân viên huỷ.</p></div>
+          </div></div>
+          <div class="p-card"><div class="p-card__header"><h3>Nhắc lịch</h3></div><div class="p-card__body p-stack p-stack--form">
+            <div class="p-field"><label class="p-field__label">Nhắc khách trước</label><div class="p-row"><div class="p-input" style="width:120px"><input value="24"><span class="p-input__affix">giờ</span></div><div class="p-input" style="width:120px"><input value="1"><span class="p-input__affix">giờ</span></div></div></div>
+            <div class="p-field"><label class="p-field__label">Nhắc admin và GM trước</label><div class="p-input" style="width:120px"><input value="3"><span class="p-input__affix">giờ</span></div></div>
+            <div class="p-field"><label class="p-field__label">Quyết định nhóm chưa đủ trước</label><div class="p-input" style="width:120px"><input value="24"><span class="p-input__affix">giờ</span></div></div>
+            <div class="p-field"><label class="p-field__label">SLA yêu cầu giờ</label><div class="p-input" style="width:120px"><input value="24"><span class="p-input__affix">giờ</span></div></div>
+            <div class="p-field"><label class="p-field__label">Kênh khách, theo thứ tự ưu tiên</label><p>Messenger, SMS, email. Thêm Zalo ZNS lên đầu khi được duyệt.</p></div>
+          </div></div>
+        </div>
+        <div class="p-card"><div class="p-card__header"><h3>Lịch trực CSKH</h3></div><div class="p-card__body"><table class="p-table"><thead><tr><th>Ngày</th><th>Giờ</th><th>Người</th></tr></thead><tbody><tr><td>T7</td><td>09:00 đến 15:00</td><td>Lan</td></tr><tr><td>T7</td><td>15:00 đến 22:00</td><td>Khoa</td></tr><tr><td>CN</td><td>09:00 đến 22:00</td><td>Lan</td></tr></tbody></table></div></div></div>
+        <div class="p-row" style="justify-content:flex-end;margin-top:16px"><button class="p-btn p-btn--primary">Lưu settings</button></div>
+      </div>
+    </div>
+    <div class="state" data-state-id="templates" data-state-label="Mẫu tin nhắn" data-spec="F-TPL">
+      <div class="p-page"><h1>Settings · Mẫu tin</h1>
+        <div class="p-card"><table class="p-table"><thead><tr><th>Key</th><th>Kênh</th><th>Nội dung</th></tr></thead><tbody>
+          <tr><td>booking_confirm</td><td>Messenger, SMS, email</td><td>Kịch bản sát đã giữ chỗ cho {{name}}. {{scenario}}, {{time}}, {{location}}. Mã {{code}}.</td></tr>
+          <tr><td>remind_24h</td><td>Messenger, SMS</td><td>Mai {{time}} bạn có ca {{scenario}} tại {{location}} (mã {{code}}). Bạn sẽ đến chứ?</td></tr>
+          <tr><td>remind_1h</td><td>Messenger, SMS</td><td>Còn 1 giờ tới ca {{scenario}} lúc {{time}}. Địa chỉ {{location}}.</td></tr>
+          <tr><td>group_ready</td><td>Messenger, SMS</td><td>Nhóm {{scenario}} {{time}} đã đủ người. Ca chốt.</td></tr>
+        </tbody></table></div>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-18" data-gap-question="Toàn bộ câu chữ mẫu tin và nhãn nút trong prototype này là bản nháp theo ý spec. PO xác nhận từng mẫu (booking_confirm, remind_24h, remind_1h, group_ready, release, broadcast, auto_match) và các nhãn nút chính (Giữ chỗ, Tôi sẽ đến, Đổi lịch, Theo dõi kịch bản, Ghép tôi vào nhóm).">
+          <span class="sc-gap__tag">Need PO confirm</span><div><b>GAP-18 · Chốt câu chữ.</b> Spec cho ý, chưa cho lời.</div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="sheet-sync" data-state-label="Google Sheet đồng bộ và log lỗi" data-spec="BR-40,BR-41,BR-42">
+      <div class="p-page"><h1>Settings · Google Sheet</h1>
+        <div class="p-card"><div class="p-card__body p-stack p-stack--form">
+          <p>Sheet: <a href="#">Kịch bản sát · Vận hành</a> · tab Bookings, Ca làm, Lương, Nhóm ghép</p>
+          <p class="text-subdued">Directus đẩy mọi thay đổi sang Sheet. Từ Sheet chỉ nhận lại 3 cột: Ghi chú nội bộ, Điều chỉnh lương, Đã trả. Cột khác bị ghi đè ở lần đồng bộ sau.</p>
+          <p>Lần đồng bộ cuối: 18/10 13:58 · thành công</p>
+        </div></div>
+        <div class="p-card" style="margin-top:16px"><div class="p-card__header"><h3>Lỗi đồng bộ</h3><span class="p-badge p-badge--critical">1</span></div>
+          <table class="p-table"><thead><tr><th>Lúc</th><th>Bảng</th><th>Chiều</th><th>Lỗi</th><th></th></tr></thead><tbody>
+            <tr><td>18/10 11:20</td><td>payroll</td><td>Sheet sang Directus</td><td>Điều chỉnh lương không phải số: "hai trăm"</td><td><button class="p-btn p-btn--secondary p-btn--slim">Thử lại</button></td></tr>
+          </tbody></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="staff-bot" data-screen-title="Bot nhân viên (Messenger nội bộ)">
+  <div class="screen-frame">
+    <div class="state" data-state-id="link-account" data-state-label="Nhóm Messenger nội bộ theo cơ sở" data-spec="BR-35">
+      <div class="p-page"><h1>Nhóm Messenger nội bộ</h1>
+        <div class="p-card"><div class="p-card__body p-stack"><p>Mỗi cơ sở một nhóm Messenger nhân viên. Bot của Page đăng vào nhóm: ca chốt, tổng hợp 3 giờ trước ca, booking chưa cọc, inbox chờ, nhóm đủ người. Mỗi tin có link mở đúng màn hình portal.</p><p>Nhóm Quận 1: 6 thành viên · Nhóm Thủ Đức: 3 thành viên</p></div></div>
+        <div class="sc-gap" data-dev-ignore="true" data-gap-id="GAP-19" data-gap-question="Dev xác nhận: Page bot có đăng được vào nhóm Messenger không (Meta hạn chế bot trong group chat)? Nếu không, dùng Telegram cho nội bộ hay nhân viên nhận tin 1-1 từ Page?">
+          <span class="sc-gap__tag">Need Dev confirm</span><div><b>GAP-19 · Khả thi kỹ thuật bot trong nhóm Messenger.</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="state" data-state-id="push-shift" data-state-label="Đẩy: ca được chia" data-spec="BR-36">
+      <div class="p-page"><h1>Bot · ca được chia</h1><div class="chat"><div class="bubble">Bạn được chia ca T7 25/10 20:00 · Gia tộc họ Trần · Phòng B · 6 khách. Mở: ksat.vn/staff/ca/5521</div></div></div>
+    </div>
+    <div class="state" data-state-id="push-t3" data-state-label="Đẩy: tổng hợp T trừ 3h cho admin và GM" data-spec="BR-16">
+      <div class="p-page"><h1>Bot · 3 giờ trước ca</h1><div class="chat"><div class="bubble">Ca 14:00 Án mạng ở Hội An · Phòng A · GM Huy
+Khách 6/7 (ghép, đang gom)
+Minh Anh 2 · đã cọc · chưa xác nhận sẽ đến
+Hữu Phước 3 · đã cọc · sẽ đến
+Thu Hà 1 · chờ cọc · đã gọi 1 lần
+Mở: ksat.vn/staff/ca/5518</div></div></div>
+    </div>
+    <div class="state" data-state-id="push-task" data-state-label="Đẩy: việc mới và inbox được gán" data-spec="BR-36">
+      <div class="p-page"><h1>Bot · việc mới</h1><div class="chat"><div class="bubble">Chưa cọc: BK-0191 Quốc Bảo 0912 345 678 · Đêm trắng Đà Lạt T7 20:00 · giữ 30 phút, chưa vào nhóm. Mở: ksat.vn/staff/viec/812</div><div class="bubble">Inbox mới gán cho bạn: Thu Hà (Messenger Q1). Mở: ksat.vn/staff/inbox/3301</div></div></div>
+    </div>
+    <div class="state" data-state-id="commands" data-state-label="Lệnh /ca /cham /nhom /note /ranh" data-spec="BR-37">
+      <div class="p-page"><h1>Bot · lệnh</h1><div class="chat"><div class="bubble out">/cham</div><div class="bubble">2 booking chưa cọc hôm nay:
+BK-0191 Quốc Bảo · 20:00 · giữ 35 phút · chưa vào nhóm
+BK-0193 Thu Hà · 14:00 · còn 10 phút</div><div class="bubble out">/note Khách 2 đến trễ 15 phút</div><div class="bubble">Đã lưu note vào ca 19:00 Gia tộc họ Trần.</div></div></div>
+    </div>
+    <div class="state" data-state-id="push-alerts" data-state-label="Cảnh báo admin: SLA, không ai trực, không ai phù hợp" data-spec="BR-12,BR-21,BR-32">
+      <div class="p-page"><h1>Bot · cảnh báo admin</h1><div class="chat"><div class="bubble">Yêu cầu BK-0185 Hữu Phước chưa xử lý 26 giờ (SLA 24h). Mở: ksat.vn/staff/hang-doi</div><div class="bubble">Không có người trực Quận 1 lúc 23:40, 1 hội thoại mới đã gán cho bạn.</div><div class="bubble">Gợi ý chia ca: CN 26/10 15:00 Đêm trắng Đà Lạt không có GM phù hợp. Mở: ksat.vn/staff/lich-ca</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="screen" data-screen-id="site-pages" data-screen-title="Tin tức · Về chúng tôi · FAQ">
+  <div class="screen-frame">
+    <div class="state" data-state-id="news" data-state-label="Tin tức, danh sách" data-spec="S-15">
+      <div class="site-nav"><b>Kịch bản sát</b><span>Kịch bản</span><span class="is-active">Tin tức</span><span>Về chúng tôi</span><span>FAQ</span><button class="p-btn p-btn--primary p-btn--slim">Đặt lịch</button></div>
+      <div class="p-page"><h1>Tin tức</h1><div class="grid-cards">
+        <div class="p-card"><div class="card-img"></div><div class="p-card__body"><h3>Ra mắt kịch bản mùa Halloween</h3><p class="text-subdued">10/10/2026 · tag: kịch bản mới</p></div></div>
+        <div class="p-card"><div class="card-img"></div><div class="p-card__body"><h3>Mở cơ sở Thủ Đức</h3><p class="text-subdued">01/10/2026 · tag: cơ sở</p></div></div>
+      </div></div>
+    </div>
+    <div class="state" data-state-id="post" data-state-label="Bài viết" data-spec="S-15">
+      <div class="p-page"><div class="card-img" style="height:240px"></div><h1 style="margin-top:20px">Ra mắt kịch bản mùa Halloween</h1><p class="text-subdued">10/10/2026</p><p style="margin-top:16px">Ba kịch bản mới, mở đặt lịch từ 17/10.</p></div>
+    </div>
+    <div class="state" data-state-id="about" data-state-label="Về chúng tôi" data-spec="S-16">
+      <div class="p-page"><h1>Về chúng tôi</h1><div class="p-layout"><div class="p-card"><div class="p-card__body"><p>Nội dung từ bảng pages, admin sửa trong CMS.</p></div></div>
+        <div class="p-card"><div class="p-card__header"><h3>Cơ sở</h3></div><div class="p-card__body p-stack p-stack--tight"><p><b>Quận 1</b> · 12 Nguyễn Huệ · 0909 000 111 · 09:00 đến 23:00</p><p><b>Thủ Đức</b> · 5 Võ Văn Ngân · 0909 000 222 · 14:00 đến 23:00</p></div></div></div></div>
+    </div>
+    <div class="state" data-state-id="faq" data-state-label="FAQ" data-spec="S-17">
+      <div class="p-page"><h1>Câu hỏi thường gặp</h1><div class="p-card"><div class="p-card__body"><p><b>Chơi lần đầu có hiểu không?</b></p><p>GM dẫn từ đầu, không cần kinh nghiệm.</p></div><div class="p-card__section"><p><b>Đi lẻ 2 người có chơi được không?</b></p><p>Chọn slot ghép lẻ, quán gom đủ nhóm rồi báo.</p></div></div></div>
+    </div>
+  </div>
+</section>
+
+        </main>
+        <!-- ####################### PRODUCT UI END ######################## -->
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ DEV IGNORED START ============================
+     Coverage inventory. Generated from the spec. Review data, not app data.
+     status is computed at runtime by checking the target element exists.
+     type: screen | flow | rule | ac | field | ui-state | edge | permission | gap | na
+     ========================================================================= -->
+<script type="application/json" id="sc-coverage" data-dev-ignore="true">
+{
+ "spec": {
+  "title": "Website + vận hành quán board game nhập vai kịch bản",
+  "source": "spec-v0.1.md",
+  "reviewed": "2026-10-11"
+ },
+ "items": [
+  {
+   "id": "BR-01",
+   "type": "rule",
+   "text": "Khách chọn kịch bản, ngày; nhập số người trước; khung giờ chỉ hiện khi có phòng trống và GM nhận được ca.",
+   "target": "booking#pick-slot"
+  },
+  {
+   "id": "BR-01a",
+   "type": "rule",
+   "text": "Số người bắt buộc ở bước 2, tối thiểu 1, tối đa players_max; dưới players_min thì chỉ gợi ý slot ghép lẻ.",
+   "target": "booking#pick-slot"
+  },
+  {
+   "id": "BR-01b",
+   "type": "rule",
+   "text": "Gợi ý theo số người: ghép lẻ còn >= n chỗ hoặc nguyên nhóm sức chứa >= n thì Phù hợp; không đủ thì mờ kèm lý do.",
+   "target": "booking#pick-slot"
+  },
+  {
+   "id": "BR-02",
+   "type": "rule",
+   "text": "Form bắt buộc tên, SĐT 10 số, số người; tuỳ chọn email, ghi chú, Messenger.",
+   "target": "booking#info"
+  },
+  {
+   "id": "BR-03",
+   "type": "rule",
+   "text": "Giữ chỗ bằng transaction, không vượt seats_max.",
+   "target": "booking#slot-full-race"
+  },
+  {
+   "id": "BR-04",
+   "type": "rule",
+   "text": "Kịch bản không cọc: confirmed ngay. Có cọc: booking held, khách được mời vào nhóm Messenger của ca để cọc thủ công.",
+   "target": "booking#deposit-chat"
+  },
+  {
+   "id": "BR-04a",
+   "type": "rule",
+   "text": "Mỗi slot có 1 nhóm Messenger với khách; link gửi ở bước 4, tra cứu và SMS.",
+   "target": "customer-messages#group-chat"
+  },
+  {
+   "id": "BR-05",
+   "type": "rule",
+   "text": "Link m.me ref BOOK_code để nhận nhắc qua Messenger.",
+   "target": "booking#result-confirmed"
+  },
+  {
+   "id": "BR-06",
+   "type": "rule",
+   "text": "Giữ chỗ quá 30 phút chưa cọc: task Chưa cọc cho người trực, bot đẩy; hệ thống không tự huỷ.",
+   "target": "staff-today#default"
+  },
+  {
+   "id": "BR-07",
+   "type": "rule",
+   "text": "Nhân viên xác nhận cọc đã nhận trong nhóm: số tiền, phương thức; phí còn lại tự tính; hoặc huỷ chỗ chưa cọc.",
+   "target": "staff-queue#confirm-deposit"
+  },
+  {
+   "id": "BR-08",
+   "type": "rule",
+   "text": "Chỉ nhân viên huỷ chỗ chưa cọc; khi huỷ chỗ mở lại và nhắn khách.",
+   "target": "booking-lookup#released"
+  },
+  {
+   "id": "BR-09",
+   "type": "rule",
+   "text": "Hệ thống không bao giờ tự huỷ booking vì chưa cọc.",
+   "target": "staff-settings#thresholds"
+  },
+  {
+   "id": "BR-10",
+   "type": "rule",
+   "text": "Ngày thường: form yêu cầu giờ, booking pending_request, task handle_request.",
+   "target": "booking#request-time"
+  },
+  {
+   "id": "BR-11",
+   "type": "rule",
+   "text": "Nhân viên gán phòng + giờ, hệ thống tạo slot và chuyển sang cọc.",
+   "target": "staff-queue#assign-room"
+  },
+  {
+   "id": "BR-12",
+   "type": "rule",
+   "text": "Quá 24h chưa xử lý yêu cầu, cảnh báo admin.",
+   "target": "staff-queue#default"
+  },
+  {
+   "id": "BR-13",
+   "type": "rule",
+   "text": "Ghép lẻ đủ players_min thì nhắn mọi thành viên, group notified.",
+   "target": "customer-messages#group-ready"
+  },
+  {
+   "id": "BR-13b",
+   "type": "rule",
+   "text": "Một slot chỉ thành Ca khi đủ 4 điều kiện: đủ người, đã cọc, có DM (GM approved), có phòng; chưa đủ thì ở Hàng chờ; GM chỉ thấy Ca đã chốt.",
+   "target": "staff-today#default"
+  },
+  {
+   "id": "BR-13a",
+   "type": "rule",
+   "text": "Nhóm đủ người và đủ cọc: bot đăng tổng hợp ca (GM, khách, cọc, phí còn lại, link note ca) vào nhóm Messenger nội bộ.",
+   "target": "customer-messages#internal-group-post"
+  },
+  {
+   "id": "BR-14",
+   "type": "rule",
+   "text": "Còn 24h chưa đủ: task quyết định dời / gộp / huỷ hoàn cọc.",
+   "target": "staff-queue#group-decision"
+  },
+  {
+   "id": "BR-15",
+   "type": "rule",
+   "text": "Group mở thì đăng broadcast.",
+   "target": "home#default"
+  },
+  {
+   "id": "BR-16",
+   "type": "rule",
+   "text": "Nhắc lịch T-24h, T-3h admin+GM, T-1h, task xác nhận sẽ đến; đổi lịch tạo lại reminder.",
+   "target": "customer-messages#t24"
+  },
+  {
+   "id": "BR-17",
+   "type": "rule",
+   "text": "Mốc giờ chỉnh trong settings.",
+   "target": "staff-settings#thresholds"
+  },
+  {
+   "id": "BR-18",
+   "type": "rule",
+   "text": "Messenger ngoài 24h dùng tag; bị từ chối thì fallback SMS ngay.",
+   "target": "staff-settings#thresholds"
+  },
+  {
+   "id": "BR-19",
+   "type": "rule",
+   "text": "Khi có ZNS thêm lên đầu chuỗi kênh.",
+   "target": "staff-settings#thresholds"
+  },
+  {
+   "id": "BR-21",
+   "type": "rule",
+   "text": "Tin vào tạo conversation, gán theo duty_roster; không ai trực thì gán admin + cảnh báo.",
+   "target": "staff-inbox#no-duty"
+  },
+  {
+   "id": "BR-22",
+   "type": "rule",
+   "text": "Khớp booking theo psid hoặc SĐT.",
+   "target": "staff-inbox#default"
+  },
+  {
+   "id": "BR-23",
+   "type": "rule",
+   "text": "Trả lời từ portal qua Graph API.",
+   "target": "staff-inbox#default"
+  },
+  {
+   "id": "BR-24",
+   "type": "rule",
+   "text": "Chưa trả lời 15 phút nhắc người gán, 60 phút nhắc admin.",
+   "target": "staff-inbox#overdue"
+  },
+  {
+   "id": "BR-25",
+   "type": "rule",
+   "text": "Theo dõi kịch bản và Ghép tôi vào nhóm với ngày giờ rảnh.",
+   "target": "scenario-detail#follow-form"
+  },
+  {
+   "id": "BR-26",
+   "type": "rule",
+   "text": "Group mở: bài Page + Messenger tới followers.",
+   "target": "customer-messages#broadcast"
+  },
+  {
+   "id": "BR-27",
+   "type": "rule",
+   "text": "Auto-match cron tối, khách trả lời Tham gia thì vào group.",
+   "target": "customer-messages#auto-match"
+  },
+  {
+   "id": "BR-28",
+   "type": "rule",
+   "text": "Group đủ hoặc huỷ thì cập nhật/xoá broadcast.",
+   "target": "staff-groups#ready"
+  },
+  {
+   "id": "BR-29",
+   "type": "rule",
+   "text": "Nhân viên khai availability theo tuần.",
+   "target": "staff-shifts#availability"
+  },
+  {
+   "id": "BR-30",
+   "type": "rule",
+   "text": "Cron gợi ý GM: biết kịch bản, rảnh, cùng cơ sở, ít ca nhất; origin suggested.",
+   "target": "staff-shifts#default"
+  },
+  {
+   "id": "BR-31",
+   "type": "rule",
+   "text": "Admin duyệt/đổi/xoá; chỉ approved mới báo và tính lương.",
+   "target": "staff-shifts#change-gm"
+  },
+  {
+   "id": "BR-32",
+   "type": "rule",
+   "text": "Không ai phù hợp thì bot báo admin.",
+   "target": "staff-bot#push-alerts"
+  },
+  {
+   "id": "BR-33",
+   "type": "rule",
+   "text": "Note ca trong portal hoặc /note.",
+   "target": "staff-today#shift-note"
+  },
+  {
+   "id": "BR-34",
+   "type": "rule",
+   "text": "Payroll draft = ca approved x rate + adjustments; lock, paid; nhân viên chỉ xem của mình.",
+   "target": "staff-payroll#admin-draft"
+  },
+  {
+   "id": "BR-35",
+   "type": "rule",
+   "text": "Mỗi cơ sở 1 nhóm Messenger nội bộ; bot đăng thông báo vào nhóm.",
+   "target": "staff-bot#link-account"
+  },
+  {
+   "id": "BR-36",
+   "type": "rule",
+   "text": "Bot đẩy ca, tổng hợp T-3h, task, inbox, nhóm đủ, kèm link portal.",
+   "target": "staff-bot#push-shift"
+  },
+  {
+   "id": "BR-37",
+   "type": "rule",
+   "text": "Lệnh /ca /cham /nhom /note /ranh.",
+   "target": "staff-bot#commands"
+  },
+  {
+   "id": "BR-38",
+   "type": "rule",
+   "text": "Phím tắt D A M T C S trong portal.",
+   "target": "staff-queue#default"
+  },
+  {
+   "id": "BR-39",
+   "type": "rule",
+   "text": "Mẫu tin tự chèn biến, sửa trước khi gửi.",
+   "target": "staff-inbox#template-picker"
+  },
+  {
+   "id": "BR-40",
+   "type": "rule",
+   "text": "Directus sang Sheet qua webhook, upsert theo directus_id.",
+   "target": "staff-settings#sheet-sync"
+  },
+  {
+   "id": "BR-41",
+   "type": "rule",
+   "text": "Sheet sang Directus chỉ 3 cột cho phép.",
+   "target": "staff-settings#sheet-sync"
+  },
+  {
+   "id": "BR-42",
+   "type": "rule",
+   "text": "Lỗi ghi sheet_sync_log, admin thấy.",
+   "target": "staff-settings#sheet-sync"
+  },
+  {
+   "id": "BR-20",
+   "type": "na",
+   "text": "Meta App quyền pages_messaging, instagram_manage_messages: cấu hình, không có UI.",
+   "target": ""
+  },
+  {
+   "id": "AC-01",
+   "type": "ac",
+   "text": "SĐT thiếu/sai báo lỗi, không tạo booking.",
+   "target": "booking#info-phone-error"
+  },
+  {
+   "id": "AC-02",
+   "type": "ac",
+   "text": "Hai khách book chỗ cuối cùng lúc, chỉ 1 thành công.",
+   "target": "booking#slot-full-race"
+  },
+  {
+   "id": "AC-03",
+   "type": "ac",
+   "text": "Quá 30 phút chưa cọc: task hiện ở người trực + bot, chỗ vẫn giữ.",
+   "target": "staff-today#default"
+  },
+  {
+   "id": "AC-04",
+   "type": "ac",
+   "text": "Xác nhận cọc: payment tạo, booking deposited, phí còn lại = tổng trừ cọc.",
+   "target": "staff-queue#confirm-deposit"
+  },
+  {
+   "id": "AC-05",
+   "type": "ac",
+   "text": "Nhân viên huỷ chỗ chưa cọc: cancelled, chỗ mở lại, khách nhận tin.",
+   "target": "booking-lookup#released"
+  },
+  {
+   "id": "AC-06",
+   "type": "ac",
+   "text": "Reminders T-24h/T-1h khách, T-3h admin+GM, mỗi mẫu gửi 1 lần.",
+   "target": "customer-messages#t1"
+  },
+  {
+   "id": "AC-07",
+   "type": "ac",
+   "text": "Messenger thất bại thì SMS cùng chu kỳ, log cả 2.",
+   "target": "staff-settings#thresholds"
+  },
+  {
+   "id": "AC-08",
+   "type": "ac",
+   "text": "Đạt players_min: mọi thành viên nhận tin, broadcast cập nhật.",
+   "target": "staff-groups#ready"
+  },
+  {
+   "id": "AC-09",
+   "type": "ac",
+   "text": "Yêu cầu giờ 24h không xử lý: admin nhận cảnh báo.",
+   "target": "staff-bot#push-alerts"
+  },
+  {
+   "id": "AC-10",
+   "type": "ac",
+   "text": "Sửa internal_note trên Sheet cập nhật Directus; sửa phone bị ghi đè.",
+   "target": "staff-settings#sheet-sync"
+  },
+  {
+   "id": "AC-11",
+   "type": "ac",
+   "text": "Tin ngoài giờ trực gán admin, bot cảnh báo.",
+   "target": "staff-inbox#no-duty"
+  },
+  {
+   "id": "AC-12",
+   "type": "ac",
+   "text": "Gợi ý không chọn GM không biết kịch bản/không rảnh; GM chỉ thấy ca approved.",
+   "target": "staff-today#gm-view"
+  },
+  {
+   "id": "S-01",
+   "type": "screen",
+   "text": "Trang chủ",
+   "target": "home#default"
+  },
+  {
+   "id": "S-02",
+   "type": "screen",
+   "text": "Danh sách kịch bản + bộ lọc",
+   "target": "scenario-list#default"
+  },
+  {
+   "id": "S-03",
+   "type": "screen",
+   "text": "Chi tiết kịch bản, lịch 2 tuần",
+   "target": "scenario-detail#default"
+  },
+  {
+   "id": "S-04",
+   "type": "screen",
+   "text": "Wizard đặt lịch",
+   "target": "booking#pick-slot"
+  },
+  {
+   "id": "S-05",
+   "type": "screen",
+   "text": "Tra cứu đặt chỗ /dat-lich/[code]",
+   "target": "booking-lookup#awaiting-deposit"
+  },
+  {
+   "id": "S-06",
+   "type": "screen",
+   "text": "Tin nhắn tới khách",
+   "target": "customer-messages#confirm"
+  },
+  {
+   "id": "S-07",
+   "type": "screen",
+   "text": "Portal Hôm nay",
+   "target": "staff-today#default"
+  },
+  {
+   "id": "S-08",
+   "type": "screen",
+   "text": "Portal Hàng đợi",
+   "target": "staff-queue#default"
+  },
+  {
+   "id": "S-09",
+   "type": "screen",
+   "text": "Portal Inbox Meta Message",
+   "target": "staff-inbox#default"
+  },
+  {
+   "id": "S-10",
+   "type": "screen",
+   "text": "Portal Lịch ca",
+   "target": "staff-shifts#default"
+  },
+  {
+   "id": "S-11",
+   "type": "screen",
+   "text": "Portal Nhóm ghép",
+   "target": "staff-groups#default"
+  },
+  {
+   "id": "S-12",
+   "type": "screen",
+   "text": "Portal Lương",
+   "target": "staff-payroll#admin-draft"
+  },
+  {
+   "id": "S-13",
+   "type": "screen",
+   "text": "Portal Settings",
+   "target": "staff-settings#thresholds"
+  },
+  {
+   "id": "S-14",
+   "type": "screen",
+   "text": "Bot nhân viên",
+   "target": "staff-bot#link-account"
+  },
+  {
+   "id": "S-15",
+   "type": "screen",
+   "text": "Tin tức, bài viết",
+   "target": "site-pages#news"
+  },
+  {
+   "id": "S-16",
+   "type": "screen",
+   "text": "Về chúng tôi",
+   "target": "site-pages#about"
+  },
+  {
+   "id": "S-17",
+   "type": "screen",
+   "text": "FAQ",
+   "target": "site-pages#faq"
+  },
+  {
+   "id": "S-15b",
+   "type": "screen",
+   "text": "Bài viết chi tiết",
+   "target": "site-pages#post"
+  },
+  {
+   "id": "ST-01",
+   "type": "ui-state",
+   "text": "Danh sách kịch bản đang tải (mechanical)",
+   "target": "scenario-list#loading"
+  },
+  {
+   "id": "ST-02",
+   "type": "ui-state",
+   "text": "Đang gửi form giữ chỗ (mechanical)",
+   "target": "booking#holding"
+  },
+  {
+   "id": "ST-04",
+   "type": "ui-state",
+   "text": "Kết quả yêu cầu ngày thường đã gửi (BR-10)",
+   "target": "booking#result-request"
+  },
+  {
+   "id": "ST-05",
+   "type": "ui-state",
+   "text": "Tra cứu: đã cọc, chưa bấm Tôi sẽ đến",
+   "target": "booking-lookup#confirmed"
+  },
+  {
+   "id": "ST-06",
+   "type": "ui-state",
+   "text": "Tra cứu: đã bấm Tôi sẽ đến",
+   "target": "booking-lookup#attendance-confirmed"
+  },
+  {
+   "id": "ST-07",
+   "type": "ui-state",
+   "text": "Lương tháng đã chốt / đã trả",
+   "target": "staff-payroll#admin-locked"
+  },
+  {
+   "id": "ST-08",
+   "type": "ui-state",
+   "text": "Nhân viên xem lương của mình",
+   "target": "staff-payroll#self"
+  },
+  {
+   "id": "ST-09",
+   "type": "ui-state",
+   "text": "Bot tổng hợp T-3h cho admin + GM (BR-16)",
+   "target": "staff-bot#push-t3"
+  },
+  {
+   "id": "ST-10",
+   "type": "ui-state",
+   "text": "Bot đẩy task mới và inbox được gán (BR-36)",
+   "target": "staff-bot#push-task"
+  },
+  {
+   "id": "ST-SET",
+   "type": "ui-state",
+   "text": "Settings singleton: hold, call_deposit, grace, auto_release, reminders, SLA, duty roster",
+   "target": "staff-settings#thresholds"
+  },
+  {
+   "id": "F-01",
+   "type": "field",
+   "text": "Bộ lọc thể loại, độ dài, số người, độ khó, cơ sở",
+   "target": "scenario-list#default"
+  },
+  {
+   "id": "F-REV",
+   "type": "field",
+   "text": "Review: tên, sao, nội dung, nguồn, đã duyệt",
+   "target": "home#default"
+  },
+  {
+   "id": "F-TPL",
+   "type": "field",
+   "text": "message_templates với biến name, scenario, time, location, code",
+   "target": "staff-settings#templates"
+  },
+  {
+   "id": "GAP-01",
+   "type": "gap",
+   "text": "Trang chủ không có nhóm đang gom",
+   "target": "home#no-groups"
+  },
+  {
+   "id": "GAP-02",
+   "type": "gap",
+   "text": "Lọc không có kết quả",
+   "target": "scenario-list#empty-filter"
+  },
+  {
+   "id": "GAP-03",
+   "type": "gap",
+   "text": "Phản hồi sau khi theo dõi",
+   "target": "scenario-detail#follow-done"
+  },
+  {
+   "id": "GAP-04",
+   "type": "gap",
+   "text": "Câu lỗi SĐT",
+   "target": "booking#info-phone-error"
+  },
+  {
+   "id": "GAP-05",
+   "type": "gap",
+   "text": "Slot hết chỗ đúng lúc gửi",
+   "target": "booking#slot-full-race"
+  },
+  {
+   "id": "GAP-06",
+   "type": "gap",
+   "text": "Mức cọc (Q-1)",
+   "target": "booking#deposit-chat"
+  },
+  {
+   "id": "GAP-07",
+   "type": "gap",
+   "text": "Khách không dùng Messenger",
+   "target": "booking#deposit-no-messenger"
+  },
+  {
+   "id": "GAP-08",
+   "type": "gap",
+   "text": "Đổi lịch và huỷ từ phía khách, hoàn cọc (Q-2)",
+   "target": "booking-lookup#reschedule-cancel"
+  },
+  {
+   "id": "GAP-09",
+   "type": "gap",
+   "text": "Tin nhắn 3 quyết định nhóm chưa đủ",
+   "target": "customer-messages#group-decision"
+  },
+  {
+   "id": "GAP-10",
+   "type": "gap",
+   "text": "Tin nhả chỗ",
+   "target": "customer-messages#released-notice"
+  },
+  {
+   "id": "GAP-11",
+   "type": "gap",
+   "text": "Trạng thái rỗng Hôm nay",
+   "target": "staff-today#empty"
+  },
+  {
+   "id": "GAP-12",
+   "type": "gap",
+   "text": "Trùng phòng khi gán yêu cầu",
+   "target": "staff-queue#assign-conflict"
+  },
+  {
+   "id": "GAP-13",
+   "type": "gap",
+   "text": "Ngưỡng nhắc và quyền huỷ khi chưa cọc",
+   "target": "staff-queue#deposit-overdue"
+  },
+  {
+   "id": "GAP-14",
+   "type": "gap",
+   "text": "Gửi trả lời inbox thất bại",
+   "target": "staff-inbox#send-failed"
+  },
+  {
+   "id": "GAP-15",
+   "type": "gap",
+   "text": "Hạn và mặc định lịch rảnh",
+   "target": "staff-shifts#availability-deadline"
+  },
+  {
+   "id": "GAP-16",
+   "type": "gap",
+   "text": "Trạng thái rỗng Nhóm ghép",
+   "target": "staff-groups#empty"
+  },
+  {
+   "id": "GAP-17",
+   "type": "gap",
+   "text": "Đơn vị lương (Q-5)",
+   "target": "staff-payroll#admin-draft"
+  },
+  {
+   "id": "GAP-18",
+   "type": "gap",
+   "text": "Chốt câu chữ mẫu tin và nhãn nút",
+   "target": "staff-settings#templates"
+  },
+  {
+   "id": "GAP-19",
+   "type": "gap",
+   "text": "Dev confirm: bot đăng được vào nhóm Messenger không",
+   "target": "staff-bot#link-account"
+  },
+  {
+   "id": "GAP-20",
+   "type": "gap",
+   "text": "Không khung nào vừa số người",
+   "target": "booking#pick-slot-none-fit"
+  },
+  {
+   "id": "Q-4",
+   "type": "gap",
+   "text": "Page riêng mỗi cơ sở hay 1 Page chung (ảnh hưởng gán inbox theo cơ sở)",
+   "target": "staff-inbox#no-duty"
+  },
+  {
+   "id": "OUT-01",
+   "type": "na",
+   "text": "Tài khoản khách, điểm thưởng",
+   "target": ""
+  },
+  {
+   "id": "OUT-02",
+   "type": "na",
+   "text": "Đa ngôn ngữ",
+   "target": ""
+  },
+  {
+   "id": "OUT-03",
+   "type": "na",
+   "text": "Multi-tenant franchise",
+   "target": ""
+  },
+  {
+   "id": "OUT-04",
+   "type": "na",
+   "text": "Kho, đồ uống, POS",
+   "target": ""
+  },
+  {
+   "id": "OUT-05",
+   "type": "na",
+   "text": "Cổng thanh toán online (PayOS/VNPay) ở đợt 1: cọc làm thủ công trong nhóm chat",
+   "target": ""
+  },
+  {
+   "id": "OUT-06",
+   "type": "na",
+   "text": "Bot Telegram: thay bằng nhóm Messenger nội bộ",
+   "target": ""
+  },
+  {
+   "id": "NA-01",
+   "type": "na",
+   "text": "Mục 2 kiến trúc, 2.1 chi phí, 8 tích hợp: không có UI",
+   "target": ""
+  },
+  {
+   "id": "NA-02",
+   "type": "na",
+   "text": "Bot Messenger cho khách FAQ và book trong chat (đợt 3) chưa có BR riêng, không dựng",
+   "target": ""
+  }
+ ]
+}
+</script>
+
+<script data-dev-ignore="true">
+/* Prototype review shell. Scaffolding only. Never ship any of this. */
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var screens = $$('#product-ui .screen');
+  var current = { screen: null, state: null };
+
+  /* ---------- coverage data ---------- */
+  var coverage = { spec: {}, items: [] };
+  try { coverage = JSON.parse($('#sc-coverage').textContent); } catch (e) { console.warn('Coverage JSON invalid', e); }
+
+  function stateEl(target) {
+    if (!target) return null;
+    var parts = String(target).split('#');
+    var sc = $('#product-ui .screen[data-screen-id="' + parts[0] + '"]');
+    if (!sc) return null;
+    if (parts.length < 2) return sc;
+    return $('.state[data-state-id="' + parts[1] + '"]', sc);
+  }
+  function statusOf(item) {
+    if (item.type === 'gap') return 'gap';
+    if (item.type === 'na' || !item.target) return 'na';
+    return stateEl(item.target) ? 'built' : 'missing';
+  }
+  function gapCountFor(screenId) {
+    return $$('.screen[data-screen-id="' + screenId + '"] .sc-gap').length;
+  }
+
+  /* ---------- rail ---------- */
+  function renderScreens() {
+    var box = $('#sc-screens'); box.innerHTML = '';
+    screens.forEach(function (sc) {
+      var id = sc.dataset.screenId;
+      var b = document.createElement('button');
+      b.className = 'sc-item';
+      b.dataset.screen = id;
+      var gaps = gapCountFor(id);
+      if (gaps) b.dataset.status = 'gap';
+      b.innerHTML = '<span class="sc-dot"></span>' + (sc.dataset.screenTitle || id) +
+        '<span class="sc-count">' + $$('.state', sc).length + (gaps ? ' / ' + gaps + ' gap' : '') + '</span>';
+      b.addEventListener('click', function () { go(id, null); });
+      box.appendChild(b);
+    });
+  }
+  function renderStates() {
+    var box = $('#sc-states'); box.innerHTML = '';
+    var sc = $('#product-ui .screen[data-screen-id="' + current.screen + '"]');
+    if (!sc) return;
+    $$('.state', sc).forEach(function (st) {
+      var b = document.createElement('button');
+      b.className = 'sc-item';
+      b.dataset.state = st.dataset.stateId;
+      if ($('.sc-gap', st)) b.dataset.status = 'gap';
+      b.innerHTML = '<span class="sc-dot"></span>' + (st.dataset.stateLabel || st.dataset.stateId);
+      b.setAttribute('aria-current', String(st.dataset.stateId === current.state));
+      b.addEventListener('click', function () { go(current.screen, st.dataset.stateId); });
+      box.appendChild(b);
+    });
+  }
+  function go(screenId, stateId) {
+    var sc = $('#product-ui .screen[data-screen-id="' + screenId + '"]') || screens[0];
+    if (!sc) return;
+    screens.forEach(function (s) { s.classList.toggle('is-active', s === sc); });
+    var states = $$('.state', sc);
+    var target = stateId ? $('.state[data-state-id="' + stateId + '"]', sc) : states[0];
+    if (!target) target = states[0];
+    states.forEach(function (s) { s.classList.toggle('is-active', s === target); });
+    current.screen = sc.dataset.screenId;
+    current.state = target ? target.dataset.stateId : null;
+    $$('#sc-screens .sc-item').forEach(function (b) { b.setAttribute('aria-current', String(b.dataset.screen === current.screen)); });
+    renderStates();
+    if ($('#sc-t-notes').checked) drawNotes();
+    location.hash = current.screen + (current.state ? '/' + current.state : '');
+  }
+
+  /* ---------- spec note badges, drawn from data-spec, never in markup ---------- */
+  var noteLayer = null;
+  function clearNotes() { if (noteLayer) { noteLayer.remove(); noteLayer = null; } }
+  function drawNotes() {
+    clearNotes();
+    var host = $('.screen.is-active .state.is-active');
+    if (!host) return;
+    var frame = host.closest('.screen-frame') || host;
+    noteLayer = document.createElement('div');
+    noteLayer.setAttribute('data-dev-ignore', 'true');
+    noteLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:38';
+    frame.style.position = 'relative';
+    frame.appendChild(noteLayer);
+    var base = frame.getBoundingClientRect();
+    $$('[data-spec]', host).concat(host.hasAttribute('data-spec') ? [host] : []).forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (!r.width && !r.height) return;
+      var ring = document.createElement('div');
+      ring.className = 'sc-specring';
+      ring.style.left = (r.left - base.left - 3) + 'px';
+      ring.style.top = (r.top - base.top - 3) + 'px';
+      ring.style.width = (r.width + 6) + 'px';
+      ring.style.height = (r.height + 6) + 'px';
+      var tag = document.createElement('span');
+      tag.className = 'sc-specbadge';
+      tag.style.pointerEvents = 'auto';
+      tag.style.left = (r.left - base.left + Math.min(r.width / 2, 60)) + 'px';
+      tag.style.top = (r.top - base.top - 2) + 'px';
+      tag.textContent = el.dataset.spec;
+      var texts = el.dataset.spec.split(',').map(function (id) {
+        var it = coverage.items.filter(function (x) { return x.id === id.trim(); })[0];
+        return it ? it.id + ': ' + it.text : id.trim() + ': not found in coverage data';
+      });
+      tag.title = texts.join('\n');
+      noteLayer.appendChild(ring); noteLayer.appendChild(tag);
+    });
+  }
+
+  /* ---------- panels ---------- */
+  function openPanel(kind) {
+    var body = $('#sc-panel-body');
+    $('#sc-panel').classList.add('is-open');
+    if (kind === 'coverage') { $('#sc-panel-title').textContent = 'Coverage vs spec'; body.innerHTML = coverageHTML(); wireCoverage(); }
+    if (kind === 'copy') { $('#sc-panel-title').textContent = 'UI copy table'; body.innerHTML = copyHTML(); }
+    if (kind === 'gaps') { $('#sc-panel-title').textContent = 'Open questions for the PO'; body.innerHTML = gapsHTML(); }
+  }
+  function closePanel() { $('#sc-panel').classList.remove('is-open'); }
+
+  function coverageHTML() {
+    var rows = coverage.items.map(function (it) {
+      return { id: it.id, type: it.type, text: it.text, target: it.target || '', status: statusOf(it) };
+    });
+    /* reverse check: any state not claimed by a coverage item is an extra */
+    var claimed = {};
+    rows.forEach(function (r) { if (r.target) claimed[r.target] = true; });
+    screens.forEach(function (sc) {
+      $$('.state', sc).forEach(function (st) {
+        var key = sc.dataset.screenId + '#' + st.dataset.stateId;
+        if (!claimed[key]) rows.push({ id: '(unclaimed)', type: 'ui-state', text: (sc.dataset.screenTitle || sc.dataset.screenId) + ' / ' + (st.dataset.stateLabel || st.dataset.stateId) + ' is in the prototype but no spec item points to it.', target: key, status: 'extra' });
+      });
+    });
+    var n = function (s) { return rows.filter(function (r) { return r.status === s; }).length; };
+    var html = '<p class="sc-note">Every row is one item from the spec. <b>Built</b> means the prototype has the state that item points at. <b>Missing</b> means the spec asks for something the prototype does not show yet. <b>Extra</b> means the prototype shows something no spec item claims, which has to be removed or traced back to the spec.</p>' +
+      '<div class="sc-summary">' +
+      '<span class="sc-pill sc-pill--ok">Built ' + n('built') + '</span>' +
+      '<span class="sc-pill sc-pill--gap">Gap ' + n('gap') + '</span>' +
+      '<span class="sc-pill sc-pill--miss">Missing ' + n('missing') + '</span>' +
+      '<span class="sc-pill">Extra ' + n('extra') + '</span>' +
+      '<span class="sc-pill">N/A ' + n('na') + '</span>' +
+      '<span class="sc-pill">Total ' + rows.length + '</span></div>' +
+      '<div class="sc-filterbar" id="sc-covfilter">' +
+      ['all', 'built', 'gap', 'missing', 'extra', 'na'].map(function (f) {
+        return '<button data-f="' + f + '" aria-pressed="' + (f === 'all') + '">' + f + '</button>';
+      }).join('') + '</div>' +
+      '<table class="sc-tbl"><thead><tr><th>ID</th><th>Type</th><th>Spec item</th><th>Where</th><th>Status</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr class="is-clickable" data-status="' + r.status + '" data-target="' + r.target + '">' +
+          '<td class="sc-id">' + r.id + '</td><td>' + r.type + '</td><td>' + esc(r.text) + '</td>' +
+          '<td class="sc-id">' + r.target + '</td>' +
+          '<td><span class="sc-st sc-st--' + r.status + '">' + r.status + '</span></td></tr>';
+      }).join('') + '</tbody></table>';
+    return html;
+  }
+  function wireCoverage() {
+    $$('#sc-covfilter button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $$('#sc-covfilter button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        var f = b.dataset.f;
+        $$('#sc-panel-body tbody tr').forEach(function (tr) {
+          tr.style.display = (f === 'all' || tr.dataset.status === f) ? '' : 'none';
+        });
+      });
+    });
+    $$('#sc-panel-body tbody tr').forEach(function (tr) {
+      tr.addEventListener('click', function () {
+        var t = tr.dataset.target; if (!t) return;
+        var p = t.split('#'); closePanel(); go(p[0], p[1]);
+      });
+    });
+  }
+
+  /* built from char codes so this file contains zero dash bytes of its own */
+  var DASH = new RegExp('[' + String.fromCharCode(8211, 8212) + ']');
+  function copyHTML() {
+    var rows = [];
+    screens.forEach(function (sc) {
+      $$('.state', sc).forEach(function (st) {
+        $$('h1,h2,h3,p,label,button,.p-field__label,.p-field__help,.p-field__error,.p-badge,.p-banner__title,.p-banner__body,.p-empty__body,.p-check__label,.p-check__help,th,.p-toast', st)
+          .forEach(function (el) {
+            if (el.closest('[data-dev-ignore="true"]')) return;
+            var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!txt || txt.length > 220) return;
+            var flags = [];
+            if (DASH.test(txt)) flags.push('en or em dash');
+            if (/^[A-Z][a-z]+( [A-Z][a-z]+)+$/.test(txt) && txt.split(' ').length <= 6) flags.push('possible title case');
+            if (/[!]/.test(txt)) flags.push('exclamation mark');
+            if (/[\u{1F300}-\u{1FAFF}☀-➿]/u.test(txt)) flags.push('emoji');
+            if (/\b(we|our|us)\b/i.test(txt)) flags.push('first person plural');
+            rows.push({ screen: sc.dataset.screenTitle || sc.dataset.screenId, state: st.dataset.stateLabel || st.dataset.stateId, el: el.tagName.toLowerCase() + (el.className ? '.' + String(el.className).split(' ')[0] : ''), txt: txt, flags: flags });
+          });
+      });
+    });
+    var flagged = rows.filter(function (r) { return r.flags.length; }).length;
+    return '<p class="sc-note">Every string the merchant can read inside the product layer. Review it as copy, separate from the layout. Flags are hints, not verdicts. En dash and em dash are never allowed.</p>' +
+      '<div class="sc-summary"><span class="sc-pill">' + rows.length + ' strings</span>' +
+      '<span class="' + (flagged ? 'sc-pill sc-pill--miss' : 'sc-pill sc-pill--ok') + '">' + flagged + ' flagged</span></div>' +
+      '<table class="sc-tbl"><thead><tr><th>Screen</th><th>State</th><th>Element</th><th>Copy</th><th>Flags</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr><td>' + esc(r.screen) + '</td><td>' + esc(r.state) + '</td><td class="sc-id">' + esc(r.el) + '</td>' +
+          '<td>' + esc(r.txt) + '</td><td class="' + (r.flags.length ? 'sc-flag' : '') + '">' + esc(r.flags.join(', ')) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function gapsHTML() {
+    var gaps = $$('.sc-gap');
+    if (!gaps.length) return '<p class="sc-note">No open questions. Every case in the spec is defined and built.</p>';
+    return '<p class="sc-note">Each row is a case the spec does not define. Nothing was invented for these. Answer them in the spec, then the prototype gets updated.</p>' +
+      '<table class="sc-tbl"><thead><tr><th>ID</th><th>Where</th><th>Question for the PO</th></tr></thead><tbody>' +
+      gaps.map(function (g) {
+        var st = g.closest('.state'), sc = g.closest('.screen');
+        var t = (sc ? sc.dataset.screenId : '') + '#' + (st ? st.dataset.stateId : '');
+        return '<tr class="is-clickable" data-target="' + t + '"><td class="sc-id">' + (g.dataset.gapId || '') + '</td>' +
+          '<td class="sc-id">' + t + '</td><td>' + esc(g.dataset.gapQuestion || g.textContent.replace(/\s+/g, ' ').trim()) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+
+  /* ---------- wiring ---------- */
+  $$('#sc-rail .sc-item[data-panel]').forEach(function (b) {
+    b.addEventListener('click', function () { openPanel(b.dataset.panel); });
+  });
+  $('#sc-panel-close').addEventListener('click', closePanel);
+  $('#sc-t-notes').addEventListener('change', function () { this.checked ? drawNotes() : clearNotes(); });
+  $('#sc-t-host').addEventListener('change', function () { document.body.classList.toggle('sc-nohost', !this.checked); });
+  $('#sc-t-present').addEventListener('change', function () { document.body.classList.toggle('sc-present', this.checked); });
+  window.addEventListener('resize', function () { if ($('#sc-t-notes').checked) drawNotes(); });
+
+  document.addEventListener('keydown', function (e) {
+    if (/input|textarea|select/i.test(e.target.tagName)) return;
+    var sc = $('#product-ui .screen[data-screen-id="' + current.screen + '"]');
+    var states = sc ? $$('.state', sc).map(function (s) { return s.dataset.stateId; }) : [];
+    var si = states.indexOf(current.state);
+    var scr = screens.map(function (s) { return s.dataset.screenId; });
+    var ci = scr.indexOf(current.screen);
+    if (e.key === 'ArrowRight' && si < states.length - 1) go(current.screen, states[si + 1]);
+    else if (e.key === 'ArrowLeft' && si > 0) go(current.screen, states[si - 1]);
+    else if (e.key === 'ArrowDown' && ci < scr.length - 1) go(scr[ci + 1], null);
+    else if (e.key === 'ArrowUp' && ci > 0) go(scr[ci - 1], null);
+    else if (e.key === 'p' || e.key === 'P') { var t = $('#sc-t-present'); t.checked = !t.checked; t.dispatchEvent(new Event('change')); }
+    else if (e.key === 'c' || e.key === 'C') openPanel('coverage');
+    else if (e.key === 'k' || e.key === 'K') openPanel('copy');
+    else if (e.key === 'g' || e.key === 'G') openPanel('gaps');
+    else if (e.key === 'Escape') closePanel();
+    else return;
+    e.preventDefault();
+  });
+
+  /* ---------- boot ---------- */
+  renderScreens();
+  var h = (location.hash || '').replace('#', '').split('/');
+  go(h[0] || (screens[0] && screens[0].dataset.screenId), h[1] || null);
+
+  /* console report so the check can run without opening a panel */
+  var miss = coverage.items.filter(function (i) { return statusOf(i) === 'missing'; });
+  if (miss.length) console.warn('Spec items with no matching state:', miss.map(function (i) { return i.id; }));
+})();
+</script>
+<!-- ============================= DEV IGNORED END ============================ -->
+</body>
+</html>

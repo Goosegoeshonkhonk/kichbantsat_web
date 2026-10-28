@@ -1,0 +1,360 @@
+/* Booking flow refinements (critique 2026-10-18). Loaded after paper-details.css. */
+
+/* A hidden toast never takes taps. */
+.toast{pointer-events:none}
+
+/* Help stays out of the task: hidden while booking, docked as an icon on phones. */
+body[data-view="booking"] #support,body[data-view="book"] #support,body[data-view="booking"] #support-sheet,body[data-view="book"] #support-sheet{display:none}
+@media(max-width:767px){
+  #support{width:48px;height:48px;padding:0;justify-content:center}
+  #support .support-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  body[data-view="detail"] #support,body[data-view="detail"] #support-sheet{display:none}
+  #side-cust{padding-bottom:72px}
+}
+
+/* Generic booking: two numbered steps, the second opens once a date is chosen. */
+.book-steps{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:32px}
+.book-step h2{display:flex;align-items:center;gap:12px;font:600 24px/1.1 var(--stamp);letter-spacing:-.01em;color:var(--ink);margin:0 0 16px}
+.book-step h2 span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font:600 15px/1 var(--body)}
+#bs2{padding-top:28px;border-top:1px solid var(--paper-3)}
+#bs2-wait{margin:0}
+.book-search{display:grid;gap:8px;font:600 13.5px/1.3 var(--body);color:var(--ink-2);margin-bottom:14px;max-width:420px}
+.book-search input{min-height:48px;padding:0 14px;border:1px solid var(--paper-3);border-radius:4px;background:#F4F4F1;color:var(--ink);font:500 16px var(--body)}
+.book-search input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.book-empty{grid-column:1/-1;display:grid;gap:12px;justify-items:start;color:var(--ink-2)}
+.book-weekday{margin-top:12px}
+.slip-title{font:600 13px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.gather-join{min-height:44px;padding:0 12px;font-size:13px;border-width:1.5px}
+
+/* Slot rows: the availability reason stays visible after a pick. */
+.case-sheet .line[aria-pressed="true"]::after{content:none;display:none}
+.case-sheet .line[aria-pressed="true"] .slotstate{display:inline-flex;gap:6px;background:var(--red);color:#fff;border:0}
+.case-sheet .line .slotstate.no{white-space:normal;text-align:right;line-height:1.3;padding-block:4px}
+
+/* Script detail: a filled primary action and a sticky bar on phones. */
+.d-cta{min-height:48px;padding:0 22px;background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
+.d-cta:hover{filter:brightness(1.08)}
+.detail-cta-bar{display:none}
+@media(max-width:767px){
+  .detail-cta-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:44;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--night-2);border-top:1px solid var(--night-line)}
+  .detail-cta-bar span{display:grid;gap:2px;font:500 12px/1.3 var(--body);color:var(--cream-2);min-width:0}
+  .detail-cta-bar b{font:600 15px/1.2 var(--body);color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .detail-cta-bar .case-primary{flex:none;min-height:48px;padding:0 18px;background:var(--red);border-color:var(--red);color:#fff}
+  body:not([data-view="detail"]) .detail-cta-bar{display:none}
+  #v-detail{padding-bottom:80px}
+}
+
+/* Mobile navigation: four destinations and a "Thêm" menu. */
+body[data-side="cust"] #subnav{overflow:visible}
+body[data-side="cust"] #subnav button{flex:1 1 auto;min-width:0}
+#subnav .more{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+#subnav .more[aria-expanded="true"] svg{transform:rotate(180deg)}
+#subnav-more{position:sticky;top:0;z-index:46;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--night-2);border-bottom:1px solid var(--night-line)}
+#subnav-more[hidden]{display:none}
+#subnav-more button{min-height:48px;border:0;background:none;color:var(--cream-2);font:500 15px/1 var(--body);text-align:left;padding:0 20px}
+#subnav-more button[aria-current="true"]{color:var(--cream);box-shadow:inset 3px 0 0 var(--brass)}
+@media(min-width:861px){#subnav-more{display:none!important}}
+@media(max-width:380px){body[data-side="cust"] #subnav button{padding:0 8px;font-size:13.5px}}
+
+/* Touch targets and small type. */
+.info>button{position:relative}
+.info>button::before{content:"";position:absolute;inset:-11px}
+.city-switch{min-height:44px}
+.ticket-stub span,.dispatch-image span{font-size:11px}
+#v-list .archive-tags,.archive-preview .archive-tags,#v-list .archive-facts,.archive-preview .archive-facts{font-size:12px!important}
+.archive-criteria label,.archive-filter-note,.letter-signoff>span{font-size:12px}
+@media(max-width:767px){.archive-criteria select,.archive-criteria label,.archive-reset{font-size:12px}.playbill-masthead{font-size:11px}#v-list .archive-header p{font-size:13px}}
+.genre-more{font-style:italic}
+
+/* Staff availability. */
+.av-rule{color:#C9CDD6;font-size:13.5px;margin:0 0 12px}
+.av-days{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.av-days .ubtn{min-height:44px}
+.av-deadline{color:#9AA0AC;font-size:13px;margin:4px 0 12px}
+.av-lock{display:flex;gap:8px;align-items:flex-start;color:var(--signature-red);font-size:13.5px;margin:4px 0 12px}
+.av-lock svg{flex:none;margin-top:2px}
+.av-check{gap:8px;cursor:pointer;min-height:44px}
+.av-check input{width:20px;height:20px}
+.av-check.is-locked{cursor:not-allowed;opacity:.6}
+.av-week td,.av-week th{text-align:center}
+.av-week input{width:22px;height:22px}
+.av-week .locked,.av-team .locked{background:rgba(255,255,255,.03);color:#8C92A0}
+.av-week th small,.av-team th small{display:block;font-size:11px;font-weight:500;color:#8C92A0}
+.av-err{color:#F08C7D;font-size:13.5px;margin:8px 0 0}
+.av-team{min-width:760px}
+.av-team th[scope="row"]{text-align:left;white-space:nowrap;text-transform:none;letter-spacing:0;font-size:14px;color:#E6E8EE}
+.av-team th[scope="row"] small{display:block;font-size:12px;font-weight:400;color:#9AA0AC}
+.av-team td{text-align:center}
+.av-marks{display:inline-flex;gap:3px}
+.av-marks span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:3px;font:600 11px/1 var(--body);color:#6B7280;border:1px solid #2A2F3A}
+.av-marks span.on{background:#3E7C5A;border-color:#3E7C5A;color:#fff}
+.av-team .locked .av-marks span.on{background:#2F4D3D;border-color:#2F4D3D;color:#C9CDD6}
+.av-legend{color:#9AA0AC;font-size:13px;margin:10px 0 0}
+
+/* Booking list: each script shows its open times; a time goes straight to contact details. */
+#l-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.bk-card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;padding:12px;background:#F4F4F1;border:1px solid var(--paper-3);border-radius:4px}
+.bk-cover{border:0;padding:0;background:none;display:block}
+.bk-cover img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:2px}
+.bk-body h3{font:600 20px/1.15 var(--stamp);color:var(--ink);margin:2px 0 4px}
+.bk-meta{font-size:13px;color:var(--ink-2);margin:0 0 10px}
+.bk-times{display:flex;flex-wrap:wrap;gap:8px}
+.bk-time{display:grid;justify-items:start;gap:2px;min-height:48px;padding:6px 12px;border:1px solid var(--ink-2);border-radius:4px;background:#fff;color:var(--ink);text-align:left}
+.bk-time b{font:600 16px/1 var(--mono)}
+.bk-time span{font-size:12px;color:var(--ink-2)}
+.bk-time.near{border-color:var(--red);background:#F6E6E4;color:var(--red-ink)}
+.bk-time:hover{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.bk-none{grid-column:1/-1;margin-top:4px;color:var(--ink-2);font-size:14px}
+.bk-none summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.bk-none ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.bk-none li button{min-height:44px;padding:0 12px;border:1px dashed var(--paper-3);border-radius:4px;background:none;color:var(--ink);font:500 14px var(--body)}
+.book-gather-mobile{display:none}
+@media(max-width:767px){
+  #l-cards{grid-template-columns:1fr}
+  .bk-card{grid-template-columns:76px minmax(0,1fr)}
+  .book-gather-mobile{display:block;margin-top:20px;padding-top:16px;border-top:1px dashed var(--paper-3)}
+  .book-gather-mobile h3{font:600 13px/1.2 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:0 0 4px}
+}
+.genre-n{font-size:12px;opacity:.7;margin-left:2px}
+
+/* Staff and admin header on phones: the role switcher takes its own row. */
+@media(max-width:560px){
+  body[data-side="staff"] #bar,body[data-side="admin"] #bar{flex-wrap:wrap;height:auto;row-gap:0;padding-block:4px}
+  body[data-side="staff"] #bar .seg,body[data-side="admin"] #bar .seg{order:3;width:100%;justify-content:flex-end}
+  body[data-side="staff"] #bar .city-switch,body[data-side="admin"] #bar .city-switch{max-width:none}
+}
+
+/* Type floor: nothing a customer reads goes below 12px. */
+html body #v-list .archive-tags,html body .archive-preview .archive-tags,html body #v-list .archive-facts,html body .archive-preview .archive-facts,html body .archive-card .archive-tags{font-size:12px!important}
+html body .ticket-stub span,html body .dispatch-image span,html body .archive-preview .archive-art::after,html body #v-detail .tag,html body .post-image-caption,html body .dispatch-card time{font-size:12px}
+html body .archive-criteria label,html body .archive-criteria select,html body .archive-reset,html body .archive-filter-note,html body #v-list .archive-search,html body #v-list .archive-count,html body #v-list .archive-filters button,html body .letter-signoff>span{font-size:12px}
+html body .world-panel>div>span,html body .world-panel p,html body .playbill-bottom,html body .playbill-bottom button,html body .playbill-intro .signature-button,html body .invitation-ticket p,html body .invitation-ticket button{font-size:12px}
+html body #v-list .archive-card p,html body .archive-preview .archive-card p{font-size:13px}
+.archive-filter-note,.av-rule,.av-legend{max-width:72ch}
+
+/* Admin team grid: every cell is a button. */
+.av-cellbtn{border:0;background:none;padding:6px;border-radius:4px;display:inline-grid;justify-items:center;gap:4px;min-height:44px;min-width:44px;color:inherit;cursor:pointer}
+.av-cellbtn:hover{background:rgba(255,255,255,.06)}
+.av-cellbtn:focus-visible{outline:2px solid #6E9BFF;outline-offset:1px}
+.av-asg{font-size:11px;font-weight:600;color:#9CC0FF}
+.av-fs{border:1px solid #2A2F3A;border-radius:6px;padding:10px 14px 14px;margin:0 0 12px}
+.av-fs legend{padding:0 6px;color:#C9CDD6;font-size:13px}
+.av-shift{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #2A2F3A}
+.av-shift:first-of-type{border-top:0}
+.av-shift small{display:block;color:#9AA0AC;font-size:12.5px;margin-top:2px}
+
+.av-team td,.av-team th{position:relative}
+
+/* Third pass (2026-10-18) */
+a.tel{color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+
+/* Home: open slots under the hero. */
+.open-strip{margin:56px 0 8px}
+.open-note{color:var(--cream-2);font-size:14px;margin:-6px 0 16px}
+.open-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.open-slot{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:88px;padding:10px 14px 10px 10px;border:1px solid var(--night-line);border-radius:4px;background:var(--night-2);color:var(--cream);text-align:left;cursor:pointer}
+.open-slot:hover{border-color:var(--cream-3);background:var(--night-3)}
+.open-slot img{width:56px;height:70px;object-fit:cover;border-radius:2px;display:block}
+.open-copy{display:grid;gap:3px;min-width:0}
+.open-copy b{font:600 15px/1.25 var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.open-when{font:600 14px/1.2 var(--mono);color:var(--cream)}
+.open-state{font-size:12.5px;color:var(--cream-2)}
+.open-state.near{color:var(--accent)}
+.open-price{font:600 15px/1.1 var(--body);text-align:right;white-space:nowrap}
+.open-price small{display:block;font-size:12px;font-weight:500;color:var(--cream-3)}
+@media(max-width:1100px){.open-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){.open-strip{margin:36px 0 0}.open-list{grid-template-columns:1fr}}
+
+/* Booking from a script: place as one line, then date, then group, then times. */
+.book-loc-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--paper-3);border-radius:4px;background:#F4F4F1;margin-bottom:16px}
+.book-loc-line span{display:grid;gap:2px;font-size:13px;color:var(--ink-2)}
+.book-loc-line b{font:600 15px/1.2 var(--body);color:var(--ink)}
+.book-loc-line .btn{min-height:44px;padding:0 14px}
+#book-loc-fields[hidden]{display:none}
+.book-days{margin-bottom:18px}
+.book-days>label{display:block;margin-bottom:8px}
+.book-who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 24px;align-items:end}
+@media(max-width:560px){.book-who{grid-template-columns:1fr}}
+
+/* Result: what the hold means. */
+.hold-note{margin-top:8px;font-size:15px;line-height:1.6;color:var(--ink-2);max-width:60ch}
+
+/* Detail: one primary action on screen at a time. */
+@media(max-width:767px){body.detail-cta-visible .detail-cta-bar{display:none}}
+
+/* Fourth pass (2026-10-18) */
+.mode-help{margin:6px 0 0;font-size:12.5px;line-height:1.5;color:var(--ink-2);max-width:42ch}
+.chips.days button.weekday{border-style:dashed}
+.chips.days button small{display:block;font-size:11.5px;font-weight:500;opacity:.8}
+.chips.days button.day-full small{color:var(--red)}
+.req-form{margin-top:18px;padding:16px;border:1px dashed var(--paper-3);border-radius:4px;background:#F4F4F1}
+.req-form h3{font:600 20px/1.2 var(--stamp);color:var(--ink);margin:0 0 4px}
+.req-form .dim{margin:0 0 12px}
+.req-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.req-grid label{display:grid;gap:6px;font:600 13px/1.3 var(--body);color:var(--ink-2);min-width:0}
+.req-grid input,.req-grid select{min-height:48px;padding:0 12px;border:1px solid var(--paper-3);border-radius:4px;background:#fff;color:var(--ink);font:500 16px var(--body);width:100%;min-width:0;box-sizing:border-box}
+.req-form .case-primary{margin-top:14px}
+.req-err{margin-top:10px}
+.req-done{margin-top:18px;padding:14px 16px;border-radius:4px;background:#EEF3E8;color:var(--ink)}
+.req-done p{margin:4px 0 0;font-size:14px}
+@media(max-width:560px){.req-grid{grid-template-columns:1fr}}
+.bk-recap{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 18px;padding:12px 14px;border:1px solid var(--red);border-radius:4px;background:#FFF9EA}
+.bk-recap div{display:grid;gap:3px;min-width:0}
+.bk-recap b{font:600 18px/1.2 var(--mono);color:var(--ink)}
+.bk-recap span{font-size:13.5px;color:var(--ink-2)}
+.bk-recap .btn{min-height:44px;flex:none}
+#v-book .case-place{display:none!important}
+.sheet-close{width:44px;height:44px;margin:-12px -12px -12px 0;border:0;background:none;color:inherit;font-size:22px;cursor:pointer}
+#support-sheet .head{display:flex;justify-content:space-between;align-items:center}
+.av-shift.clash{background:rgba(243,160,146,.06)}
+.av-why{color:#F3A092!important}
+.pill.zero{background:#232835!important;color:#9AA0AC!important}
+.av-legend{margin:0 0 10px}
+.av-team th,.av-team td{padding:6px 4px}
+.av-team th[scope="row"]{position:sticky;left:0;z-index:1;background:#161B24}
+.bk-cover img{aspect-ratio:auto;height:auto;object-fit:contain}
+
+/* Bigger hit areas for inline links and small text buttons, without moving layout. */
+a.tel,#d-sub a,.section-heading a,.detail-breadcrumb button,.archive-title{position:relative}
+a.tel::after,#d-sub a::after,.section-heading a::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
+.archive-title{min-height:44px;display:block;text-align:left}
+#bar .name{min-height:44px}
+.f .in{cursor:text}
+html body .signature-footer small{font-size:12px}
+
+/* Fifth pass (2026-10-19) */
+.hold-how{margin:16px 0 0;font-size:14.5px;line-height:1.6;color:var(--ink-2);max-width:60ch}
+.hold-actions{flex-wrap:wrap;gap:10px}
+.hold-via{min-height:52px;padding:0 18px;gap:8px;display:inline-flex;align-items:center;font-weight:600}
+.btn.zalo{background:#0068FF;border-color:#0056D6;color:#fff}
+@media(max-width:560px){.hold-actions{display:grid;grid-template-columns:1fr}.hold-actions .btn.quiet{order:3}}
+body[data-view="chat"] .toast{bottom:auto;top:calc(76px + env(safe-area-inset-top,0px))}
+#bs2-body.req-mode>:not(#req-booking){display:none}
+#bs2-body.req-mode #req-booking .req-form{margin-top:0}
+#st1.req-mode #lines,#st1.req-mode #lines~.dim{display:none}
+.req-grid label b{color:var(--red)}
+.req-e{display:block;font:500 13px/1.4 var(--body);color:var(--red)}
+.req-grid [aria-invalid="true"]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.open-copy b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.info>button{width:28px;height:28px}
+.info>button::before{inset:-8px}
+.modal .box{position:relative}
+.modal-x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;background:none;color:#C9CDD6;font-size:22px;cursor:pointer;z-index:1}
+.modal-x:focus-visible{outline:2px solid #6E9BFF}
+.archive-more-toggle{grid-column:1/-1;justify-self:start;min-height:44px;padding:0 14px;border:1px solid var(--night-line);border-radius:3px;background:none;color:var(--cream);font:500 13px var(--body);cursor:pointer}
+.archive-more-toggle[aria-expanded="true"]{border-color:var(--cream-3)}
+#archive-more[hidden]{display:none}
+.archive-preview .archive-card:last-child:nth-child(odd){grid-column:auto}
+
+/* Sixth pass (2026-10-25) */
+.my-rule{margin:10px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink-2)}
+.who-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--paper-3);border-radius:4px;background:#F4F4F1;margin:4px 0 12px}
+.who-line span{display:grid;gap:2px;font-size:13px;color:var(--ink-2)}
+.who-line b{font:600 15px/1.2 var(--body);color:var(--ink)}
+.who-line .btn{min-height:44px;padding:0 14px}
+.book-who[hidden]{display:none!important}
+.req-day{margin:0 0 12px;font-size:14px;color:var(--ink-2)}
+.open-note{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.open-n{display:inline-flex;align-items:center;gap:6px}
+.open-n .btn{min-width:44px;min-height:44px;padding:0;border-color:var(--night-line);color:var(--cream)}
+.open-n b{font:600 14px var(--body);color:var(--cream);min-width:64px;text-align:center}
+.clue svg{vertical-align:-2px;margin-right:4px}
+/* Messenger and Zalo: told apart by more than a shade of blue, and held inside the palette. */
+.hold-via.msgr,#st3 .btn.msgr{background:var(--ink);border-color:var(--ink);color:#fff}
+.hold-via.msgr svg{color:#4C9BFF}
+.hold-via.zalo,#st3 .btn.zalo{background:#fff;border:1.5px solid #0068FF;color:#0052CC}
+.case-sheet .line .slotstate.near{color:#5E3A05}
+#v-book input::placeholder,.req-grid input::placeholder{color:#7A6C62;font-style:italic}
+body[data-view="chat"] #support,body[data-view="chat"] #support-sheet{display:none}
+#v-list .archive-filters{flex-wrap:wrap;max-height:none;overflow:visible}
+#adminnav,#staffnav{min-width:0;flex:1 1 auto;overflow-x:auto;scrollbar-width:thin}
+#bar{min-width:0}
+/* Internal group quick commands */
+.cmd{display:grid;gap:6px;margin-top:12px;padding-top:12px;border-top:1px solid #2A2F3A}
+.cmd label{font-size:12.5px;color:#C9CDD6}
+.cmd-row{display:flex;gap:8px}
+.cmd-row input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid #2A2F3A;border-radius:6px;background:#1A1F2A;color:#E6E8EE;font:500 15px var(--mono);color-scheme:dark}
+.cmd-row .ubtn{min-height:44px}
+.cmd-help{margin:0;color:#9AA0AC;font-size:12.5px}
+.cmd-help code{font-family:var(--mono);color:#E6E8EE}
+.pub-warn{margin:8px 0 0;padding-left:18px;color:#F2C97A;font-size:13px;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.bk-time,.open-slot,.av-cellbtn,.req-form,.detail-cta-bar,#subnav-more,.bk-recap{transition:none!important;animation:none!important}}
+
+/* Seventh pass (2026-10-25) */
+/* Queue rows stack on phones so names, times and actions never overlap. */
+#unconf-list .bk,#req-list .bk,#nodep-list .bk{grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:600px){
+  #v-queue .bk,#v-today .bk{grid-template-columns:minmax(0,1fr)!important;align-items:start}
+  #v-queue .bk .row,#v-today .bk .row{flex-wrap:wrap;gap:8px}
+  #v-queue .bk .row .ubtn{flex:1 1 140px;min-height:44px}
+}
+/* Nav items are links now: keep the button look. */
+#bar nav a{display:inline-flex;align-items:center;border:0;background:none;color:var(--cream-2);padding:0 10px;font:500 13px/1 var(--body);min-height:60px;position:relative;white-space:nowrap;text-decoration:none}
+#bar nav a:hover,#bar nav a[aria-current="true"]{color:var(--cream)}
+#bar nav a[aria-current="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;background:var(--signature-red)}
+#bar nav a.nav-book{align-self:center;min-height:40px;background:var(--red);border-radius:4px;color:#fff;padding:0 16px;margin-left:10px}
+#bar nav a.nav-book::after{display:none}
+#subnav a,#subnav-more a{display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:var(--cream-2);padding:0 12px;min-height:46px;font:500 14px/1 var(--body);white-space:nowrap;position:relative;text-decoration:none;flex:1 1 auto;min-width:0}
+#subnav a[aria-current="true"]{color:var(--cream)}
+#subnav a[aria-current="true"]::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2px;background:var(--brass)}
+#subnav-more a{justify-content:flex-start;min-height:48px;font-size:15px;padding:0 20px}
+#subnav-more a[aria-current="true"]{color:var(--cream);box-shadow:inset 3px 0 0 var(--brass)}
+@media(max-width:380px){body[data-side="cust"] #subnav a{padding:0 8px;font-size:13.5px}}
+.skip-link{position:absolute;left:8px;top:-60px;z-index:200;padding:12px 16px;background:var(--paper);color:var(--ink);font:600 14px var(--body);border-radius:4px}
+.skip-link:focus{top:8px}
+/* The guest's own hold */
+#my-hold-pill{display:inline-flex;flex-direction:column;justify-content:center;min-height:44px;padding:0 12px;border:1px solid var(--signature-red,var(--red));border-radius:999px;color:var(--cream);text-decoration:none;font:500 11px/1.2 var(--body);margin-left:auto}
+#my-hold-pill b{font:600 13px/1.2 var(--mono)}
+#my-hold-pill[hidden]{display:none}
+#my-hold-pill+.city-switch{margin-left:8px}
+#home-my-hold{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--signature-red,var(--red));border-radius:4px;background:var(--night-2);color:var(--cream);text-decoration:none}
+#home-my-hold[hidden]{display:none}
+#home-my-hold span:nth-child(2){display:grid;gap:3px;font-size:13px;color:var(--cream-2)}
+#home-my-hold b{font:600 15px/1.3 var(--body);color:var(--cream)}
+#home-my-hold .go{font-weight:600;white-space:nowrap}
+#home-my-hold .stamp{transform:none;font-size:12px;padding:3px 8px}
+@media(max-width:560px){#home-my-hold{grid-template-columns:1fr}#my-hold-pill span{display:none}}
+#my-hold-strip{display:flex;gap:14px;align-items:flex-start;margin:0 0 14px;padding:14px 16px;border-radius:4px;background:var(--paper);color:var(--ink)}
+#my-hold-strip[hidden]{display:none}
+#my-hold-strip div{display:grid;gap:4px;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+#my-hold-strip b{font:600 15px/1.3 var(--body);color:var(--ink)}
+#my-hold-strip .stamp{transform:none;flex:none;font-size:12px;padding:3px 8px}
+.req-l{display:block}
+/* Help sheet scrim on phones */
+.support-scrim{display:none}
+@media(max-width:767px){body.support-open .support-scrim{display:block;position:fixed;inset:0;z-index:44;background:rgba(11,16,32,.55)}}
+body[data-view="chat"] .toast{top:auto;bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.ubtn:disabled,.ubtn[disabled]{opacity:.45;cursor:not-allowed;filter:saturate(.3)}
+.pub-list{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:13px;color:#E6E8EE;max-height:220px;overflow:auto}
+.pub-list li{padding:6px 8px;border:1px solid #2A2F3A;border-radius:6px;line-height:1.45}
+.pub-list li span{display:block;font-size:11.5px;color:#9AA0AC}
+body[data-side="staff"] #city-switch,body[data-side="admin"] #city-switch,body[data-side="staff"] #my-hold-pill,body[data-side="admin"] #my-hold-pill{display:none!important}
+@media(prefers-reduced-motion:reduce){#home-my-hold,#my-hold-strip,.skip-link{transition:none!important}}
+
+/* Final pass (2026-10-25): the guest's hold leads Home and its stamp reads on dark */
+#home-my-hold{margin:16px 0 8px}
+#home-my-hold .stamp{justify-self:start;align-self:center;width:auto;color:#F6C9BE;border-color:#F6C9BE;background:transparent;font-size:12.5px;font-weight:700;white-space:nowrap}
+#home-my-hold .stamp.amber{color:#F2D49A;border-color:#F2D49A}
+#my-hold-pill b{white-space:nowrap}
+@media(max-width:560px){#home-my-hold{grid-template-columns:auto minmax(0,1fr);row-gap:8px}#home-my-hold .go{grid-column:1/-1}}
+
+/* Standards mode: the decorative hero art may overhang by a few px; never let it scroll the page. */
+html{overflow-x:clip}
+
+/* Header (user request 2026-10-25): "Đặt lịch" sits at the far right; the city switch is squared like it and shows a dropdown chevron. */
+#custnav{flex:1 1 auto;min-width:0}
+#custnav .nav-book{margin-left:auto}
+#bar .city-switch{position:relative;display:inline-block;border-radius:4px;min-height:40px;height:40px;line-height:38px;padding:0 34px 0 14px;font-size:13px;color:var(--cream);background:none;border:1px solid var(--night-line);text-align:left}
+#bar .city-switch::after{content:"";position:absolute;right:12px;top:50%;width:12px;height:12px;margin-top:-6px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat;opacity:.8}
+#bar .city-switch:hover{border-color:var(--cream-3);color:#fff}
+#bar .city-switch:hover::after{opacity:1}
+@media(max-width:767px){#bar .city-switch{height:44px;min-height:44px;line-height:42px;padding:0 30px 0 12px;font-size:12px}#bar .city-switch::after{right:10px}}
+#bar #custnav a.nav-book,#bar #custnav button.nav-book{margin-left:auto}
+/* City switch: beside the logo on desktop; at the right edge when the nav collapses. */
+#bar .city-switch{margin-left:8px}
+@media(max-width:1100px){#bar #my-hold-pill[hidden]+.city-switch{margin-left:auto}#bar #my-hold-pill:not([hidden]){margin-left:auto}}
+/* Script cards as links keep their look */
+a.archive-art,a.archive-title,a.archive-read{text-decoration:none;color:inherit}
+a.archive-art{display:block}
+a.archive-title{display:block}
+a.archive-read{display:inline-flex;align-items:center;gap:8px;min-height:44px}

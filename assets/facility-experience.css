@@ -1,0 +1,38 @@
+/* Facility choice is part of the booking record; neutral paper and fast state feedback. */
+.booking-place-fields{display:grid;gap:14px;padding:14px 0 4px}
+.booking-place-fields.is-opening,.book-location-fields.is-opening{animation:facility-file-open .22s cubic-bezier(.16,1,.3,1) both}
+.booking-place-fields[hidden],#book-loc-fields[hidden]{display:none}
+.booking-place-fields .booking-city{margin-top:0}
+.booking-facility-field,.book-location-fields>label{display:grid;gap:7px;color:var(--ink-2);font-size:12px;font-weight:600}
+.booking-facility-field select,.book-location-fields select{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--paper-3);border-radius:3px;background:#F4F4F1;color:var(--ink);font:500 14px var(--body)}
+.book-location-fields{align-items:start;gap:14px}
+#book-addon-options{grid-column:1/-1}
+.book-addon-panel{margin:8px 0 16px}
+.booking-schedule-note{margin:0;color:var(--ink-3);font-size:11px;line-height:1.5}
+.facility-addons{display:grid;gap:9px;margin:2px 0 8px;padding:12px 14px;border:1px solid var(--paper-3);border-radius:3px;min-width:0}
+.facility-addons legend{padding:0 5px;color:var(--ink);font-size:13px;font-weight:650}
+.facility-addons>p{margin:0 0 3px;color:var(--ink-2);font-size:12px;line-height:1.5}
+.facility-addons label{display:flex;align-items:flex-start;gap:9px;color:var(--ink);font-size:13px;line-height:1.4;cursor:pointer}
+.facility-addons input{width:18px;height:18px;accent-color:var(--red);flex:0 0 auto;margin:0}
+.facility-addons .addon-unavailable{color:var(--ink-3);cursor:not-allowed}
+.facility-addons small{display:block;color:var(--ink-3);font-size:11px;margin-top:2px}
+#book-loc-text,#booking-loc-text{min-width:0}
+.book-loc-line span span{line-height:1.4;overflow-wrap:anywhere}
+#v-cms .venue-city{min-width:0;margin:0;padding:16px;border:1px solid var(--night-line);border-radius:4px}
+#v-cms .venue-city legend{padding:0 7px;color:var(--cream);font-size:14px;font-weight:600}
+#v-cms .venue-facilities{display:grid;gap:12px}
+#v-cms .venue-facility{padding:14px;border:1px solid var(--night-line);border-radius:4px;background:var(--night-2)}
+#v-cms .venue-facility header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;color:var(--cream)}
+#v-cms .venue-facility header button{min-height:36px;padding:0 10px;border:1px solid var(--night-line);border-radius:3px;background:none;color:var(--cream-2);font:500 12px var(--body)}
+#v-cms .venue-facility header button:disabled{opacity:.45;cursor:not-allowed}
+#v-cms .venue-services{display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:12px}
+#v-cms .venue-services label{display:flex;align-items:center;gap:8px;color:var(--cream-2);font-size:12px;cursor:pointer}
+#v-cms .venue-services input{width:17px;height:17px;accent-color:var(--signature-red)}
+#v-cms .venue-add{margin-top:12px;min-height:42px}
+#v-cms .venue-help{color:var(--cream-2);font-size:12px;line-height:1.5;margin:0 0 14px}
+#v-cms .venue-locs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#v-cms .venue-h{margin:24px 0 8px}
+#v-cms .venue-form input:focus-visible,#v-cms .venue-form button:focus-visible,#v-cms .venue-form select:focus-visible,.facility-addons input:focus-visible,.booking-place-fields select:focus-visible,.book-location-fields select:focus-visible{outline:3px solid var(--signature-red);outline-offset:2px}
+@keyframes facility-file-open{from{opacity:.65;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){#v-cms .venue-locs{grid-template-columns:1fr}.booking-place-fields{gap:12px}.facility-addons{padding:11px}}
+@media(prefers-reduced-motion:reduce){.booking-place-fields{animation:none}}

@@ -1,0 +1,13 @@
+# Local tooling, logs, machine-specific config
+.DS_Store
+.gstack/
+.claude/
+.impeccable/review/
+.impeccable/questions/
+
+# Superseded snapshots (kept locally, not in the repo)
+demo-v1.html
+exports/artifacts-live/
+
+# Other project (Pareto Quantity Breaks) that lives in this folder by accident
+quantity-*
