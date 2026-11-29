@@ -1,0 +1,39 @@
+/*
+ * Design tokens, copied from the YAML front matter of DESIGN.md.
+ * tests/unit/tokens.test.ts fails if a value here drifts from DESIGN.md.
+ *
+ * This is a Tailwind @theme block, imported by app/globals.css right after
+ * tailwindcss: every token is a CSS variable on :root ("static" keeps unused
+ * ones too) and Tailwind builds utilities from the known namespaces
+ * (bg-primary, text-ink, rounded-control, font-display...).
+ */
+@theme static {
+  --color-background: #191718;
+  --color-surface: #242122;
+  --color-paper: #ECE6D9;
+  --color-text: #F1ECE2;
+  --color-text-muted: #C8BFB7;
+  --color-ink: #271F1E;
+  --color-ink-muted: #51433E;
+  --color-primary: #AC2F30;
+  --color-on-primary: #FFFFFF;
+  --color-accent: #F08C7D;
+  --color-border: #4B4342;
+  --color-paper-border: #BAAE9B;
+
+  --radius-surface: 4px;
+  --radius-control: 4px;
+  --radius-pill: 999px;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-section: 64px;
+
+  /* --font-barlow-condensed, --font-be-vietnam-pro, --font-jetbrains-mono come from next/font (app/fonts.ts). */
+  --font-display: var(--font-barlow-condensed), "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: var(--font-be-vietnam-pro), "Be Vietnam Pro", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+}

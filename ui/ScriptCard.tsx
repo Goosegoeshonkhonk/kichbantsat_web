@@ -1,0 +1,32 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { ScenarioCard } from "@/contracts/content";
+import { formatDuration, formatPlayers, formatVnd } from "./format";
+import styles from "./home.module.css";
+
+export function ScriptCard({ scenario: s }: { scenario: ScenarioCard }) {
+  const href = `/kich-ban/${s.slug}`;
+  return (
+    <article className={`${styles.card} surface-paper`} data-testid="script-card">
+      <Link href={href} className={styles.cover} aria-label={`Khám phá kịch bản ${s.name}`}>
+        {s.coverUrl && <Image src={s.coverUrl} alt={`Bìa ${s.name}`} width={360} height={450} sizes="126px" />}
+      </Link>
+      <div>
+        <div className={styles.tags}>{s.genres.slice(0, 2).join(" · ")}</div>
+        {s.badge && <div className={styles.badge}>{s.badge}</div>}
+        <h3>
+          <Link href={href}>{s.name}</Link>
+        </h3>
+        {s.lede && <p className={styles.lede}>{s.lede}</p>}
+        <div className={styles.facts}>
+          <span>{formatPlayers(s.playersMin, s.playersMax)}</span>
+          <span>{formatDuration(s.durationMin, s.durationMax)}</span>
+          <span className={styles.price}>Từ {formatVnd(s.priceDay)}</span>
+        </div>
+        <Link href={href} className={styles.read} aria-label={`Đọc hồ sơ ${s.name}`}>
+          Đọc hồ sơ <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+    </article>
+  );
+}

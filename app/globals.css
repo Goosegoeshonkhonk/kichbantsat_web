@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "../ui/tokens.css";
+@import "../ui/surfaces.css";
+
+body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+}

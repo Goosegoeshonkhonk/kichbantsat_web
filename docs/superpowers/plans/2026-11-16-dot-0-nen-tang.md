@@ -18,11 +18,12 @@
 - Tiền lưu `integer` VND; giờ lưu `timestamptz` UTC, hiển thị `Asia/Ho_Chi_Minh`; thời lượng lưu phút.
 - Ranh giới import (spec 4.2, bổ sung lớp `lib/`): `app/*` → chỉ `modules/*/index.ts`, `ui/*`, `contracts/*`, `lib/*`; `modules/*` không import `next/*`, `integrations/*` hay `app/*`, nhưng `modules/*/service` và `modules/*/repo` được import `db/*` và `lib/*`; `modules/*/domain/*` không import gì ngoài TS thuần. `lib/*` là lớp adapter nền tảng duy nhất được import `next/headers`, `next/navigation` và `@supabase/ssr`.
 - Không có khoá bí mật nào trong bundle client; `SUPABASE_SERVICE_ROLE_KEY` chỉ ở server.
-- Supabase project region `ap-southeast-1` (Singapore). Workers Paid. Supabase org Free với 2 project: `kbs-dev`, `kbs-prod`.
+- Supabase: `kbs-dev` (ref `daqfygoavtkvbpwezgwn`) nằm ở `ap-northeast-1` (Tokyo), Nova chọn giữ ngày 29/11 vì chỉ dùng để phát triển; **`kbs-prod` bắt buộc `ap-southeast-1` (Singapore)** (spec 6.2). Đừng dùng project Tokyo làm prod. Workers Paid. Supabase org Free với 2 project: `kbs-dev`, `kbs-prod`.
 - Token thiết kế lấy nguyên giá trị từ YAML đầu `DESIGN.md` (ví dụ `primary #AC2F30`, `paper #ECE6D9`, `background #191718`, radius control 4px, font display Barlow Condensed 600, body Be Vietnam Pro 16px/1.7).
 - Font tự host qua `next/font` với subset `vietnamese` (spec F-6).
 - Mọi bảng bật RLS ngay trong migration tạo bảng.
 - URL web khách theo bảng ở spec 5.2 (chốt 29/11): `/kich-ban/[slug]`, `/co-so/[slug]`, `/chinh-sach-bao-mat`…; đường dẫn cũ của demo như `/kham-pha` không dùng nữa (redirect 301 làm ở M2).
+- **Phân quyền portal (review 29/11):** mọi page, Server Action và route handler của `/nhan-vien` và `/admin` tự gọi `requireRole()` (hoặc kiểm tra quyền ở lớp dữ liệu) trước khi đọc dữ liệu. Gate ở layout chỉ để dựng khung; nó không ngăn page xuất hiện trong phản hồi RSC (tài liệu xác thực của Next 16).
 - IP khách đọc từ `CF-Connecting-IP` (spec 6.2). Không thêm Cache Rule cache HTML của Cloudflare; cache HTML là của OpenNext.
 
 ## Review Focus
@@ -58,7 +59,7 @@
 │  ├─ content/{repo/scenarios.ts, service/home.ts, index.ts}
 │  └─ system/{service/heartbeat.ts, service/outbox.ts, index.ts}
 ├─ lib/
-│  ├─ supabase/{server.ts, browser.ts}   # adapter duy nhất chạm next/headers và @supabase/ssr
+│  ├─ supabase/{server.ts, browser.ts, proxy.ts}   # adapter duy nhất chạm next/headers và @supabase/ssr
 │  └─ auth/require-role.ts               # redirect theo authorize()
 ├─ db/
 │  ├─ client.ts               # withService(), withUser(session, fn)
@@ -150,19 +151,19 @@
   - `scenario_locations(scenario_id fk, location_id fk, pk cả hai)`: kịch bản nào chơi được ở cơ sở nào (spec 5.1, 11 #7)
   - `site_settings(id int pk default 1, featured_scenario_id fk null, hotline, opening_hours, messenger_url, zalo_number)`
   - `staff(id uuid pk, auth_user_id uuid unique null, name, email text unique, phone, active bool default true, created_at)`
-  - `staff_roles(staff_id fk, role text in ('admin','page_duty','gm'), location_id fk null, pk (staff_id, role, location_id))`
+  - `staff_roles(id uuid pk, staff_id fk, role text in ('admin','page_duty','gm'), location_id fk null, unique NULLS NOT DISTINCT (staff_id, role, location_id))`: cột khoá chính không được null nên admin (location_id null) không thể nằm trong pk
   - `audit_log(id bigserial, actor_staff_id null, source text in ('portal','bot','sheet','cron','system'), table_name, row_id text, action text, before jsonb, after jsonb, at timestamptz default now())`
   - `outbox_events(id bigserial, type text, payload jsonb, status text in ('pending','done','failed','dead') default 'pending', attempts int default 0, run_at timestamptz default now(), last_error text, created_at)`
   - `login_attempts(email_hash text, failed_count int, window_start timestamptz, locked_until timestamptz null, pk email_hash)`
   - `system_heartbeat(key text pk, at timestamptz)`
   - CHECK `scenarios.players_min <= players_max`, `price_day >= 0`, `difficulty between 1 and 5`, `horror between 0 and 5`.
 
-- [ ] **Step 1:** `tests/unit/schema.test.ts`: import `db/schema`, assert `getTableName(scenarios) === 'scenarios'`, cột `scenarios.status` có `enumValues` hoặc check tương ứng, `staff.email` `notNull`, và `Object.keys(schema)` chứa đủ 12 bảng trên.
+- [ ] **Step 1:** `tests/unit/schema.test.ts`: import `db/schema`, assert `getTableName(scenarios) === 'scenarios'`, cột `scenarios.status` có `enumValues` hoặc check tương ứng, `staff.email` `notNull`, và `Object.keys(schema)` chứa đủ 13 bảng trên.
 - [ ] **Step 2:** Chạy → FAIL.
 - [ ] **Step 3:** Viết 4 file schema với `pgTable`, `check()` từ Drizzle; `db/schema/index.ts` export tất cả. `drizzle.config.ts`: `dialect: 'postgresql'`, `schema: './db/schema/index.ts'`, `out: './db/migrations'`, `dbCredentials.url = process.env.DATABASE_URL`.
-- [ ] **Step 4:** Chạy test → PASS. `pnpm drizzle-kit generate` → tạo `0000_init.sql`; đọc file, xác nhận có 12 `CREATE TABLE` và các CHECK.
-- [ ] **Step 5:** `.env.example` liệt kê: `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `APP_URL`. Tạo `.env.local` thật trỏ `kbs-dev` (không commit).
-- [ ] **Step 6:** `pnpm drizzle-kit migrate` lên `kbs-dev`; trong Supabase Table Editor thấy 12 bảng.
+- [ ] **Step 4:** Chạy test → PASS. `pnpm drizzle-kit generate` → tạo `0000_init.sql`; đọc file, xác nhận có 13 `CREATE TABLE`, 13 `ENABLE ROW LEVEL SECURITY` và các CHECK.
+- [ ] **Step 5:** `.env.example` liệt kê: `DATABASE_URL` (transaction pooler 6543), `MIGRATION_DATABASE_URL` (session pooler 5432, cho `drizzle-kit migrate`), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `APP_URL`. Tạo `.env.local` thật trỏ `kbs-dev` (không commit).
+- [x] **Step 6:** `pnpm drizzle-kit migrate` lên `kbs-dev`; trong Supabase Table Editor thấy 13 bảng. (29/11: đã chạy; 13 bảng, đủ RLS, CHECK và unique chặn dữ liệu sai; anon bị từ chối vì chưa có GRANT, Task 4 phải GRANT rõ ràng.)
 - [ ] **Step 7:** Commit `feat(db): initial schema and migration`.
 
 ---
@@ -182,7 +183,7 @@
 
 - [ ] **Step 1:** Viết `tests/integration/rls.test.ts` với 3 case: (a) `withUser` claims của một GM giả (insert staff + auth-less sub ngẫu nhiên qua `withService` trước) `select * from staff` chỉ trả về chính mình; (b) cùng claims nhưng chạy `SET LOCAL ROLE` **ngoài** transaction (gọi 2 query rời qua pool) → `staff` trả 0 hàng hoặc lỗi, chứng minh Review Focus 5; (c) anon (role `anon`) `select` `scenarios` chỉ thấy `status='published'`.
 - [ ] **Step 2:** Chạy → FAIL (chưa có policy/helper).
-- [ ] **Step 3:** Viết `0001_rls.sql`: `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` cho 12 bảng; helper functions ở trên (`security definer`, `stable`); policies: `scenarios`/`genres`/`scenario_genres`/`scenario_locations`/`locations`/`site_settings` select cho `anon, authenticated` (scenarios thêm điều kiện `status='published'` với anon; authenticated thấy tất cả); `staff` select `id = current_staff_id() OR is_admin()`; `staff_roles` select tương tự; `rooms` select authenticated; `audit_log`, `outbox_events`, `login_attempts`, `system_heartbeat` **không** policy cho anon/authenticated (chỉ service role). `GRANT` select tương ứng cho `anon`, `authenticated`.
+- [ ] **Step 3:** Viết `0001_rls.sql`: RLS đã bật cho cả 13 bảng ngay ở `0000_init.sql` (Task 3, `.enableRLS()`), file này chỉ thêm helper functions ở trên (`security definer`, `stable`); policies: `scenarios`/`genres`/`scenario_genres`/`scenario_locations`/`locations`/`site_settings` select cho `anon, authenticated` (scenarios thêm điều kiện `status='published'` với anon; authenticated thấy tất cả); `staff` select `id = current_staff_id() OR is_admin()`; `staff_roles` select tương tự; `rooms` select authenticated; `audit_log`, `outbox_events`, `login_attempts`, `system_heartbeat` **không** policy cho anon/authenticated (chỉ service role). `GRANT` select tương ứng cho `anon`, `authenticated`.
 - [ ] **Step 4:** Viết `db/client.ts` với driver `postgres` (`prepare: false`, `max: 5`), `withService`, `withUser` như Interfaces. Trên Workers lấy connection string từ binding Hyperdrive (`env.HYPERDRIVE.connectionString`) qua `getCloudflareContext()` của OpenNext, fallback `process.env.DATABASE_URL` khi local.
 - [ ] **Step 5:** Migrate lên `kbs-dev`; chạy test → PASS cả 3 case.
 - [ ] **Step 6:** Commit `feat(db): RLS policies and withUser/withService helpers`.
@@ -211,16 +212,16 @@
 ### Task 6: Module `content` và trang chủ thật
 
 **Files:**
-- Create: `modules/content/repo/scenarios.ts`, `modules/content/service/home.ts`, `modules/content/index.ts`, `ui/Header.tsx`, `ui/Footer.tsx`, `ui/ScriptCard.tsx`, `ui/home.module.css` (port từ `prototype/assets/theatre.css` + `playbill.css`, phần hero và card), `app/(khach)/layout.tsx`, `app/(khach)/page.tsx`, `app/(khach)/chinh-sach-bao-mat/page.tsx`
+- Create: `modules/content/repo/scenarios.ts`, `modules/content/service/home.ts`, `modules/content/index.ts`, `ui/Header.tsx`, `ui/Footer.tsx`, `ui/ScriptCard.tsx`, `ui/home.module.css` (port từ `prototype/assets/theatre.css` + `playbill.css`, phần hero và card), `app/(khach)/layout.tsx`, `app/(khach)/page.tsx`, `app/(khach)/home-data.ts`, `app/(khach)/chinh-sach-bao-mat/page.tsx`, `contracts/content.ts`
 - Delete: `app/page.tsx` tạm
 - Test: `tests/unit/content-home.test.ts`, `tests/e2e/home.spec.ts`, `tests/e2e/privacy.spec.ts`
 
 **Interfaces:**
-- Produces: `getHomeData(): Promise<{ featured: ScenarioCard | null; scenarios: ScenarioCard[]; venue: { hotline: string; openingHours: string } }>` trong `modules/content`, với `ScenarioCard = { slug, name, lede, badge, coverUrl, priceDay, priceNight, playersMin, playersMax, durationMin, durationMax, genres: string[] }`. Chỉ trả kịch bản `published`, sắp xếp `name`. Hàm thuần `selectHome(rows, featuredId)` trong `modules/content/service/home.ts` nhận mảng rows và trả cấu trúc trên (để unit test không cần DB).
+- Produces: `getHomeData(): Promise<{ featured: ScenarioCard | null; scenarios: ScenarioCard[]; venue: { hotline: string; openingHours: string } }>` trong `modules/content` (không cache, module không được import `next/*`), với type `ScenarioCard = { slug, name, lede, badge, coverUrl, priceDay, priceNight, playersMin, playersMax, durationMin, durationMax, genres: string[] }` khai báo ở `contracts/content.ts` (để `ui/ScriptCard` dùng được: `ui/` không import `modules/`). Bản cache `getCachedHomeData()` nằm ở `app/(khach)/home-data.ts` (sửa 29/11 theo review: luật ranh giới chặn `next/cache` trong `modules/`). Chỉ trả kịch bản `published`, sắp xếp `name`. Hàm thuần `selectHome(rows, featuredId)` trong `modules/content/service/home.ts` nhận mảng rows và trả cấu trúc trên (để unit test không cần DB).
 
 - [ ] **Step 1:** `tests/unit/content-home.test.ts`: `selectHome` với 3 rows (1 `hidden`, 1 `draft`, 1 `published` là featured) → `scenarios.length === 1`, `featured.slug` đúng, `featured` cũng nằm trong `scenarios`; với featuredId trỏ kịch bản `hidden` → `featured === null`.
 - [ ] **Step 2:** Chạy → FAIL.
-- [ ] **Step 3:** Viết `selectHome`, repo `listScenariosWithGenres(tx)` (join `scenario_genres`, `genres`), `getHomeData()` dùng `withService` (trang công khai, dữ liệu đã lọc trong `selectHome`), bọc bằng `'use cache'` + `cacheTag('content')` theo API của bản Next đang dùng (nếu bản đó chưa bật Cache Components, dùng `unstable_cache` với tag `content`).
+- [ ] **Step 3:** Viết `selectHome`, repo `listScenariosWithGenres(tx)` (join `scenario_genres`, `genres`), `getHomeData()` dùng `withService` (trang công khai, dữ liệu đã lọc trong `selectHome`). Trong `app/(khach)/home-data.ts`: `getCachedHomeData()` gọi `getHomeData()` và bọc bằng `'use cache'` + `cacheTag('content')` (Cache Components đang bật trong `next.config.ts`); `page.tsx` gọi hàm này. Type `ScenarioCard` viết ở `contracts/content.ts`, `modules/content` re-export.
 - [ ] **Step 4:** Chạy unit → PASS.
 - [ ] **Step 5:** `tests/e2e/home.spec.ts` (Playwright, baseURL `http://localhost:3000`, DB `kbs-dev` đã seed): trang `/` có `h1` chứa `Kịch Bản Sát`, có đúng 6 phần tử `[data-testid="script-card"]`, card Niên Luân hiện chữ `Kịch bản top 1 suy luận logic` và `229.000đ`, `document.documentElement.lang === 'vi'`, không có lỗi console. Dùng `pnpm playwright test` với `webServer` chạy `pnpm build && pnpm start`.
 - [ ] **Step 6:** Chạy → FAIL.
@@ -257,7 +258,7 @@
 ### Task 8: Supabase Auth, session, `proxy.ts`
 
 **Files:**
-- Create: `modules/identity/domain/routes.ts`, `modules/identity/service/session.ts`, `modules/identity/repo/staff.ts`, `modules/identity/index.ts`, `lib/supabase/server.ts`, `lib/supabase/browser.ts`, `lib/auth/require-role.ts`, `proxy.ts`
+- Create: `modules/identity/domain/routes.ts`, `modules/identity/service/session.ts`, `modules/identity/repo/staff.ts`, `modules/identity/index.ts`, `lib/supabase/server.ts`, `lib/supabase/browser.ts`, `lib/supabase/proxy.ts`, `lib/auth/require-role.ts`, `proxy.ts`
 - Test: `tests/unit/proxy-routes.test.ts`
 
 **Interfaces:**
@@ -269,7 +270,7 @@
 
 - [ ] **Step 1:** `tests/unit/proxy-routes.test.ts`: `isProtectedPath('/admin')==='admin'`, `('/admin/xuat-ca')==='admin'`, `('/nhan-vien')==='portal'`, `('/nhan-vien/dang-nhap')===null`, `('/')===null`, `('/kich-ban/nien-luan')===null`.
 - [ ] **Step 2:** Chạy → FAIL.
-- [ ] **Step 3:** Viết `routes.ts`, `proxy.ts` (export `proxy(request)`; nếu bản Next đang dùng vẫn gọi `middleware.ts`, dùng tên đó): làm mới session qua `@supabase/ssr` (`getUser()`), nếu `isProtectedPath` khác null và không có user → redirect `/nhan-vien/dang-nhap?next=<pathname>`; `matcher` loại `_next/static`, `_next/image`, `favicon.ico`, `covers/*`.
+- [ ] **Step 3:** Viết `routes.ts`, `proxy.ts` (export `proxy(request)`; nếu bản Next đang dùng vẫn gọi `middleware.ts`, dùng tên đó): làm mới session qua `createProxySupabase(request)` trong `lib/supabase/proxy.ts` (`proxy.ts` ở gốc không thuộc lớp nào nên luật ranh giới không ép được; quy ước: nó chỉ import từ `lib/` và `modules/*/index.ts`, không import `@supabase/ssr` trực tiếp) rồi `getUser()`, nếu `isProtectedPath` khác null và không có user → redirect `/nhan-vien/dang-nhap?next=<pathname>`; `matcher` loại `_next/static`, `_next/image`, `favicon.ico`, `covers/*`.
 - [ ] **Step 4:** Viết `session.ts`, `repo/staff.ts` (`findStaffByAuthUser(tx, authUserId)` kèm roles), `index.ts` export `getPrincipal`, `requireRole`, `authorize`, `Role`, `Principal`, `Action`.
 - [ ] **Step 5:** Chạy unit → PASS; `pnpm typecheck` sạch. Mở `/admin` khi chưa đăng nhập → bị chuyển về `/nhan-vien/dang-nhap?next=%2Fadmin`.
 - [ ] **Step 6:** Commit `feat(identity): Supabase session, proxy protection`.
@@ -309,7 +310,7 @@
 - Test: `tests/e2e/health.spec.ts`
 
 **Interfaces:**
-- Produces: `GET /api/health` → 200 `{ ok: true, db: 'ok', cronAt: string | null, version: string }` (`version` = `process.env.GIT_SHA ?? 'dev'`); DB lỗi → 503 `{ ok: false, db: 'error' }`. `getHeartbeat(key: 'cron.tick'): Promise<Date | null>` và `touchHeartbeat(key)` trong `modules/system` (upsert `system_heartbeat`). Route không cache (`dynamic = 'force-dynamic'`).
+- Produces: `GET /api/health` → 200 `{ ok: true, db: 'ok', cronAt: string | null, version: string }` (`version` = `process.env.GIT_SHA ?? 'dev'`); DB lỗi → 503 `{ ok: false, db: 'error' }`. `getHeartbeat(key: 'cron.tick'): Promise<Date | null>` và `touchHeartbeat(key)` trong `modules/system` (upsert `system_heartbeat`). Route không cache: gọi `await connection()` (từ `next/server`) đầu handler. Không dùng `export const dynamic`: Next 16 với `cacheComponents: true` báo lỗi build khi gặp nó (review 29/11).
 
 - [ ] **Step 1:** `tests/e2e/health.spec.ts`: `GET /api/health` trả 200, `ok === true`, `db === 'ok'`, header `cache-control` chứa `no-store`.
 - [ ] **Step 2:** Chạy → FAIL. Viết route và module.

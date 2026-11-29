@@ -1,0 +1,16 @@
+/* Two surfaces (DESIGN.md "Surface modes"): paper for the guest site, ops for the staff portal. */
+.surface-paper {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.surface-ops {
+  background-color: var(--color-background);
+  color: var(--color-text);
+}
+
+/* The guest site's venue frame (DESIGN.md "Colors": ink, ivory, red). Paper objects sit on it. */
+.surface-night {
+  background-color: var(--color-background);
+  color: var(--color-text);
+}

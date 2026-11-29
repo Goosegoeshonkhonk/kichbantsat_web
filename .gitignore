@@ -2,12 +2,12 @@
 .DS_Store
 .gstack/
 .claude/
-.impeccable/review/
-.impeccable/questions/
+prototype/.impeccable/review/
+prototype/.impeccable/questions/
 
 # Superseded snapshots (kept locally, not in the repo)
-demo-v1.html
-exports/artifacts-live/
+prototype/demo-v1.html
+prototype/exports/artifacts-live/
 
 # Other project (Pareto Quantity Breaks) that lives in this folder by accident
 quantity-*
@@ -16,3 +16,25 @@ quantity-*
 .env
 .env.*
 !.env.example
+
+# Next.js app
+/node_modules
+/.next/
+/out/
+/build
+/coverage
+*.pem
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+.pnpm-debug.log*
+.vercel
+
+# Cloudflare / OpenNext
+.open-next/
+.wrangler/
+.dev.vars*
+
+# Playwright
+/test-results/
+/playwright-report/

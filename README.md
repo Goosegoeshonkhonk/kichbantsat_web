@@ -1,22 +1,40 @@
-# X Kịch Bản Sát · web và hệ vận hành (prototype)
+# X Kịch Bản Sát · web và hệ vận hành
 
-Prototype tương tác cho quán board game nhập vai kịch bản: web khách (khám phá kịch bản, đặt lịch, giữ chỗ qua Messenger/Zalo), portal nhân viên và admin (hàng đợi, xuất ca, lịch rảnh, sửa nội dung trực tiếp trên web).
+Web cho quán board game nhập vai kịch bản: web khách (khám phá kịch bản, đặt lịch, giữ chỗ qua Messenger/Zalo), portal nhân viên và admin (hàng đợi, xuất ca, lịch rảnh, sửa nội dung trực tiếp trên web).
 
-Đây là **bản demo**: dữ liệu, ảnh minh hoạ, đánh giá và tài khoản đều là mẫu, lưu trong trình duyệt. Không dùng cho vận hành thật.
+Repo gồm hai phần:
+- **Bản thật** (thư mục gốc): app Next.js đang xây theo lộ trình trong `docs/superpowers/plans/`.
+- **Prototype** (`prototype/`): bản demo đã chốt UI/UX. Dữ liệu, ảnh minh hoạ, đánh giá và tài khoản đều là mẫu, lưu trong trình duyệt. Không dùng cho vận hành thật.
 
-## Mở nhanh
+## Bản thật
 
-- **Một file, không cần cài gì:** mở `exports/kichbansat-prototype.html` bằng Chrome, Safari hoặc Edge.
+Cần Node 20 trở lên và pnpm.
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm dev
+```
+
+Rồi mở `http://localhost:3000`. Các lệnh kiểm tra: `pnpm lint` (gồm luật ranh giới module), `pnpm typecheck`, `pnpm test`, `pnpm build`.
+
+Cấu trúc thư mục và luật import giữa các lớp (`app/`, `modules/`, `lib/`, `db/`, `integrations/`, `ui/`, `contracts/`): xem thiết kế kỹ thuật mục 4.2. Luật được ép bằng `eslint-plugin-boundaries` trong `eslint.config.mjs`.
+
+## Mở prototype
+
+- **Một file, không cần cài gì:** mở `prototype/exports/kichbansat-prototype.html` bằng Chrome, Safari hoặc Edge.
   - Vào thẳng admin: thêm `#/admin/queue` vào cuối đường dẫn.
   - Tài khoản admin mẫu hiện trên màn đăng nhập của portal; đổi mật khẩu sau khi vào.
-- **Bản nguồn:** `demo-v2.html` + thư mục `assets/`, cần server tĩnh:
+- **Bản nguồn:** `prototype/demo-v2.html` + thư mục `prototype/assets/`, cần server tĩnh:
   ```bash
-  python3 -m http.server 8765
+  python3 -m http.server 8765 --directory prototype
   ```
   rồi mở `http://localhost:8765/demo-v2.html`.
 - **Đóng gói lại một file** sau khi sửa nguồn:
   ```bash
-  python3 scripts/bundle-prototype.py
+  python3 prototype/scripts/bundle-prototype.py
   ```
 
 ## Tài liệu
@@ -29,8 +47,8 @@ Prototype tương tác cho quán board game nhập vai kịch bản: web khách 
 | `docs/superpowers/plans/2026-11-16-dot-0-nen-tang.md` | Plan triển khai Đợt 0: repo, DB, auth, trang chủ thật, cron, CI, deploy Cloudflare Workers, backup |
 | `PRODUCT.md` | Người dùng, mục tiêu, nguyên tắc sản phẩm |
 | `DESIGN.md` | Hệ thiết kế và nhật ký quyết định theo từng đợt |
-| `flow.html` | Sơ đồ vận hành |
-| `prototype-v0.1.html` | Prototype review spec (15 màn, câu hỏi mở) |
-| `.impeccable/critique/` | Các lần chấm thiết kế (điểm theo heuristic Nielsen) |
+| `prototype/flow.html` | Sơ đồ vận hành |
+| `prototype/prototype-v0.1.html` | Prototype review spec (15 màn, câu hỏi mở) |
+| `prototype/.impeccable/critique/` | Các lần chấm thiết kế (điểm theo heuristic Nielsen) |
 
 Bản thật: một app Next.js trên Cloudflare Workers + Supabase (Postgres, Auth, Storage), phương án hosting H-1, không dùng Directus. Xem thiết kế kỹ thuật ở trên; phần kiến trúc trong `spec-v0.1.md` mục 2 đã cũ.
