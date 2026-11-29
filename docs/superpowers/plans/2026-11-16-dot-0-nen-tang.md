@@ -18,7 +18,7 @@
 - Tiền lưu `integer` VND; giờ lưu `timestamptz` UTC, hiển thị `Asia/Ho_Chi_Minh`; thời lượng lưu phút.
 - Ranh giới import (spec 4.2, bổ sung lớp `lib/`): `app/*` → chỉ `modules/*/index.ts`, `ui/*`, `contracts/*`, `lib/*`; `modules/*` không import `next/*`, `integrations/*` hay `app/*`, nhưng `modules/*/service` và `modules/*/repo` được import `db/*` và `lib/*`; `modules/*/domain/*` không import gì ngoài TS thuần. `lib/*` là lớp adapter nền tảng duy nhất được import `next/headers`, `next/navigation` và `@supabase/ssr`.
 - Không có khoá bí mật nào trong bundle client; `SUPABASE_SERVICE_ROLE_KEY` chỉ ở server.
-- Supabase project region `ap-southeast-1` (Singapore). Workers Paid. Supabase org Free với 2 project: `kbs-dev`, `kbs-prod`.
+- Supabase: `kbs-dev` (ref `daqfygoavtkvbpwezgwn`) nằm ở `ap-northeast-1` (Tokyo), Nova chọn giữ ngày 29/11 vì chỉ dùng để phát triển; **`kbs-prod` bắt buộc `ap-southeast-1` (Singapore)** (spec 6.2). Đừng dùng project Tokyo làm prod. Workers Paid. Supabase org Free với 2 project: `kbs-dev`, `kbs-prod`.
 - Token thiết kế lấy nguyên giá trị từ YAML đầu `DESIGN.md` (ví dụ `primary #AC2F30`, `paper #ECE6D9`, `background #191718`, radius control 4px, font display Barlow Condensed 600, body Be Vietnam Pro 16px/1.7).
 - Font tự host qua `next/font` với subset `vietnamese` (spec F-6).
 - Mọi bảng bật RLS ngay trong migration tạo bảng.
@@ -162,7 +162,7 @@
 - [ ] **Step 3:** Viết 4 file schema với `pgTable`, `check()` từ Drizzle; `db/schema/index.ts` export tất cả. `drizzle.config.ts`: `dialect: 'postgresql'`, `schema: './db/schema/index.ts'`, `out: './db/migrations'`, `dbCredentials.url = process.env.DATABASE_URL`.
 - [ ] **Step 4:** Chạy test → PASS. `pnpm drizzle-kit generate` → tạo `0000_init.sql`; đọc file, xác nhận có 13 `CREATE TABLE`, 13 `ENABLE ROW LEVEL SECURITY` và các CHECK.
 - [ ] **Step 5:** `.env.example` liệt kê: `DATABASE_URL` (transaction pooler 6543), `MIGRATION_DATABASE_URL` (session pooler 5432, cho `drizzle-kit migrate`), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `APP_URL`. Tạo `.env.local` thật trỏ `kbs-dev` (không commit).
-- [ ] **Step 6:** `pnpm drizzle-kit migrate` lên `kbs-dev`; trong Supabase Table Editor thấy 13 bảng.
+- [x] **Step 6:** `pnpm drizzle-kit migrate` lên `kbs-dev`; trong Supabase Table Editor thấy 13 bảng. (29/11: đã chạy; 13 bảng, đủ RLS, CHECK và unique chặn dữ liệu sai; anon bị từ chối vì chưa có GRANT, Task 4 phải GRANT rõ ràng.)
 - [ ] **Step 7:** Commit `feat(db): initial schema and migration`.
 
 ---
