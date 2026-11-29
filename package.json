@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:seed": "tsx db/seed/run.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -31,6 +32,7 @@
     "eslint-plugin-boundaries": "^7.4.5",
     "gray-matter": "^4.0.3",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
