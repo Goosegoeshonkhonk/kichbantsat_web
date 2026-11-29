@@ -16,7 +16,7 @@ web
 
 ## Stack
 
-Demo: một file HTML tĩnh (`demo-v1.html`) publish dưới dạng Claude artifact, không framework. Sản phẩm thật (đã chốt trong spec-v0.1.md): Next.js trên Vercel cho web khách + portal, Directus trên Railway/Render làm CMS và nguồn dữ liệu, Neon Postgres, Cloudflare R2. Demo phải chuyển được sang Next.js mà không đổi cấu trúc màn.
+Demo hiện tại: `demo-v2.html` + `assets/` (bản một file ở `exports/kichbansat-prototype.html`), không framework. Sản phẩm thật (thiết kế kỹ thuật 16/11/2026, thay phần kiến trúc của spec-v0.1.md): một app Next.js trên Cloudflare Workers cho web khách + portal + admin, Supabase (Postgres, Auth, Storage), không dùng Directus. Bản thật giữ cấu trúc màn của demo.
 
 ## Users
 
@@ -39,7 +39,8 @@ Khác với fanpage + Google Form hiện tại của các quán cùng loại: kh
 - Hai kiểu slot: nguyên nhóm (một nhóm bao phòng) và ghép lẻ (nhiều booking nhỏ gom tới đủ số người tối thiểu của kịch bản).
 - Mỗi kịch bản có số người min/max, thời lượng, thể loại, độ khó, giá/người, cọc 50.000đ/khách khi nhóm đủ người (chốt; nhân viên xác nhận thủ công, có lệnh nhanh /xn hoặc /confirm).
 - Cọc: khách vào nhóm Messenger của ca, gửi ảnh chuyển khoản, nhân viên bấm "Đã cọc" trong portal. Hệ thống không bao giờ tự huỷ chỗ; chỉ nhân viên huỷ.
-- Khi ca đủ 5 điều kiện, bot đăng tổng hợp (DM, khách, cọc, phí còn lại) vào nhóm Messenger nội bộ của cơ sở.
+- Khi ca đủ 5 điều kiện và admin xuất ca, bot đăng tổng hợp (DM, khách, cọc, phí còn lại) vào nhóm nội bộ của cơ sở trên **Telegram** (Page không đăng được vào nhóm Messenger, thiết kế kỹ thuật F-2).
+- Một Facebook Page chung cho mọi cơ sở; trên web mỗi cơ sở là một trang con: kịch bản chơi được ở đó, lịch sắp tới, đặt chỗ tại cơ sở (chốt 29/11/2026).
 - Nhắc lịch: khách T−24h và T−1h (Messenger, SMS; Zalo ZNS sau), admin + GM T−3h.
 - Kênh khách đến: Facebook/Instagram ads và bài Page, link trong bio TikTok.
 
@@ -49,19 +50,20 @@ Khác với fanpage + Google Form hiện tại của các quán cùng loại: kh
 - Chỉ tiếng Việt.
 - Web khách phải chạy tốt trên điện thoại trước; portal dùng trên laptop và điện thoại.
 - Thuật ngữ: **ca** (một suất chơi đã chốt), **hàng chờ** (slot có booking nhưng chưa đủ 5 điều kiện), **slot / khung giờ**, **ghép lẻ**, **nguyên nhóm**, **DM / người dẫn**, **cọc**, **phí còn lại**, **nhóm chat của ca**, **nhóm nội bộ**.
-- Chưa quyết (spec GAP): mức cọc, chính sách huỷ/hoàn, ngưỡng nhắc nhân viên khi chưa cọc, khách không dùng Messenger, bot có đăng được vào nhóm Messenger không (Dev).
-- Demo chỉ gồm 2 luồng: khách đặt lịch → vào nhóm chat; nhân viên Hàng chờ → xác nhận cọc → ca chốt. Không có trang chủ, tin tức, lương, lịch ca, settings.
+- Còn mở: huỷ trong vòng 1 ngày trước giờ chơi thì cọc xử lý thế nào (spec Q-2). Đã chốt: cọc 50.000đ/khách; khách không dùng Messenger thì giữ chỗ qua Zalo và nhận nhắc qua SMS; bot nội bộ chạy Telegram.
+- (Cũ, trước 15/10) ~~Demo chỉ gồm 2 luồng…~~ `demo-v2.html` đã có đủ web khách (trang chủ, kịch bản, tin tức, hỏi đáp…), portal nhân viên và admin (26 màn).
 
 ## Brand Commitments
 
 - Tên tạm "Kịch bản sát"; chưa có tên thật, chưa có logo, chưa có ảnh kịch bản thật. Mọi ảnh, tên kịch bản, review trong demo là minh hoạ và phải ghi là minh hoạ.
-- Hướng hình ảnh web khách do chủ dự án pin: **tối, bí ẩn, kiểu trinh thám**. Portal nhân viên: đơn giản, trung tính, ưu tiên dễ đọc, không cần cá tính.
+- Hướng hình ảnh web khách: ~~tối, bí ẩn, kiểu trinh thám~~ đã được brief 15/10 thay bằng **tờ chương trình mở ra nhiều thế giới** (X/đỏ/mực/ngà, nhiều thể loại, xem `DESIGN.md`). Portal nhân viên: đơn giản, trung tính, ưu tiên dễ đọc, không cần cá tính.
 
 ## Evidence on Hand
 
 - `spec-v0.1.md`: luật nghiệp vụ, data model, 42 BR / 12 AC.
 - `prototype-v0.1.html`: prototype review spec, 15 màn, 21 câu hỏi mở.
-- `demo-v1.html`: demo tương tác hiện tại (bản bị thay thế).
+- `demo-v2.html`: demo tương tác hiện tại (`demo-v1.html` đã bị thay, chỉ giữ ở máy).
+- `docs/superpowers/`: thiết kế kỹ thuật, lộ trình hoàn thiện, plan Đợt 0.
 - Không có: review thật, số liệu khách, ảnh thật, logo, giá chính thức. Không được bịa số liệu doanh thu, số khách, đánh giá thật.
 
 ## Product Principles

@@ -2,6 +2,8 @@
 
 Ngày: 2026-10-11 · Trạng thái: Draft, đã duyệt khung business trong brainstorming · Chủ dự án: Nova
 
+> **Đọc kèm thiết kế kỹ thuật** `docs/superpowers/specs/2026-11-16-kien-truc-ky-thuat-design.md` (duyệt 16/11). Các phần sau của file này **đã được thay**: mục 2 và 2.1 (Directus, Neon, Vercel → một app Next.js trên Cloudflare Workers + Supabase, hosting H-1); mục 3 câu "Phân quyền bằng Directus roles" (→ Supabase Auth + RLS); mục 4 gọi là "collections" (→ bảng Postgres, giữ nguyên tên); dòng "Bỏ: … bot Telegram" ở 5.3b (→ **nhóm nội bộ và bot nhân viên dùng Telegram**, Q-3 đóng); mục 5.12 "Directus → Sheet" (→ app → Sheet qua outbox). Luật BR, AC và thuật ngữ mục 1.5 giữ nguyên.
+
 ---
 
 ## 1. Mục tiêu và phạm vi
@@ -360,6 +362,6 @@ SEO: SSG/ISR, OG image từ cover, schema.org `Event` cho slot mở.
 ## 10. Câu hỏi mở
 - Q-1 ~~Mức cọc~~ **Chốt 11/10 theo poster: cọc 50.000đ/khách** (GAP-06 đóng). Giá tính theo giờ bắt đầu ca: ≤19h59 giá ngày, ≥20h00 giá tối. Thứ 2–5 HSSV giảm 20.000đ/người 9h00–19h00 (BR-04b).
 - Q-2 **Chốt một phần 11/10:** huỷ muộn nhất trước 1 ngày được hoàn cọc (GAP-08 phần khách); nhóm ghép do quán huỷ → hoàn cọc. Còn mở: huỷ trong 1 ngày.
-- Q-3 Dùng Telegram hay Messenger cho bot nhân viên (khuyến nghị Telegram)?
-- Q-4 Có cần Page riêng mỗi cơ sở hay 1 Page chung?
+- Q-3 ~~Dùng Telegram hay Messenger cho bot nhân viên?~~ **Chốt 16/11: Telegram** (thiết kế kỹ thuật mục 11 #4).
+- Q-4 ~~Có cần Page riêng mỗi cơ sở hay 1 Page chung?~~ **Chốt 29/11: một Page chung.** Cơ sở là trang con trên web (`/co-so/[slug]`: kịch bản chơi được ở cơ sở, lịch sắp tới, đặt chỗ tại cơ sở); portal lọc theo cơ sở (thiết kế kỹ thuật mục 5.2, 11 #7).
 - Q-5 Đơn vị lương: theo ca hay theo giờ?
