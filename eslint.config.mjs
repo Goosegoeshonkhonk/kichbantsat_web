@@ -38,6 +38,8 @@ const eslintConfig = defineConfig([
       },
     },
     rules: {
+      // Parameters kept for a later phase are prefixed with _ (e.g. authorize's ctx).
+      "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
       "boundaries/dependencies": [
         "error",
         {
