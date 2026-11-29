@@ -150,19 +150,19 @@
   - `scenario_locations(scenario_id fk, location_id fk, pk cả hai)`: kịch bản nào chơi được ở cơ sở nào (spec 5.1, 11 #7)
   - `site_settings(id int pk default 1, featured_scenario_id fk null, hotline, opening_hours, messenger_url, zalo_number)`
   - `staff(id uuid pk, auth_user_id uuid unique null, name, email text unique, phone, active bool default true, created_at)`
-  - `staff_roles(staff_id fk, role text in ('admin','page_duty','gm'), location_id fk null, pk (staff_id, role, location_id))`
+  - `staff_roles(id uuid pk, staff_id fk, role text in ('admin','page_duty','gm'), location_id fk null, unique NULLS NOT DISTINCT (staff_id, role, location_id))`: cột khoá chính không được null nên admin (location_id null) không thể nằm trong pk
   - `audit_log(id bigserial, actor_staff_id null, source text in ('portal','bot','sheet','cron','system'), table_name, row_id text, action text, before jsonb, after jsonb, at timestamptz default now())`
   - `outbox_events(id bigserial, type text, payload jsonb, status text in ('pending','done','failed','dead') default 'pending', attempts int default 0, run_at timestamptz default now(), last_error text, created_at)`
   - `login_attempts(email_hash text, failed_count int, window_start timestamptz, locked_until timestamptz null, pk email_hash)`
   - `system_heartbeat(key text pk, at timestamptz)`
   - CHECK `scenarios.players_min <= players_max`, `price_day >= 0`, `difficulty between 1 and 5`, `horror between 0 and 5`.
 
-- [ ] **Step 1:** `tests/unit/schema.test.ts`: import `db/schema`, assert `getTableName(scenarios) === 'scenarios'`, cột `scenarios.status` có `enumValues` hoặc check tương ứng, `staff.email` `notNull`, và `Object.keys(schema)` chứa đủ 12 bảng trên.
+- [ ] **Step 1:** `tests/unit/schema.test.ts`: import `db/schema`, assert `getTableName(scenarios) === 'scenarios'`, cột `scenarios.status` có `enumValues` hoặc check tương ứng, `staff.email` `notNull`, và `Object.keys(schema)` chứa đủ 13 bảng trên.
 - [ ] **Step 2:** Chạy → FAIL.
 - [ ] **Step 3:** Viết 4 file schema với `pgTable`, `check()` từ Drizzle; `db/schema/index.ts` export tất cả. `drizzle.config.ts`: `dialect: 'postgresql'`, `schema: './db/schema/index.ts'`, `out: './db/migrations'`, `dbCredentials.url = process.env.DATABASE_URL`.
-- [ ] **Step 4:** Chạy test → PASS. `pnpm drizzle-kit generate` → tạo `0000_init.sql`; đọc file, xác nhận có 12 `CREATE TABLE` và các CHECK.
-- [ ] **Step 5:** `.env.example` liệt kê: `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `APP_URL`. Tạo `.env.local` thật trỏ `kbs-dev` (không commit).
-- [ ] **Step 6:** `pnpm drizzle-kit migrate` lên `kbs-dev`; trong Supabase Table Editor thấy 12 bảng.
+- [ ] **Step 4:** Chạy test → PASS. `pnpm drizzle-kit generate` → tạo `0000_init.sql`; đọc file, xác nhận có 13 `CREATE TABLE`, 13 `ENABLE ROW LEVEL SECURITY` và các CHECK.
+- [ ] **Step 5:** `.env.example` liệt kê: `DATABASE_URL` (transaction pooler 6543), `MIGRATION_DATABASE_URL` (session pooler 5432, cho `drizzle-kit migrate`), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `APP_URL`. Tạo `.env.local` thật trỏ `kbs-dev` (không commit).
+- [ ] **Step 6:** `pnpm drizzle-kit migrate` lên `kbs-dev`; trong Supabase Table Editor thấy 13 bảng.
 - [ ] **Step 7:** Commit `feat(db): initial schema and migration`.
 
 ---
@@ -182,7 +182,7 @@
 
 - [ ] **Step 1:** Viết `tests/integration/rls.test.ts` với 3 case: (a) `withUser` claims của một GM giả (insert staff + auth-less sub ngẫu nhiên qua `withService` trước) `select * from staff` chỉ trả về chính mình; (b) cùng claims nhưng chạy `SET LOCAL ROLE` **ngoài** transaction (gọi 2 query rời qua pool) → `staff` trả 0 hàng hoặc lỗi, chứng minh Review Focus 5; (c) anon (role `anon`) `select` `scenarios` chỉ thấy `status='published'`.
 - [ ] **Step 2:** Chạy → FAIL (chưa có policy/helper).
-- [ ] **Step 3:** Viết `0001_rls.sql`: `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` cho 12 bảng; helper functions ở trên (`security definer`, `stable`); policies: `scenarios`/`genres`/`scenario_genres`/`scenario_locations`/`locations`/`site_settings` select cho `anon, authenticated` (scenarios thêm điều kiện `status='published'` với anon; authenticated thấy tất cả); `staff` select `id = current_staff_id() OR is_admin()`; `staff_roles` select tương tự; `rooms` select authenticated; `audit_log`, `outbox_events`, `login_attempts`, `system_heartbeat` **không** policy cho anon/authenticated (chỉ service role). `GRANT` select tương ứng cho `anon`, `authenticated`.
+- [ ] **Step 3:** Viết `0001_rls.sql`: RLS đã bật cho cả 13 bảng ngay ở `0000_init.sql` (Task 3, `.enableRLS()`), file này chỉ thêm helper functions ở trên (`security definer`, `stable`); policies: `scenarios`/`genres`/`scenario_genres`/`scenario_locations`/`locations`/`site_settings` select cho `anon, authenticated` (scenarios thêm điều kiện `status='published'` với anon; authenticated thấy tất cả); `staff` select `id = current_staff_id() OR is_admin()`; `staff_roles` select tương tự; `rooms` select authenticated; `audit_log`, `outbox_events`, `login_attempts`, `system_heartbeat` **không** policy cho anon/authenticated (chỉ service role). `GRANT` select tương ứng cho `anon`, `authenticated`.
 - [ ] **Step 4:** Viết `db/client.ts` với driver `postgres` (`prepare: false`, `max: 5`), `withService`, `withUser` như Interfaces. Trên Workers lấy connection string từ binding Hyperdrive (`env.HYPERDRIVE.connectionString`) qua `getCloudflareContext()` của OpenNext, fallback `process.env.DATABASE_URL` khi local.
 - [ ] **Step 5:** Migrate lên `kbs-dev`; chạy test → PASS cả 3 case.
 - [ ] **Step 6:** Commit `feat(db): RLS policies and withUser/withService helpers`.

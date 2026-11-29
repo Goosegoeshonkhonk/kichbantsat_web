@@ -1,0 +1,34 @@
+import { sql } from "drizzle-orm";
+import { boolean, check, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { locations } from "./locations";
+
+export const ROLES = ["admin", "page_duty", "gm"] as const;
+
+export const staff = pgTable("staff", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // Supabase auth.users id. No FK to auth.* so the schema stays plain Postgres (spec 6.5).
+  authUserId: uuid("auth_user_id").unique(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  phone: text("phone"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS();
+
+// location_id is null for roles that span every facility (an admin), so it cannot be part of
+// a primary key; uniqueness treats two nulls as equal instead.
+export const staffRoles = pgTable(
+  "staff_roles",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    staffId: uuid("staff_id")
+      .notNull()
+      .references(() => staff.id, { onDelete: "cascade" }),
+    role: text("role", { enum: ROLES }).notNull(),
+    locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    unique("staff_roles_staff_role_location_unique").on(t.staffId, t.role, t.locationId).nullsNotDistinct(),
+    check("staff_roles_role_check", sql`${t.role} in ('admin', 'page_duty', 'gm')`),
+  ],
+).enableRLS();
