@@ -9,7 +9,7 @@ import {
   type LockoutState,
 } from "@/modules/identity/domain/lockout";
 
-const principal = (roles: Principal["roles"], active = true): Principal => ({ staffId: "s1", active, roles });
+const principal = (roles: Principal["roles"], active = true): Principal => ({ staffId: "s1", name: "Lan", active, roles });
 
 describe("authorize", () => {
   it("denies everything to a deactivated admin", () => {

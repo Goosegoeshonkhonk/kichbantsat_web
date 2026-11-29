@@ -2,6 +2,7 @@ export type Role = "admin" | "page_duty" | "gm";
 
 export type Principal = {
   staffId: string;
+  name: string;
   active: boolean;
   roles: { role: Role; locationId: string | null }[];
 };
