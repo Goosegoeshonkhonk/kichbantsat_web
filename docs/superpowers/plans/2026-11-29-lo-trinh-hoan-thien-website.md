@@ -32,7 +32,7 @@
 
 Các điểm dưới đây là chỗ plan Đợt 0 hoặc thiết kế kỹ thuật còn giả định Vercel trong khi đã chốt Workers (H-1), hoặc thiếu bước mà mốc sau cần. Sửa thẳng vào hai file đó.
 
-**Trạng thái: đã sửa ngày 29/11 (M0).** A-1…A-6 nằm trong plan Đợt 0 và thiết kế kỹ thuật; A-7 phần commit đã làm, phần tạo repo GitHub chờ Nova đăng nhập `gh`. Tài liệu đã dọn; 3 file `quantity-*` đã chuyển sang `~/Documents/Quantity-Break-Source-Code/docs/tu-thu-muc-kichbansat/`. Cùng lúc chốt Q-4: **một Page chung, cơ sở là trang con** (thiết kế kỹ thuật mục 5.2 và 11 #7; thêm bảng `scenario_locations` vào Task 3 Đợt 0).
+**Trạng thái: đã sửa ngày 29/11 (M0).** A-1…A-6 nằm trong plan Đợt 0 và thiết kế kỹ thuật; A-7 xong: đã commit, `origin` là `github.com/Goosegoeshonkhonk/kichbantsat_web` (public theo lựa chọn của Nova; lưu ý CI ở Task 0 bước 4b). Tài liệu đã dọn; 3 file `quantity-*` đã chuyển sang `~/Documents/Quantity-Break-Source-Code/docs/tu-thu-muc-kichbansat/`. Cùng lúc chốt Q-4: **một Page chung, cơ sở là trang con** (thiết kế kỹ thuật mục 5.2 và 11 #7; thêm bảng `scenario_locations` vào Task 3 Đợt 0).
 
 | # | Vấn đề | Sửa |
 |---|---|---|

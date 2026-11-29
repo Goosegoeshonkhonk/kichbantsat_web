@@ -88,7 +88,8 @@
 - [ ] **Step 1:** Tạo Supabase org Free, 2 project `kbs-dev` và `kbs-prod`, region Singapore, lưu mật khẩu DB vào password manager.
 - [ ] **Step 2:** Trong Supabase Auth → Providers: bật Email, **tắt** "Enable sign ups" (spec 7.1: không đăng ký tự do).
 - [ ] **Step 3:** Cloudflare: nâng Workers lên Paid; tạo 2 Hyperdrive config (`kbs-dev`, `kbs-prod`) trỏ tới transaction pooler của từng project; tạo R2 bucket `kbs-backups` và một S3 API token chỉ ghi bucket đó; tạo 2 R2 bucket `kbs-next-cache-*` và 2 D1 database `kbs-tag-cache-*` (preview, prod).
-- [ ] **Step 4:** GitHub: tạo repo private, `git remote add origin …` và push `main` hiện có; thêm Secrets ở trên theo hai environment `preview` và `production`.
+- [x] **Step 4a (29/11):** repo `github.com/Goosegoeshonkhonk/kichbantsat_web` đã tạo và nối `origin`. Repo **public** (Nova chọn 29/11).
+- [ ] **Step 4b:** Thêm Secrets ở trên theo hai environment `preview` và `production`. Vì repo public: workflow **không bao giờ** dùng `pull_request_target`; job nào cần secret chỉ chạy cho nhánh trong repo (`if: github.event.pull_request.head.repo.full_name == github.repository`); environment `production` bắt buộc Nova duyệt; `.env*` đã nằm trong `.gitignore` và CI grep chặn chuỗi giống khoá (spec 7.3).
 - [ ] **Step 5:** Việc song song không chặn code: tạo Meta App (một App cho **một Page chung**, spec 11 #7); thử bằng tay xem Page có đăng được vào nhóm chat Messenger không (spec F-2) và ghi kết quả vào `docs/notes/messenger-group-test.md`. **Nộp review quyền `pages_messaging` sau Task 13**, khi `https://<domain>/chinh-sach-bao-mat` đã chạy (Meta yêu cầu URL chính sách bảo mật công khai).
 
 ---

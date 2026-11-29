@@ -11,3 +11,8 @@ exports/artifacts-live/
 
 # Other project (Pareto Quantity Breaks) that lives in this folder by accident
 quantity-*
+
+# Secrets: repo is public, never commit env files
+.env
+.env.*
+!.env.example
