@@ -14,6 +14,16 @@
 
 ---
 
+## Tiến độ (cập nhật 29/11/2026, cuối ngày)
+
+- **M0 xong.** Repo trên GitHub (`Goosegoeshonkhonk/kichbantsat_web`, public); dự án chuyển sang `~/Code/Kichbantsat_web` vì Documents đồng bộ iCloud làm hỏng `node_modules`.
+- **M1 (Đợt 0): Task 1–10 xong**, PR #1, 148 test unit/tích hợp + 8 e2e xanh, qua hai lượt review. **Task 11–15 chờ tài khoản Cloudflare.**
+- Supabase dev đặt ở Tokyo (Nova chọn); prod bắt buộc Singapore.
+- Mới phát sinh cần quyết: JS trang chủ ~141 KB nén so với ngân sách 100 KB.
+- Kiến thức, quy ước và việc để lại: `docs/notes/dot-0-kien-thuc.md`; quyết định chi tiết: `docs/notes/dot-0-so-quyet-dinh.md`.
+
+Bảng hiện trạng dưới đây là ảnh chụp lúc bắt đầu (sáng 29/11), giữ lại để đối chiếu.
+
 ## 1. Hiện trạng (kiểm 29/11/2026)
 
 | Phần | Trạng thái |

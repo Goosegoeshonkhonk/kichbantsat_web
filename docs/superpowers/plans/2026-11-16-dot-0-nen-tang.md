@@ -12,6 +12,8 @@
 
 **Đã vá 29/11** theo `2026-11-29-lo-trinh-hoan-thien-website.md` mục 2 (A-1…A-7) và quyết định một Page chung + trang con cơ sở (spec mục 11 #7): Task 0, 3, 4, 5, 6, 11, 13.
 
+**Tiến độ (29/11/2026):** Task 1–10 xong trên nhánh `dot-0-nen-tang` (PR #1), qua hai lượt review độc lập; Task 11–15 chưa làm, chờ tài khoản Cloudflare (Task 0 bước 3). Các quyết định lệch plan khi làm nằm ở `docs/notes/dot-0-so-quyet-dinh.md`; tóm tắt kiến thức và việc để lại ở `docs/notes/dot-0-kien-thuc.md`. Khác plan đáng chú ý: 13 bảng (không phải 12), `staff_roles` có id riêng, Tailwind chạy qua PostCSS, proxy chỉ chạy cho `/nhan-vien` và `/admin`, mỗi trang portal tự gọi `requireRole`, có thêm migration 0002–0003. File portal của Task 9 nằm trong route group: `app/(portal)/(auth)/nhan-vien/dang-nhap/*` và `app/(portal)/(staff)/{layout.tsx, nhan-vien/, admin/}` (đường dẫn trong Task 9 bên dưới là bản gốc của plan).
+
 ## Global Constraints
 
 - Chỉ tiếng Việt trong UI; thuật ngữ theo `spec-v0.1.md` mục 1.5 (đủ người, kín chỗ, ca, hàng chờ, cọc, người dẫn).
@@ -320,6 +322,8 @@
 
 ### Task 11: Cron tick và outbox drain tối thiểu
 
+> **Lưu ý từ review 29/11 (đọc trước khi làm):** trên Workers `db/client.ts` phải tạo client theo từng request (không dùng chung đối tượng I/O giữa request), không chỉ đổi chuỗi kết nối; kiểm tra cache truy vấn của Hyperdrive không trả kết quả RLS của người này cho người khác (tắt nếu không chắc) và xem Hyperdrive nên nối transaction pooler hay session pooler; `lib/supabase/{proxy,server}.ts` phải truyền header của `setAll` (`Cache-Control: private, no-store`); đặt `connect_timeout` ~5 giây và log lỗi trong `/api/health`; gộp hai `set_config` trong `withUser`; đặt `cacheLife` rõ cho `app/(khach)/home-data.ts`; nếu OpenNext không hỗ trợ `cacheComponents`/`partialPrefetching` thì tắt cờ trong `next.config.ts`.
+
 **Files:**
 - Create: `app/api/cron/tick/route.ts`, `app/api/revalidate/route.ts`, `modules/system/service/outbox.ts`, `worker.ts`, `open-next.config.ts`, `wrangler.jsonc`
 - Test: `tests/integration/outbox.test.ts`, `tests/e2e/cron.spec.ts`, `tests/e2e/revalidate.spec.ts`
@@ -346,6 +350,8 @@
 ---
 
 ### Task 12: CI (GitHub Actions)
+
+> **Lưu ý từ review 29/11:** `next build` cần `DATABASE_URL` (trang chủ prerender từ DB), nên job build dùng secret kbs-dev, build prod dùng kbs-prod; test tích hợp và e2e đang tự bỏ qua khi thiếu secret, trong CI phải fail thay vì bỏ qua; `drizzle.config.ts` nên báo lỗi khi thiếu `MIGRATION_DATABASE_URL`; ngân sách JS trang chủ đang ~141 KB nén (ngưỡng 100 KB): cần Nova quyết trước khi bật Lighthouse CI.
 
 **Files:**
 - Create: `.github/workflows/ci.yml`, `lighthouserc.json`, `vitest.config.ts` (tách project `unit` và `integration`), `playwright.config.ts`
