@@ -20,8 +20,18 @@ export const loginRedirect = (pathname: string) => `${LOGIN_PATH}?next=${encodeU
 export const deniedRedirect = (action: Action) =>
   action === "admin.enter" ? `${PORTAL_HOME}?loi=khong-co-quyen` : `${LOGIN_PATH}?loi=khong-co-quyen`;
 
+// Browsers and the WHATWG URL parser drop tabs and newlines and treat "\\" as "/", so "/\t/evil.example"
+// would become "//evil.example". Reject them outright, then let the URL parser decide the origin.
+const UNSAFE_CHARS = /[\u0000-\u001f\u007f\\]/;
+const PROBE_ORIGIN = "http://same-site.invalid";
+
 /** Only same-site paths are accepted as ?next=, so the login form cannot be used as an open redirect. */
 export function safeNextPath(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return PORTAL_HOME;
-  return next;
+  if (!next || !next.startsWith("/") || UNSAFE_CHARS.test(next)) return PORTAL_HOME;
+  try {
+    const url = new URL(next, PROBE_ORIGIN);
+    return url.origin === PROBE_ORIGIN ? url.pathname + url.search + url.hash : PORTAL_HOME;
+  } catch {
+    return PORTAL_HOME;
+  }
 }

@@ -23,6 +23,7 @@
 - Font tự host qua `next/font` với subset `vietnamese` (spec F-6).
 - Mọi bảng bật RLS ngay trong migration tạo bảng.
 - URL web khách theo bảng ở spec 5.2 (chốt 29/11): `/kich-ban/[slug]`, `/co-so/[slug]`, `/chinh-sach-bao-mat`…; đường dẫn cũ của demo như `/kham-pha` không dùng nữa (redirect 301 làm ở M2).
+- **Phân quyền portal (review 29/11):** mọi page, Server Action và route handler của `/nhan-vien` và `/admin` tự gọi `requireRole()` (hoặc kiểm tra quyền ở lớp dữ liệu) trước khi đọc dữ liệu. Gate ở layout chỉ để dựng khung; nó không ngăn page xuất hiện trong phản hồi RSC (tài liệu xác thực của Next 16).
 - IP khách đọc từ `CF-Connecting-IP` (spec 6.2). Không thêm Cache Rule cache HTML của Cloudflare; cache HTML là của OpenNext.
 
 ## Review Focus

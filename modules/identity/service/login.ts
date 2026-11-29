@@ -5,13 +5,14 @@ import { auditLog } from "@/db/schema";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { Principal } from "../domain/authorize";
 import { isLocked, nextLockoutState } from "../domain/lockout";
-import { getLockout, saveLockout } from "../repo/login-attempts";
+import { getLockout, recordFailure, saveLockout } from "../repo/login-attempts";
 import { findStaffByAuthUser } from "../repo/staff";
 
 export const LOGIN_ERRORS = {
   wrong: "Email hoặc mật khẩu chưa đúng.",
   locked: "Tài khoản tạm khoá 15 phút vì đăng nhập sai nhiều lần.",
   disabled: "Tài khoản đã bị khoá. Liên hệ admin.",
+  unavailable: "Chưa đăng nhập được, thử lại sau ít phút.",
 } as const;
 
 export type LoginResult = { ok: true; principal: Principal } | { ok: false; error: string };
@@ -35,9 +36,14 @@ export async function attemptLogin(input: unknown): Promise<LoginResult> {
 
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error || !data.user) {
-    await withService((tx) => saveLockout(tx, emailHash, nextLockoutState(lockout, now, "fail")));
+  if (error?.code === "invalid_credentials") {
+    await withService((tx) => recordFailure(tx, emailHash, now));
     return { ok: false, error: LOGIN_ERRORS.wrong };
+  }
+  if (error || !data.user) {
+    // Rate limit, Auth outage or network: not the user's fault, so it must not count toward lockout.
+    console.error("login: Supabase sign-in failed", { code: error?.code, status: error?.status });
+    return { ok: false, error: LOGIN_ERRORS.unavailable };
   }
 
   const principal = await withService((tx) => findStaffByAuthUser(tx, data.user.id));

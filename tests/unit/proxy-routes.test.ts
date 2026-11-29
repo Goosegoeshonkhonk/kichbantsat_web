@@ -38,6 +38,10 @@ describe("safeNextPath", () => {
     ["//evil.example", "/nhan-vien"],
     ["https://evil.example", "/nhan-vien"],
     ["/\\evil.example", "/nhan-vien"],
+    ["/\t/evil.example", "/nhan-vien"],
+    ["/\n/evil.example", "/nhan-vien"],
+    ["/\t\\evil.example", "/nhan-vien"],
+    ["/admin#x", "/admin#x"],
     ["", "/nhan-vien"],
     [null, "/nhan-vien"],
   ])("%j → %s", (next, expected) => {

@@ -28,6 +28,7 @@ const users = {
   admin: { email: `admin-${tag}@example.test`, active: true },
 };
 const unknownEmail = `nobody-${tag}@example.test`;
+const extraEmails: string[] = [];
 const created: { authId: string; staffId: string; email: string }[] = [];
 
 describe.skipIf(!ready)("attemptLogin against the dev Supabase project", () => {
@@ -54,7 +55,7 @@ describe.skipIf(!ready)("attemptLogin against the dev Supabase project", () => {
       });
       await admin.auth.admin.deleteUser(c.authId);
     }
-    const emails = [...created.map((c) => c.email), unknownEmail];
+    const emails = [...created.map((c) => c.email), unknownEmail, ...extraEmails];
     const hashes = emails.map((e) => createHash("sha256").update(e).digest("hex"));
     await withService((tx) => tx.delete(loginAttempts).where(inArray(loginAttempts.emailHash, hashes)));
   });
@@ -92,6 +93,25 @@ describe.skipIf(!ready)("attemptLogin against the dev Supabase project", () => {
     const r = await attemptLogin({ email: users.inactive.email, password });
     expect(r).toEqual({ ok: false, error: "Tài khoản đã bị khoá. Liên hệ admin." });
     expect((await client.auth.getSession()).data.session).toBeNull();
+  });
+
+  it.each([
+    ["rate limited", { code: "over_request_rate_limit", status: 429 }],
+    ["Auth server down", { code: "unexpected_failure", status: 500 }],
+    ["network failure", { code: undefined, status: 0 }],
+  ])("does not count a sign-in that failed for another reason (%s)", async (_label, failure) => {
+    const email = `outage-${tag}-${failure.status}@example.test`;
+    extraEmails.push(email);
+    client = {
+      auth: {
+        signInWithPassword: async () => ({ data: { user: null, session: null }, error: { name: "AuthApiError", message: "x", ...failure } }),
+      },
+    } as unknown as SupabaseClient;
+    const r = await attemptLogin({ email, password: "whatever-password" });
+    expect(r).toEqual({ ok: false, error: "Chưa đăng nhập được, thử lại sau ít phút." });
+    const hash = createHash("sha256").update(email).digest("hex");
+    const rows = await withService((tx) => tx.select().from(loginAttempts).where(eq(loginAttempts.emailHash, hash)));
+    expect(rows).toEqual([]);
   });
 
   it("gives the same answer for an unknown email as for a wrong password", async () => {

@@ -126,6 +126,26 @@ describe.skipIf(!hasDb)("row level security on the dev database", () => {
     expect(slugs).toEqual([`${tag}-published`]);
   });
 
+  it("neither guests nor staff sessions can read the GM pay rate (BR-34)", async () => {
+    await expect(
+      getDb().transaction(async (tx) => {
+        await tx.execute(sql`set local role anon`);
+        return tx.execute(sql`select gm_rate from scenarios limit 1`);
+      }),
+    ).rejects.toMatchObject({ cause: { code: "42501" } });
+    await expect(
+      withUser(claims(gm), (tx) => tx.execute(sql`select gm_rate from scenarios limit 1`)),
+    ).rejects.toMatchObject({ cause: { code: "42501" } });
+  });
+
+  it("guests can still read the public scenario columns", async () => {
+    const rows = await getDb().transaction(async (tx) => {
+      await tx.execute(sql`set local role anon`);
+      return tx.execute(sql`select slug, name, price_day, players_min from scenarios where slug like ${`${tag}-%`}`);
+    });
+    expect(rows.length).toBe(1);
+  });
+
   it("the anon role cannot read staff at all", async () => {
     await expect(
       getDb().transaction(async (tx) => {
