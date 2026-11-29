@@ -230,7 +230,7 @@ Nguyên tắc: **khách lướt web tĩnh, chỉ bước giữ chỗ là động
 | Trang | Cách render | Cache |
 |---|---|---|
 | `/`, `/kich-ban`, `/kich-ban/[slug]`, `/co-so`, `/co-so/[slug]`, `/tin-tuc/*`, `/ve-chung-toi`, `/nguoi-dan`, `/hoi-dap`, `/coc-va-huy`, `/chinh-sach-bao-mat` | Static (SSG), tạo lại khi admin bấm "Đăng thay đổi" qua `revalidateTag('content')` | OpenNext incremental cache (6.2) |
-| Khối "nhóm đang gom" và "lịch sắp tới" trên trang chủ, chi tiết kịch bản, trang cơ sở | Server component động, cache 60 giây (`revalidate = 60`) | Ngắn |
+| Khối "nhóm đang gom" và "lịch sắp tới" trên trang chủ, chi tiết kịch bản, trang cơ sở | Server component động, cache 60 giây (`'use cache'` + `cacheLife({ revalidate: 60 })`; với Cache Components không dùng `export const revalidate`) | Ngắn |
 | `/tra-cuu` | Form tĩnh nhập mã + SĐT, dẫn sang `/dat-cho/[code]` | CDN |
 | `/dat-lich` (chọn ngày, số người, khung giờ) | Server component tải lịch 2 tuần của cơ sở (một truy vấn, ~vài KB); chọn khung là client, tính "phù hợp" bằng hàm thuần từ `modules/booking/domain` chạy ở cả server và client | Không cache HTML; dữ liệu slot cache 30 giây |
 | Bấm "Giữ chỗ qua Messenger/Zalo" | Server Action: kiểm tra lại chỗ trong transaction, tạo booking, trả link m.me/zalo có mã | Không |

@@ -4,26 +4,24 @@ import nextTs from "eslint-config-next/typescript";
 import boundaries from "eslint-plugin-boundaries";
 
 // Module boundaries (docs/superpowers/specs/2026-11-16-kien-truc-ky-thuat-design.md, mục 4.2).
-// Order matters: modules-domain must be matched before modules.
+// partialMatch: false anchors each pattern at the repo root, so a nested folder named lib/, db/ or
+// ui/ inside a module stays part of that module. Order matters: modules-domain before modules.
 const ELEMENTS = [
-  { type: "modules-domain", pattern: "modules/*/domain", capture: ["module"] },
-  { type: "modules", pattern: "modules/*", capture: ["module"] },
-  { type: "app", pattern: "app" },
-  { type: "integrations", pattern: "integrations/*" },
-  { type: "db", pattern: "db" },
-  { type: "ui", pattern: "ui" },
-  { type: "contracts", pattern: "contracts" },
-  { type: "lib", pattern: "lib" },
+  { type: "modules-domain", pattern: "modules/*/domain", capture: ["module"], partialMatch: false },
+  { type: "modules", pattern: "modules/*", capture: ["module"], partialMatch: false },
+  { type: "app", pattern: "app", partialMatch: false },
+  { type: "integrations", pattern: "integrations/*", partialMatch: false },
+  { type: "db", pattern: "db", partialMatch: false },
+  { type: "ui", pattern: "ui", partialMatch: false },
+  { type: "contracts", pattern: "contracts", partialMatch: false },
+  { type: "lib", pattern: "lib", partialMatch: false },
 ];
 
-const allow = (from, to) => ({
-  from: { element: { type: from } },
-  allow: { to: { element: { types: to } } },
-});
-
-// Only app/ and lib/ may touch the framework and the cookie-bound Supabase client (spec 4.2).
-const FRAMEWORK = ["next", "@supabase/ssr"];
-const NO_FRAMEWORK = ["modules", "modules-domain", "integrations", "db", "contracts", "ui"];
+const from = (type) => ({ element: { type } });
+const allowTo = (fromType, types) => ({ from: from(fromType), allow: { to: { element: { types } } } });
+// Other layers, and other modules, may only enter a module through its index.ts.
+const MODULE_INDEX = { element: { type: "modules", fileInternalPath: "index.{ts,tsx}" } };
+const SAME_MODULE = "{{ from.element.captured.module }}";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -35,7 +33,7 @@ const eslintConfig = defineConfig([
       "import/resolver": {
         typescript: {
           alwaysTryTypes: true,
-          project: ["./tsconfig.json", "./tests/fixtures/boundaries/tsconfig.json"],
+          project: ["./tsconfig.json"],
         },
       },
     },
@@ -47,22 +45,49 @@ const eslintConfig = defineConfig([
           checkAllOrigins: true,
           // Later policies override earlier ones.
           policies: [
+            // npm packages and Node built-ins are allowed by default; the rules below narrow that.
             { allow: { to: { module: { origin: ["external", "core"] } } } },
-            allow("app", ["modules", "ui", "contracts", "lib"]),
-            allow("modules", ["modules", "modules-domain", "db", "contracts", "lib"]),
-            allow("integrations", ["modules", "contracts"]),
-            allow("lib", ["modules", "contracts"]),
-            allow("db", ["contracts"]),
-            allow("ui", ["contracts"]),
+            // Business rules stay plain TypeScript: no packages, no Node, no other layer.
             {
-              from: { element: { types: NO_FRAMEWORK } },
-              disallow: { to: { module: { source: FRAMEWORK } } },
-              message: "Chỉ app/ và lib/ được dùng next/* hoặc @supabase/ssr; ở đây hãy đi qua lib/.",
+              from: from("modules-domain"),
+              disallow: { to: { module: { origin: ["external", "core"] } } },
+              message: "modules/*/domain chỉ chứa TypeScript thuần, không import thư viện hay Node.",
+            },
+            { from: from("app"), allow: { to: [MODULE_INDEX, { element: { types: ["ui", "contracts", "lib"] } }] } },
+            {
+              from: from("modules"),
+              allow: {
+                to: [
+                  MODULE_INDEX,
+                  { element: { types: ["modules", "modules-domain"], captured: { module: SAME_MODULE } } },
+                  { element: { types: ["db", "contracts", "lib"] } },
+                ],
+              },
+            },
+            { from: from("integrations"), allow: { to: [MODULE_INDEX, { element: { type: "contracts" } }] } },
+            { from: from("lib"), allow: { to: [MODULE_INDEX, { element: { type: "contracts" } }] } },
+            allowTo("db", ["contracts"]),
+            allowTo("ui", ["contracts"]),
+            {
+              from: { element: { types: ["modules", "modules-domain", "integrations", "db", "contracts"] } },
+              disallow: { to: { module: { source: ["next", "@supabase/ssr"] } } },
+              message: "Chỉ app/, lib/ (và next/image, next/link trong ui/) được dùng next/*; ở đây hãy đi qua lib/.",
             },
             {
-              from: { element: { type: "app" } },
-              disallow: { to: { module: { source: "@supabase/ssr" } } },
-              message: "app/ lấy client Supabase qua lib/supabase, không dùng @supabase/ssr trực tiếp.",
+              from: from("ui"),
+              disallow: [
+                { to: { module: { source: "next", internalPath: ["headers", "server", "cache", "navigation"] } } },
+                { to: { module: { source: "@supabase/ssr" } } },
+              ],
+              message: "ui/ chỉ hiển thị: được dùng next/image, next/link, không đọc request hay cache.",
+            },
+            {
+              from: from("app"),
+              disallow: [
+                { to: { module: { source: "@supabase/ssr" } } },
+                { to: { module: { source: "next", internalPath: "headers" } } },
+              ],
+              message: "app/ đọc cookie, header và client Supabase qua lib/, không trực tiếp.",
             },
           ],
         },

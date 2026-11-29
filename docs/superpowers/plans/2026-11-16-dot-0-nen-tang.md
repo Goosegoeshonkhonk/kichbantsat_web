@@ -58,7 +58,7 @@
 │  ├─ content/{repo/scenarios.ts, service/home.ts, index.ts}
 │  └─ system/{service/heartbeat.ts, service/outbox.ts, index.ts}
 ├─ lib/
-│  ├─ supabase/{server.ts, browser.ts}   # adapter duy nhất chạm next/headers và @supabase/ssr
+│  ├─ supabase/{server.ts, browser.ts, proxy.ts}   # adapter duy nhất chạm next/headers và @supabase/ssr
 │  └─ auth/require-role.ts               # redirect theo authorize()
 ├─ db/
 │  ├─ client.ts               # withService(), withUser(session, fn)
@@ -211,16 +211,16 @@
 ### Task 6: Module `content` và trang chủ thật
 
 **Files:**
-- Create: `modules/content/repo/scenarios.ts`, `modules/content/service/home.ts`, `modules/content/index.ts`, `ui/Header.tsx`, `ui/Footer.tsx`, `ui/ScriptCard.tsx`, `ui/home.module.css` (port từ `prototype/assets/theatre.css` + `playbill.css`, phần hero và card), `app/(khach)/layout.tsx`, `app/(khach)/page.tsx`, `app/(khach)/chinh-sach-bao-mat/page.tsx`
+- Create: `modules/content/repo/scenarios.ts`, `modules/content/service/home.ts`, `modules/content/index.ts`, `ui/Header.tsx`, `ui/Footer.tsx`, `ui/ScriptCard.tsx`, `ui/home.module.css` (port từ `prototype/assets/theatre.css` + `playbill.css`, phần hero và card), `app/(khach)/layout.tsx`, `app/(khach)/page.tsx`, `app/(khach)/home-data.ts`, `app/(khach)/chinh-sach-bao-mat/page.tsx`, `contracts/content.ts`
 - Delete: `app/page.tsx` tạm
 - Test: `tests/unit/content-home.test.ts`, `tests/e2e/home.spec.ts`, `tests/e2e/privacy.spec.ts`
 
 **Interfaces:**
-- Produces: `getHomeData(): Promise<{ featured: ScenarioCard | null; scenarios: ScenarioCard[]; venue: { hotline: string; openingHours: string } }>` trong `modules/content`, với `ScenarioCard = { slug, name, lede, badge, coverUrl, priceDay, priceNight, playersMin, playersMax, durationMin, durationMax, genres: string[] }`. Chỉ trả kịch bản `published`, sắp xếp `name`. Hàm thuần `selectHome(rows, featuredId)` trong `modules/content/service/home.ts` nhận mảng rows và trả cấu trúc trên (để unit test không cần DB).
+- Produces: `getHomeData(): Promise<{ featured: ScenarioCard | null; scenarios: ScenarioCard[]; venue: { hotline: string; openingHours: string } }>` trong `modules/content` (không cache, module không được import `next/*`), với type `ScenarioCard = { slug, name, lede, badge, coverUrl, priceDay, priceNight, playersMin, playersMax, durationMin, durationMax, genres: string[] }` khai báo ở `contracts/content.ts` (để `ui/ScriptCard` dùng được: `ui/` không import `modules/`). Bản cache `getCachedHomeData()` nằm ở `app/(khach)/home-data.ts` (sửa 29/11 theo review: luật ranh giới chặn `next/cache` trong `modules/`). Chỉ trả kịch bản `published`, sắp xếp `name`. Hàm thuần `selectHome(rows, featuredId)` trong `modules/content/service/home.ts` nhận mảng rows và trả cấu trúc trên (để unit test không cần DB).
 
 - [ ] **Step 1:** `tests/unit/content-home.test.ts`: `selectHome` với 3 rows (1 `hidden`, 1 `draft`, 1 `published` là featured) → `scenarios.length === 1`, `featured.slug` đúng, `featured` cũng nằm trong `scenarios`; với featuredId trỏ kịch bản `hidden` → `featured === null`.
 - [ ] **Step 2:** Chạy → FAIL.
-- [ ] **Step 3:** Viết `selectHome`, repo `listScenariosWithGenres(tx)` (join `scenario_genres`, `genres`), `getHomeData()` dùng `withService` (trang công khai, dữ liệu đã lọc trong `selectHome`), bọc bằng `'use cache'` + `cacheTag('content')` theo API của bản Next đang dùng (nếu bản đó chưa bật Cache Components, dùng `unstable_cache` với tag `content`).
+- [ ] **Step 3:** Viết `selectHome`, repo `listScenariosWithGenres(tx)` (join `scenario_genres`, `genres`), `getHomeData()` dùng `withService` (trang công khai, dữ liệu đã lọc trong `selectHome`). Trong `app/(khach)/home-data.ts`: `getCachedHomeData()` gọi `getHomeData()` và bọc bằng `'use cache'` + `cacheTag('content')` (Cache Components đang bật trong `next.config.ts`); `page.tsx` gọi hàm này. Type `ScenarioCard` viết ở `contracts/content.ts`, `modules/content` re-export.
 - [ ] **Step 4:** Chạy unit → PASS.
 - [ ] **Step 5:** `tests/e2e/home.spec.ts` (Playwright, baseURL `http://localhost:3000`, DB `kbs-dev` đã seed): trang `/` có `h1` chứa `Kịch Bản Sát`, có đúng 6 phần tử `[data-testid="script-card"]`, card Niên Luân hiện chữ `Kịch bản top 1 suy luận logic` và `229.000đ`, `document.documentElement.lang === 'vi'`, không có lỗi console. Dùng `pnpm playwright test` với `webServer` chạy `pnpm build && pnpm start`.
 - [ ] **Step 6:** Chạy → FAIL.
@@ -257,7 +257,7 @@
 ### Task 8: Supabase Auth, session, `proxy.ts`
 
 **Files:**
-- Create: `modules/identity/domain/routes.ts`, `modules/identity/service/session.ts`, `modules/identity/repo/staff.ts`, `modules/identity/index.ts`, `lib/supabase/server.ts`, `lib/supabase/browser.ts`, `lib/auth/require-role.ts`, `proxy.ts`
+- Create: `modules/identity/domain/routes.ts`, `modules/identity/service/session.ts`, `modules/identity/repo/staff.ts`, `modules/identity/index.ts`, `lib/supabase/server.ts`, `lib/supabase/browser.ts`, `lib/supabase/proxy.ts`, `lib/auth/require-role.ts`, `proxy.ts`
 - Test: `tests/unit/proxy-routes.test.ts`
 
 **Interfaces:**
@@ -269,7 +269,7 @@
 
 - [ ] **Step 1:** `tests/unit/proxy-routes.test.ts`: `isProtectedPath('/admin')==='admin'`, `('/admin/xuat-ca')==='admin'`, `('/nhan-vien')==='portal'`, `('/nhan-vien/dang-nhap')===null`, `('/')===null`, `('/kich-ban/nien-luan')===null`.
 - [ ] **Step 2:** Chạy → FAIL.
-- [ ] **Step 3:** Viết `routes.ts`, `proxy.ts` (export `proxy(request)`; nếu bản Next đang dùng vẫn gọi `middleware.ts`, dùng tên đó): làm mới session qua `@supabase/ssr` (`getUser()`), nếu `isProtectedPath` khác null và không có user → redirect `/nhan-vien/dang-nhap?next=<pathname>`; `matcher` loại `_next/static`, `_next/image`, `favicon.ico`, `covers/*`.
+- [ ] **Step 3:** Viết `routes.ts`, `proxy.ts` (export `proxy(request)`; nếu bản Next đang dùng vẫn gọi `middleware.ts`, dùng tên đó): làm mới session qua `createProxySupabase(request)` trong `lib/supabase/proxy.ts` (`proxy.ts` ở gốc không thuộc lớp nào nên luật ranh giới không ép được; quy ước: nó chỉ import từ `lib/` và `modules/*/index.ts`, không import `@supabase/ssr` trực tiếp) rồi `getUser()`, nếu `isProtectedPath` khác null và không có user → redirect `/nhan-vien/dang-nhap?next=<pathname>`; `matcher` loại `_next/static`, `_next/image`, `favicon.ico`, `covers/*`.
 - [ ] **Step 4:** Viết `session.ts`, `repo/staff.ts` (`findStaffByAuthUser(tx, authUserId)` kèm roles), `index.ts` export `getPrincipal`, `requireRole`, `authorize`, `Role`, `Principal`, `Action`.
 - [ ] **Step 5:** Chạy unit → PASS; `pnpm typecheck` sạch. Mở `/admin` khi chưa đăng nhập → bị chuyển về `/nhan-vien/dang-nhap?next=%2Fadmin`.
 - [ ] **Step 6:** Commit `feat(identity): Supabase session, proxy protection`.
@@ -309,7 +309,7 @@
 - Test: `tests/e2e/health.spec.ts`
 
 **Interfaces:**
-- Produces: `GET /api/health` → 200 `{ ok: true, db: 'ok', cronAt: string | null, version: string }` (`version` = `process.env.GIT_SHA ?? 'dev'`); DB lỗi → 503 `{ ok: false, db: 'error' }`. `getHeartbeat(key: 'cron.tick'): Promise<Date | null>` và `touchHeartbeat(key)` trong `modules/system` (upsert `system_heartbeat`). Route không cache (`dynamic = 'force-dynamic'`).
+- Produces: `GET /api/health` → 200 `{ ok: true, db: 'ok', cronAt: string | null, version: string }` (`version` = `process.env.GIT_SHA ?? 'dev'`); DB lỗi → 503 `{ ok: false, db: 'error' }`. `getHeartbeat(key: 'cron.tick'): Promise<Date | null>` và `touchHeartbeat(key)` trong `modules/system` (upsert `system_heartbeat`). Route không cache: gọi `await connection()` (từ `next/server`) đầu handler. Không dùng `export const dynamic`: Next 16 với `cacheComponents: true` báo lỗi build khi gặp nó (review 29/11).
 
 - [ ] **Step 1:** `tests/e2e/health.spec.ts`: `GET /api/health` trả 200, `ok === true`, `db === 'ok'`, header `cache-control` chứa `no-store`.
 - [ ] **Step 2:** Chạy → FAIL. Viết route và module.

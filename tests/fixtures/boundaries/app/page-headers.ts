@@ -1,3 +1,2 @@
 import { headers } from "next/headers";
-
-export const fromLib = headers;
+export const a = headers;
