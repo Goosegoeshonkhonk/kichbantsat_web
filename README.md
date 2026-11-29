@@ -8,7 +8,11 @@ Repo gồm hai phần:
 
 ## Bản thật
 
-Cần Node 20 trở lên và pnpm.
+**Đọc trước:** [`docs/notes/dot-0-kien-thuc.md`](docs/notes/dot-0-kien-thuc.md): trạng thái, bản đồ code, cách cài và chạy, biến môi trường, quy ước bắt buộc, kiến thức Next 16 / Supabase, việc để lại.
+
+Trạng thái 29/11/2026: Đợt 0 xong Task 1–10 (PR #1). Task 11–15 (cron, deploy Cloudflare Workers, CI, backup) chờ tài khoản Cloudflare.
+
+Cần Node 20 trở lên, pnpm, và `.env.local` (chép từ `.env.example`, trỏ tới Supabase dev). Để thư mục dự án ngoài `~/Documents` và `~/Desktop` nếu hai thư mục đó đồng bộ iCloud.
 
 ```bash
 pnpm install
@@ -18,7 +22,7 @@ pnpm install
 pnpm dev
 ```
 
-Rồi mở `http://localhost:3000`. Các lệnh kiểm tra: `pnpm lint` (gồm luật ranh giới module), `pnpm typecheck`, `pnpm test`, `pnpm build`.
+Rồi mở `http://localhost:3000` (portal: `/nhan-vien/dang-nhap`). Các lệnh kiểm tra: `pnpm lint` (gồm luật ranh giới module), `pnpm typecheck`, `pnpm test` (gồm test tích hợp trên database dev), `pnpm exec playwright test`, `pnpm build`. Database: `pnpm drizzle-kit migrate`, `pnpm db:seed`, `pnpm bootstrap-admin --email … --name …`.
 
 Cấu trúc thư mục và luật import giữa các lớp (`app/`, `modules/`, `lib/`, `db/`, `integrations/`, `ui/`, `contracts/`): xem thiết kế kỹ thuật mục 4.2. Luật được ép bằng `eslint-plugin-boundaries` trong `eslint.config.mjs`.
 
@@ -45,6 +49,9 @@ Cấu trúc thư mục và luật import giữa các lớp (`app/`, `modules/`, 
 | `docs/superpowers/specs/2026-11-16-kien-truc-ky-thuat-design.md` | Thiết kế kỹ thuật bản thật: module, hiệu năng, bảo mật, hosting (đã duyệt 16/11/2026, phương án H-1) |
 | `docs/superpowers/plans/2026-11-29-lo-trinh-hoan-thien-website.md` | Lộ trình từ prototype tới ra mắt: các mốc M0–M8, việc của chủ dự án, checklist ra mắt |
 | `docs/superpowers/plans/2026-11-16-dot-0-nen-tang.md` | Plan triển khai Đợt 0: repo, DB, auth, trang chủ thật, cron, CI, deploy Cloudflare Workers, backup |
+| `docs/notes/dot-0-kien-thuc.md` | Kiến thức Đợt 0: trạng thái, cách chạy, quy ước, kiến thức kỹ thuật, kết quả review, việc để lại, lưu ý cho Task 11–15 |
+| `docs/notes/dot-0-so-quyet-dinh.md` | Sổ quyết định Đợt 0: từng quyết định lệch plan kèm lý do, bằng chứng kiểm tra, kết quả hai lượt review |
+| `CLAUDE.md`, `AGENTS.md` | Hướng dẫn cho AI làm việc trên repo (AGENTS.md do Next.js sinh) |
 | `PRODUCT.md` | Người dùng, mục tiêu, nguyên tắc sản phẩm |
 | `DESIGN.md` | Hệ thiết kế và nhật ký quyết định theo từng đợt |
 | `prototype/flow.html` | Sơ đồ vận hành |
