@@ -8,3 +8,9 @@
   background-color: var(--color-background);
   color: var(--color-text);
 }
+
+/* The guest site's venue frame (DESIGN.md "Colors": ink, ivory, red). Paper objects sit on it. */
+.surface-night {
+  background-color: var(--color-background);
+  color: var(--color-text);
+}

@@ -42,6 +42,10 @@ describe("surfaces", () => {
     expect(surfaces).toMatch(/\.surface-ops\s*\{[^}]*var\(--color-background\)[^}]*var\(--color-text\)/);
   });
 
+  it("defines the night frame of the guest site", () => {
+    expect(surfaces).toMatch(/\.surface-night\s*\{[^}]*var\(--color-background\)[^}]*var\(--color-text\)/);
+  });
+
   it("uses only token variables, never raw colours", () => {
     expect(surfaces).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });

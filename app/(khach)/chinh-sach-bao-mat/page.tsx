@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import { getCachedHomeData } from "../home-data";
+import styles from "./page.module.css";
+
+export const metadata: Metadata = {
+  title: "Chính sách bảo mật",
+  description: "X Kịch Bản Sát thu những dữ liệu nào khi bạn giữ chỗ, dùng để làm gì, lưu ở đâu và bao lâu.",
+};
+
+// Draft for the venue to approve (plan Task 6 step 10, spec 7.2). Not legal advice (spec 7.4).
+export default async function PrivacyPage() {
+  const { venue } = await getCachedHomeData();
+  const contact = venue.hotline ? `gọi hotline ${venue.hotline} hoặc nhắn Messenger của quán` : "nhắn Messenger của quán";
+
+  return (
+    <main className={styles.page}>
+      <article className={`${styles.paper} surface-paper`}>
+        <span className={styles.draft}>Bản nháp, chờ quán duyệt</span>
+        <h1>Chính sách bảo mật</h1>
+        <p>
+          Trang này nói rõ X Kịch Bản Sát thu những dữ liệu nào khi bạn giữ chỗ, dùng để làm gì, lưu ở đâu và bao lâu. Bạn
+          không cần tạo tài khoản để chơi.
+        </p>
+
+        <h2>Dữ liệu chúng tôi thu</h2>
+        <ul>
+          <li>Tên và số điện thoại bạn để lại khi giữ chỗ.</li>
+          <li>Số người, kịch bản, ngày giờ chơi và ghi chú bạn gửi người dẫn.</li>
+          <li>Mã cuộc trò chuyện Messenger hoặc Zalo, nếu bạn nhắn quán qua kênh đó.</li>
+        </ul>
+
+        <h2>Dùng để làm gì</h2>
+        <ul>
+          <li>Giữ chỗ và xác nhận ca chơi của bạn.</li>
+          <li>Nhắn lịch nhắc, xin cọc và báo khi lịch thay đổi.</li>
+          <li>Liên hệ lại khi quán cần đổi giờ hoặc phòng.</li>
+        </ul>
+        <p>Chúng tôi không bán dữ liệu của bạn và không dùng nó để chạy quảng cáo.</p>
+
+        <h2>Lưu ở đâu</h2>
+        <p>
+          Dữ liệu nằm trong cơ sở dữ liệu của Supabase đặt tại Singapore. Website chạy trên Cloudflare. Tin nhắn đến bạn được
+          gửi qua Meta (Messenger) hoặc nhà cung cấp SMS. Các bên này chỉ xử lý dữ liệu để làm đúng những việc trên.
+        </p>
+
+        <h2>Lưu bao lâu</h2>
+        <p>
+          Thông tin đặt chỗ được giữ 24 tháng sau ngày chơi. Sau đó tên và số điện thoại được xoá, quán chỉ giữ số liệu tổng
+          như số ca và số khách.
+        </p>
+
+        <h2>Xem hoặc xoá dữ liệu</h2>
+        <p>
+          Muốn xem, sửa hoặc xoá dữ liệu của mình, bạn {contact}. Quán sẽ xử lý và báo lại cho bạn khi xong. Chỗ đã giữ sắp
+          tới sẽ được huỷ khi dữ liệu bị xoá.
+        </p>
+
+        <p className={styles.updated}>Cập nhật lần cuối: 29/11/2026.</p>
+      </article>
+    </main>
+  );
+}
