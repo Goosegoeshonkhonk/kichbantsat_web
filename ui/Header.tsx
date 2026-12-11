@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CitySelector } from "./CitySelector";
 import styles from "./site.module.css";
 
 export function Header() {
@@ -9,9 +10,11 @@ export function Header() {
       </Link>
       <nav className={styles.nav} aria-label="Điều hướng chính">
         <Link href="/kich-ban">Khám phá</Link>
+        <Link href="/co-so">Cơ sở</Link>
         <Link href="/tin-tuc">Tin tức</Link>
         <Link href="/ve-chung-toi">Về chúng tôi</Link>
       </nav>
+      <CitySelector />
       <Link href="/dat-lich" className={styles.book}>
         Đặt lịch
       </Link>

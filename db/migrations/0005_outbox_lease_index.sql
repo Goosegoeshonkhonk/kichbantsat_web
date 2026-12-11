@@ -1,0 +1,1 @@
+CREATE INDEX "outbox_events_status_lease_until_idx" ON "outbox_events" USING btree ("status","lease_until");

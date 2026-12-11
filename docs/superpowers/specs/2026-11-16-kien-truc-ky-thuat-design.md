@@ -2,7 +2,7 @@
 
 Ngày: 2026-11-16 · Trạng thái: **Đã duyệt 16/11/2026 theo các đề xuất mặc định ở mục 11** · Nguồn: `spec-v0.1.md`, `PRODUCT.md`, `DESIGN.md`, `demo-v2.html`
 
-> **Hosting hiện hành: H-1** (Cloudflare Workers Paid + Supabase Free, mục 6.6, chốt 16/11). Mục 3, 6.1, 6.3, 6.4 viết trước khi chốt H-1; chỗ nào nói Vercel thì đọc theo 6.6. **Sửa 29/11** (lộ trình M0): bảng URL và trang con cơ sở (5.2), 6.2 và 7.3 viết lại cho Workers, quyết định một Page chung (mục 11 #7).
+> **Hosting hiện hành: H-1** (Cloudflare Workers Paid + Supabase Free, chốt 16/11; chi tiết mục 6). Mục 3 giữ lại các phương án lịch sử để đối chiếu; cấu hình vận hành hiện hành nằm ở mục 4–7. **Sửa 10/12**: làm rõ outbox at-least-once, add-on cơ sở trong booking, ngưỡng hiệu năng và luồng release.
 
 Tài liệu này trả lời câu hỏi: **code bản thật như thế nào** để vừa nhanh, vừa an toàn, vừa giữ được UI/UX đã chốt trong demo, vừa dễ nối với bên ngoài (Meta, Zalo, SMS, Google Sheet, bên thứ ba sau này), và **host ở đâu** trong ngân sách dưới 2 triệu/tháng.
 
@@ -95,12 +95,12 @@ Bốn phương án đã cân nhắc. Hai phương án đầu bị loại, hai ph
 ### 4.1 Hình tổng thể
 
 ```
-                 ┌──────────────────────────── Cloudflare (DNS, proxy, WAF, cache) ─────────────────────────────┐
-Khách (điện thoại) ──►  kichbansat.vn           ──►  Next.js trên Vercel (sin1)                                │
+                 ┌──────────────────────────── Cloudflare (DNS, proxy, WAF) ──────────────────────────────────┐
+Khách (điện thoại) ──►  kichbansat.vn           ──►  Next.js qua OpenNext trên Cloudflare Workers               │
 Nhân viên / Admin ──►  kichbansat.vn/nhan-vien   ──►    ├─ app/           (web khách · portal · admin)          │
                        kichbansat.vn/admin       ──►    ├─ modules/       (lõi nghiệp vụ, thuần TypeScript)     │
 Meta · Zalo · Telegram · Sheets ──► /api/webhooks/*     ├─ integrations/  (adapter từng dịch vụ ngoài)          │
-Đối tác sau này ──────────────► /api/v1/*               └─ api/cron/tick  (Vercel Cron mỗi 5 phút)             │
+Đối tác sau này ──────────────► /api/v1/*               └─ api/cron/tick (Workers Cron → service binding)      │
                                                               │                                                 │
                                                               ▼                                                 │
                                                    Supabase (Singapore)                                         │
@@ -185,7 +185,7 @@ interface MessageChannel {
 }
 ```
 
-Mỗi thư mục trong `integrations/` cài một `MessageChannel`. Chọn kênh theo ưu tiên (ZNS → Messenger → SMS → email) nằm trong lõi, không trong adapter. Thêm Zalo ZNS sau này = thêm một thư mục + một dòng đăng ký; không sửa booking hay notifications.
+Mỗi thư mục trong `integrations/` cài một `MessageChannel`. Nhắc lịch khách ưu tiên SMS CSKH; Messenger chỉ khi đang trong cửa sổ tiêu chuẩn hoặc use case còn được Meta cho phép; không dùng `CONFIRMED_EVENT_UPDATE` từ 27/04/2026. ZNS có thể được ưu tiên sau khi OA/provider được duyệt. Kênh nội bộ dùng Telegram. Chọn kênh nằm trong lõi, không trong adapter.
 
 Webhook vào (`/api/webhooks/*`): mỗi route chỉ làm ba việc: **xác thực chữ ký → chuẩn hoá thành sự kiện nội bộ → ghi `inbound_events` và trả 200 ngay**. Xử lý thật chạy sau qua outbox. Lý do: Meta yêu cầu trả lời trong vài giây và sẽ gửi lại nếu không, nên xử lý nặng trong webhook là nguồn lỗi trùng.
 
@@ -216,12 +216,15 @@ Giữ tên bảng theo spec mục 4 (`scenarios`, `slots`, `bookings`, `payments
 
 Ràng buộc quan trọng đặt **trong DB**, không chỉ trong code:
 - `bookings.phone` CHECK đúng 10 số VN sau chuẩn hoá (AC-01).
+- Booking lưu lựa chọn add-on `npc_requested` và `costume_requested` theo cơ sở; chỉ hiện/cho chọn khi `locations.npc_available` / `locations.costume_available` bật. Lưu yêu cầu cùng booking và hiển thị lại trong recap/portal; chưa đặt giá trong app, cơ sở xác nhận chi phí.
 - `slots.seats_held <= slots.seats_max` CHECK; giữ chỗ bằng `UPDATE slots SET seats_held = seats_held + $n WHERE id = $id AND seats_held + $n <= seats_max RETURNING *` trong transaction cùng `INSERT bookings`. Hai khách giành chỗ cuối → đúng một người được (AC-02), không cần khoá bảng.
-- `notifications_log` UNIQUE `(automation_key, target_type, target_id, event_id)`.
+- `notifications_log` UNIQUE `(automation_key, target_type, target_id, event_id, channel)` để lưu cả lần gửi kênh chính và fallback, chống gửi lặp cùng kênh.
 - `shifts`: EXCLUDE constraint theo `staff` × khoảng giờ (`tstzrange`) để chặn hẳn ca chồng giờ (BR-55); cảnh báo "dưới 4 giờ" làm trong code.
 - Tiền lưu `integer` đồng, không `float`. Giờ lưu `timestamptz`, hiển thị theo `Asia/Ho_Chi_Minh`.
 
-Index: `slots(location_id, start_at)`, `bookings(code)`, `bookings(phone)`, `bookings(slot_id, status)`, `outbox_events(status, run_at)`, `conversations(assigned_to, status, last_message_at)`.
+Index: `slots(location_id, start_at)`, `bookings(code)`, `bookings(phone)`, `bookings(slot_id, status)`, `outbox_events(status, run_at)`, `outbox_events(status, lease_until)`, `conversations(assigned_to, status, last_message_at)`.
+
+**Outbox delivery contract.** Claim rows in a short transaction with `FOR UPDATE SKIP LOCKED` and a lease; commit before calling any external provider. Finish or schedule retry in a new short transaction guarded by a claim token. Provider timeouts should be shorter than the lease. Delivery is **at-least-once**: the stable event ID is the idempotency key passed to handlers/providers. A crash after a provider accepts a message but before the event is marked done can cause a retry; providers that support idempotency must receive the same key. Expired leases are eligible for reclaim. Unknown event types become dead; transient failures retry with bounded backoff.
 
 ### 5.2 Hiệu năng web khách
 
@@ -229,14 +232,14 @@ Nguyên tắc: **khách lướt web tĩnh, chỉ bước giữ chỗ là động
 
 | Trang | Cách render | Cache |
 |---|---|---|
-| `/`, `/kich-ban`, `/kich-ban/[slug]`, `/co-so`, `/co-so/[slug]`, `/tin-tuc/*`, `/ve-chung-toi`, `/nguoi-dan`, `/hoi-dap`, `/coc-va-huy`, `/chinh-sach-bao-mat` | Static (SSG), tạo lại khi admin bấm "Đăng thay đổi" qua `revalidateTag('content')` | OpenNext incremental cache (6.2) |
+| `/`, `/kich-ban`, `/kich-ban/[slug]`, `/co-so`, `/co-so/[slug]`, `/tin-tuc/*`, `/ve-chung-toi`, `/nguoi-dan`, `/hoi-dap`, `/coc-va-huy`, `/chinh-sach-bao-mat` | Static (SSG), tạo lại khi admin bấm "Đăng thay đổi" qua `revalidateTag('content', { expire: 0 })` | OpenNext incremental cache (6.2) |
 | Khối "nhóm đang gom" và "lịch sắp tới" trên trang chủ, chi tiết kịch bản, trang cơ sở | Server component động, cache 60 giây (`'use cache'` + `cacheLife({ revalidate: 60 })`; với Cache Components không dùng `export const revalidate`) | Ngắn |
 | `/tra-cuu` | Form tĩnh nhập mã + SĐT, dẫn sang `/dat-cho/[code]` | CDN |
 | `/dat-lich` (chọn ngày, số người, khung giờ) | Server component tải lịch 2 tuần của cơ sở (một truy vấn, ~vài KB); chọn khung là client, tính "phù hợp" bằng hàm thuần từ `modules/booking/domain` chạy ở cả server và client | Không cache HTML; dữ liệu slot cache 30 giây |
 | Bấm "Giữ chỗ qua Messenger/Zalo" | Server Action: kiểm tra lại chỗ trong transaction, tạo booking, trả link m.me/zalo có mã | Không |
 | `/dat-cho/[code]` | Động, cần token | Không |
 
-Ngân sách: trang chủ ≤ 100 KB JS nén, LCP ≤ 2 giây trên 4G, CLS ≈ 0. Đo bằng Lighthouse CI trong GitHub Actions, fail nếu tụt.
+Ngân sách: trang chủ ≤ 100 KB JavaScript nén (đo riêng với ảnh/font), LCP ≤ 2 giây trên 4G, CLS ≈ 0. Mốc đo hiện tại khoảng 141 KB JS nén; phải tối ưu xuống ≤100 KB trước khi bật Lighthouse CI gate, không nâng ngân sách để khớp baseline.
 
 **Bảng URL web khách (chốt 29/11).** Lấy tiếng Việt không dấu, ưu tiên từ khoá khách tìm. Đường dẫn cũ của demo được redirect 301.
 
@@ -283,28 +286,15 @@ Font: `next/font` tự host Barlow Condensed, Be Vietnam Pro, JetBrains Mono (su
 
 ## 6. Hosting và vận hành
 
-### 6.1 Thành phần và chi phí (phương án P-C)
+### 6.1 Thành phần và chi phí
 
-| Hạng mục | Gói | Vì sao gói này | 1 cơ sở | 3 cơ sở |
-|---|---|---|---|---|
-| Vercel | Pro, 1 seat | Cho phép thương mại, cron mỗi phút, log 1 ngày, 1 TB băng thông | ~520k (20 $) | ~520k |
-| Supabase | Pro (org riêng cho prod) | Backup ngày 7 bản, không ngủ, 8 GB DB, 100 GB storage, email auth. Supabase tính tiền theo **organization**: prod ở một org Pro; dev và staging ở một org Free khác (tối đa 2 project Free/org) để không bị tính compute ~10 $/project. PITR là add-on ~100 $/tháng, **ngoài ngân sách**; thay bằng backup ngày + `pg_dump` hằng đêm (6.4) | ~650k (25 $) | ~650k |
-| Cloudflare | Free | DNS, Turnstile (CAPTCHA ẩn). **Không bật proxy** ở đợt 1 (xem 6.2) | 0 | 0 |
-| Upstash Redis | Free | Rate limit theo IP/SĐT cho giữ chỗ và tra cứu (10k lệnh/ngày đủ) | 0 | 0 |
-| Tên miền `.vn` hoặc `.com` | | `.vn` ~700k/năm, cần CCCD; `.com` ~300k/năm | ~60k/tháng | ~60k |
-| Sentry, BetterStack uptime, GitHub | Free | Đủ cho quy mô này | 0 | 0 |
-| **Cố định** | | | **~1,23 triệu** | **~1,3 triệu** |
-| Theo dùng | eSMS ~800đ/tin · ZNS ~500–800đ/tin (sau) · Resend free 3k mail/tháng | | | |
-
-Trong lúc build (trước ra mắt): Vercel Hobby + Supabase Free = 0đ, hợp lệ vì chưa kinh doanh. Chuyển gói ngay trước ngày mở đặt chỗ thật.
-
-Giá và giới hạn ghi theo trang chính thức của Vercel (Hobby: cron 1 lần/ngày, cấm thương mại) và Supabase (Free: ngủ sau 7 ngày ít hoạt động, không backup) tại thời điểm viết; xem lại trang giá trước khi đăng ký vì các gói đổi thường xuyên.
+Hosting đã chốt là **H-1**; xem bảng hiện hành ở mục 6.6. Mọi kế hoạch chi phí cũ dựa trên Vercel/Supabase Pro trong bản P-C này đã thay thế, không dùng làm ngân sách đăng ký. Trước khi ra mắt, xác minh lại giá Cloudflare Workers, Supabase và tên miền theo thời điểm mua.
 
 ### 6.2 Vùng và độ trễ (viết lại 29/11 cho H-1)
 
 - Supabase project ở **Singapore (ap-southeast-1)**. Worker chạy ở PoP Cloudflare gần khách (Hà Nội, TP.HCM) và nối DB qua **Hyperdrive** tới transaction pooler Singapore. Mỗi truy vấn vẫn tốn một vòng VN ↔ Singapore, nên: trang tĩnh không chạm DB (phục vụ từ cache), trang động gom truy vấn thành ít lượt nhất. Nếu đo thấy route động chậm, thử **Smart Placement** của Workers (chạy Worker gần DB) trong Đợt 0 và ghi kết quả.
 - Mọi request đi qua Cloudflare (Workers Custom Domain luôn ở chế độ proxy). IP khách đọc từ header **`CF-Connecting-IP`**, dùng cho rate limit (7.3).
-- Cache HTML do **OpenNext** quản lý: incremental cache trên R2, tag cache trên D1 hoặc Durable Object, hàng đợi revalidate trên Durable Object (cấu hình trong `open-next.config.ts`, binding trong `wrangler.jsonc`). `revalidateTag('content')` khi "Đăng thay đổi" xoá đúng tầng này. **Không** thêm Cache Rule cache HTML của Cloudflare, vì khi đó có hai tầng cache và tầng thứ hai không biết khi nào nội dung đổi.
+- Cache HTML do **OpenNext** quản lý: incremental cache trên R2, tag cache trên D1 hoặc Durable Object, hàng đợi revalidate trên Durable Object (cấu hình trong `open-next.config.ts`, binding trong `wrangler.jsonc`). `revalidateTag('content', { expire: 0 })` khi "Đăng thay đổi" hết hạn dữ liệu ngay; không phục vụ stale response. **Không** thêm Cache Rule cache HTML của Cloudflare, vì khi đó có hai tầng cache và tầng thứ hai không biết khi nào nội dung đổi.
 - Ảnh phục vụ qua Supabase Storage CDN (đã có cache toàn cầu) hoặc đưa R2 sau nếu băng thông lớn.
 - (Đường lui H-3: Vercel function `sin1` cùng vùng với DB, Cloudflare chỉ làm DNS.)
 
@@ -313,18 +303,16 @@ Giá và giới hạn ghi theo trang chính thức của Vercel (Hobby: cron 1 l
 | Môi trường | Ứng dụng | DB | Dùng để |
 |---|---|---|---|
 | `local` | `next dev` trên máy Nova | Supabase project **dev** (org Free) | Phát triển hằng ngày; không cần Docker (F-8) |
-| `preview` | Vercel Preview mỗi PR | Supabase project **staging** (cùng org Free), seed dữ liệu mẫu từ demo | Nova bấm thử trước khi merge; Playwright chạy ở đây |
-| `production` | Vercel Production, nhánh `main` | Supabase project **prod** (org Pro riêng) | Thật |
+| `preview` | Cloudflare Workers preview version từ PR | Supabase project **dev/staging** theo tài khoản sẵn có, seed dữ liệu mẫu | Nova bấm thử; CI chạy kiểm tra nếu secrets được cấp |
+| `production` | Cloudflare Worker production, nhánh `main` | Supabase project **prod** ở Singapore | Thật |
 
-Vercel Preview mặc định bật Deployment Protection (phải đăng nhập Vercel mới xem). Playwright, Lighthouse CI và video demo gửi Meta review cần **Protection Bypass for Automation** (có trong Pro) hoặc tắt protection cho Preview. Chốt: dùng bypass token trong CI, tắt protection cho một nhánh `demo-meta` khi quay video.
-
-Biến môi trường chỉ đặt trên Vercel/Supabase dashboard, không bao giờ commit. `.env.example` liệt kê tên biến. Khoá service-role của Supabase **chỉ** ở server; client dùng anon key + RLS.
+Biến môi trường chỉ đặt trong Workers/Supabase secrets hoặc `.env.local` trên máy dev, không bao giờ commit. `.env.example` liệt kê tên biến. Khoá service-role của Supabase **chỉ** ở server; client dùng anon key + RLS.
 
 ### 6.4 Quy trình phát hành
 
-1. Nhánh feature → PR → GitHub Actions: `tsc`, `eslint` (gồm luật ranh giới), unit test, build, Lighthouse CI; Vercel tạo Preview.
-2. Migration DB: `drizzle-kit generate` tạo file SQL có review; CI chạy migration lên **staging** khi PR mở, lên **prod** khi merge `main` (bước riêng, chạy trước khi Vercel promote). Migration chỉ thêm, không xoá cột trong cùng phát hành với code dùng cột đó (expand → migrate → contract).
-3. Rollback: Vercel "Promote previous deployment" (tức thì); DB rollback bằng migration ngược hoặc khôi phục backup.
+1. Nhánh feature → PR → GitHub Actions: typecheck, lint, unit/integration tests, build; Lighthouse gate chỉ bật sau khi bundle đạt ngân sách; PR có Workers preview version.
+2. Migration DB: `drizzle-kit generate` tạo file SQL để review; CI migrate dev/staging ở PR và prod khi merge `main`, trước khi deploy Worker. `MIGRATION_DATABASE_URL` là bắt buộc và dùng session pooler. Migration theo expand → migrate → contract.
+3. Rollback ứng dụng qua Cloudflare Worker deployment versions; DB rollback bằng migration tiến tương thích hoặc khôi phục backup.
 4. Backup ngoài Supabase: GitHub Actions hằng đêm `pg_dump` → Cloudflare R2 (giữ 30 ngày), mỗi quý thử khôi phục vào project staging một lần và ghi lại.
 
 ### 6.5 Giám sát và tính di động
@@ -347,7 +335,7 @@ Nova hỏi có combo miễn phí hoàn toàn không. Có, nhưng mỗi mức r�
 | **H-3 · ~1,23tr** | Vercel Pro + Supabase Pro (mục 6.1) | ~1,23tr | Ít rủi ro vận hành nhất, Next.js chạy đúng như tài liệu. |
 | VPS miễn phí | Oracle Cloud Always Free (4 vCPU ARM, 24 GB RAM, Singapore) tự host toàn bộ | 0 | Là phương án P-B: tự vá OS, backup, SSL, giám sát. Đăng ký cần thẻ tín dụng, máy ARM thường "hết chỗ". Không khuyến nghị cho một người không chuyên vận hành. |
 
-**Nova chốt H-1 ngày 16/11/2026.** Hệ quả cho các mục trên: Vercel Cron → **Workers Cron Triggers** (`*/5 * * * *` và `30 23 * * *` trong `wrangler.jsonc`, handler `scheduled` gọi `/api/cron/tick` kèm `CRON_SECRET`); kết nối Postgres qua **Cloudflare Hyperdrive** (có trong Workers Paid) tới Supabase transaction pooler, driver `postgres` với `prepare: false`; Workers **không chạy được `sharp`** nên xử lý ảnh (7.3) dùng `@cf-wasm/photon` (WASM, resize + webp) hoặc Cloudflare Images (5.000 biến đổi/tháng miễn phí), quyết định trong plan module content; môi trường: `local` và `preview` dùng Supabase project **dev**, `production` dùng project **prod**, cả hai trong một org Free (chưa có staging riêng cho tới H-2); log server dùng Workers Logs (có trong Paid), Sentry chỉ phía client ở đợt 0; backup: GitHub Actions `pg_dump` hằng đêm lên R2 Free. Vercel Pro + Supabase Pro (H-3) vẫn là đường lui nếu OpenNext gây lỗi không giải được: đổi cấu hình deploy, không đổi code.
+**Nova chốt H-1 ngày 16/11/2026.** Workers Cron gọi `/api/cron/tick` qua **service binding nội bộ**, không public `APP_URL`; kết nối Postgres qua **Hyperdrive** tới Supabase transaction pooler. `postgres.js` dùng `prepare:true` trên Workers/Hyperdrive và tạo client mới theo invocation; local pooler dùng `prepare:false`. Tắt Hyperdrive query cache ban đầu để không phục vụ dữ liệu RLS cũ; vẫn giữ pooling. Workers **không chạy được `sharp`** nên xử lý ảnh (7.3) dùng `@cf-wasm/photon` (WASM, resize + webp) hoặc Cloudflare Images (5.000 biến đổi/tháng miễn phí), quyết định trong plan module content; môi trường: `local` và `preview` dùng Supabase project **dev**, `production` dùng project **prod**, cả hai trong một org Free (chưa có staging riêng cho tới H-2); log server dùng Workers Logs (có trong Paid), Sentry chỉ phía client ở đợt 0; backup: GitHub Actions `pg_dump` hằng đêm lên R2 Free. Vercel Pro + Supabase Pro (H-3) vẫn là đường lui nếu OpenNext gây lỗi không giải được: đổi cấu hình deploy, không đổi code.
 
 **Khuyến nghị khi ngân sách là ưu tiên: ra mắt với H-1, lên H-2 khi có doanh thu đều** (backup chính thức đáng 520k/tháng khi mỗi tuần có hàng trăm booking). H-0 chỉ chọn nếu 0đ là điều kiện cứng, vì nó đổi cách viết lớp server và làm chậm việc đăng nội dung.
 
@@ -406,12 +394,13 @@ Nova hỏi có combo miễn phí hoàn toàn không. Có, nhưng mỗi mức r�
 | Test | Vitest (domain), Vitest + DB staging (integration), Playwright (e2e 2 luồng chính + axe) |
 | Package manager | pnpm (đã có trên máy) |
 | Realtime | Supabase Realtime, fallback polling |
-| Cron | Workers Cron Triggers 5 phút gọi `/api/cron/tick` có `CRON_SECRET` (xem 6.6); tick rút outbox, nhắc lịch, nhiệm vụ đến hạn; cron tối 23:30 cho gợi ý chia ca, đối chiếu Sheet |
+| Cron | Workers Cron Triggers gọi `/api/cron/tick` qua service binding nội bộ; outbox claim/delivery/retry dùng contract ở 5.1; lịch production được smoke-test sau deploy |
 | Deploy | Cloudflare Workers Paid qua `@opennextjs/cloudflare` + `wrangler`; GitHub Actions chạy migration rồi `wrangler deploy`; PR → `wrangler versions upload` cho URL preview |
 | Bot nội bộ | Telegram (F-2). Messenger chỉ 1-1 với khách |
 | Nội dung sửa tại chỗ | Block có id, JSON có cấu trúc, nháp trong DB, revision, revalidate khi đăng |
 | Nhật ký | `audit_log` chung, ghi từ service layer, không từ trigger DB (để biết "từ đâu": portal / bot / sheet / cron) |
 | Múi giờ | Lưu UTC, hiển thị `Asia/Ho_Chi_Minh`; mọi "T−24h" tính từ `start_at` UTC |
+| Messenger reminder | Không dùng `CONFIRMED_EVENT_UPDATE`: Meta ngừng chấp nhận tag này từ 27/04/2026; dùng SMS CSKH đến khi có kênh khác được duyệt và cấu hình |
 | Giữ chỗ qua Zalo (đợt 1) | Deep link `zalo.me/<số Zalo của quán>` như demo, chưa có OA nên **không có webhook**: booking giữ trạng thái "chờ khách nhắn" cho tới khi nhân viên bấm "Đã nhắn" trong Cần xử lý. Khách đi kênh Zalo chỉ nhận tự động qua SMS (ước ~4–6 tin/khách ≈ 3.000–5.000đ/khách, tính vào "theo dùng"). Adapter Zalo chỉ viết khi có OA |
 | Link "nhóm chat của ca" | Vì Page không tạo được nhóm (F-2), nhân viên tạo nhóm tay rồi dán link vào slot trong Cần xử lý (trường `slots.group_chat_url`). Màn kết quả giữ chỗ **không hứa link ngay** mà ghi "Quán sẽ nhắn bạn link nhóm"; khi link được dán, outbox gửi 1-1 (Messenger hoặc SMS) tới mọi khách của slot. Mẫu tin "giữ chỗ xong" và "xin cọc" đổi theo |
 | Mã đặt chỗ | `BK26-0191`: tiền tố năm + số tăng dần theo năm |

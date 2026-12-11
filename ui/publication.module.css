@@ -1,0 +1,26 @@
+.page { width: min(1120px, 100%); margin: 0 auto; padding: 30px var(--space-lg) 80px; }
+.eyebrow { margin: 0 0 10px; color: var(--color-accent); font: 600 11px/1.4 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; }
+.page h1 { max-width: 15ch; margin: 0; color: var(--color-text); font: 600 clamp(42px, 7vw, 76px)/.98 var(--font-display); letter-spacing: -.025em; }
+.intro { max-width: 62ch; margin: 16px 0 34px; color: var(--color-text-muted); font-size: 17px; line-height: 1.7; }
+.empty { margin-top: 34px; padding: 24px; border: 1px solid var(--color-border); background: #211e1f; color: var(--color-text-muted); }
+.newsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 38px 26px; }
+.newsCard { min-width: 0; color: inherit; text-decoration: none; }
+.newsImage { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #242021; }
+.newsImage img { width: 100%; height: 100%; object-fit: cover; transition: transform .45s cubic-bezier(.2,.7,.2,1); }
+.newsCard:hover .newsImage img { transform: scale(1.035); }
+.newsDate { margin: 17px 0 8px; color: var(--color-text-muted); font: 12px/1.4 var(--font-mono); }
+.newsCard h2 { margin: 0; color: var(--color-text); font: 600 clamp(25px, 3.5vw, 38px)/1.08 var(--font-display); }
+.newsCard p:last-child { margin: 10px 0 0; color: var(--color-text-muted); line-height: 1.65; }
+.story { max-width: 72ch; margin-top: 28px; color: var(--color-text-muted); font-size: 17px; line-height: 1.8; }
+.story h2 { margin: 32px 0 4px; color: var(--color-text); font: 600 30px/1.1 var(--font-display); }
+.story blockquote { margin: 24px 0; padding: 4px 0 4px 18px; border-left: 2px solid var(--color-primary); color: var(--color-text); }
+.story ul { padding-left: 22px; }
+.story li + li { margin-top: 7px; }
+.breadcrumb { display: flex; gap: 10px; margin: 0 0 26px; color: var(--color-text-muted); font-size: 13px; }
+.breadcrumb a { color: var(--color-accent); text-decoration: none; }
+.faqList { margin-top: 28px; border-top: 1px solid var(--color-border); }
+.faqItem { padding: 19px 0; border-bottom: 1px solid var(--color-border); }
+.faqItem h2 { margin: 0; color: var(--color-text); font: 600 23px/1.2 var(--font-display); }
+.faqItem p { margin: 8px 0 0; color: var(--color-text-muted); line-height: 1.7; white-space: pre-line; }
+@media (max-width: 700px) { .page { padding: 22px 16px 58px; } .newsGrid { grid-template-columns: 1fr; gap: 30px; } .intro { margin-bottom: 26px; font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .newsImage img { transition: none; } }

@@ -222,18 +222,18 @@ Cron 5 phút đọc `reminders` đến hạn, gửi, ghi `notifications_log`, kh
 
 | Mốc | Người nhận | Kênh ưu tiên → dự phòng | Nội dung |
 |---|---|---|---|
-| T−24h | Khách | Messenger (nếu có psid) → SMS → email | Nhắc lịch + nút/link "Tôi sẽ đến" / "Đổi lịch" |
-| T−3h | Admin + GM ca | Telegram/Messenger bot | Tổng hợp ca: kịch bản, phòng, số khách, cọc, nhóm ghép, ai chưa xác nhận |
-| T−1h | Khách (mọi thành viên nếu ghép) | Messenger → SMS | Nhắc giờ, địa chỉ, SĐT quán |
+| T−24h | Khách | SMS CSKH; Messenger chỉ trong cửa sổ gửi hợp lệ | Nhắc lịch + link liên hệ tiệm |
+| T−3h | Admin + GM ca | Telegram Bot | Tổng hợp ca: kịch bản, phòng, số khách, cọc, nhóm ghép, ai chưa xác nhận |
+| T−1h | Khách (mọi thành viên nếu ghép) | SMS CSKH; Messenger chỉ trong cửa sổ gửi hợp lệ | Nhắc giờ, địa chỉ, SĐT quán |
 | T−1h chưa bấm "sẽ đến" | Người trực | Bot | Task `confirm_attendance`, nút gọi |
 
 - BR-16 Đổi lịch / huỷ → xoá reminders cũ, tạo mới.
 - BR-17 Mốc giờ chỉnh trong `settings`.
-- BR-18 Messenger chỉ gửi ngoài 24h bằng message tag `CONFIRMED_EVENT_UPDATE`; nếu Meta từ chối → fallback SMS ngay.
+- BR-18 (cập nhật 10/12/2026) Không dùng `CONFIRMED_EVENT_UPDATE` để nhắc lịch: Meta đã ngừng chấp nhận tag này từ 27/04/2026. Nhắc khách đi qua SMS CSKH (eSMS, Brandname/template được duyệt); Messenger chỉ gửi phản hồi trong cửa sổ tiêu chuẩn hoặc khi đúng use case còn được Meta cho phép.
 - BR-19 Khi có Zalo ZNS: thêm vào đầu chuỗi ưu tiên kênh khách, không đổi luồng.
 
 ### 5.5b Catalog tự động hoá (chốt 11/10, thay cho bảng ở 5.5)
-Nguyên tắc: mỗi kích hoạt một mẫu, admin tắt/bật và sửa mẫu trong portal (bảng `automations`: key, group, trigger, channel_priority, template, enabled). Mỗi mẫu gửi tối đa 1 lần cho mỗi đối tượng/sự kiện. Kênh khách: Messenger nếu có psid, không thì SMS, rồi email; ZNS lên đầu khi có. Kênh nội bộ: nhóm Messenger nội bộ hoặc Telegram, mỗi tin có link mở đúng màn hình.
+Nguyên tắc: mỗi kích hoạt một mẫu, admin tắt/bật và sửa mẫu trong portal (bảng `automations`: key, group, trigger, channel_priority, template, enabled). Mỗi mẫu gửi tối đa 1 lần cho mỗi đối tượng/sự kiện/kênh. Nhắc lịch khách mặc định qua SMS CSKH; Messenger chỉ gửi trong cửa sổ tiêu chuẩn hoặc use case được Meta cho phép, không dựa vào `CONFIRMED_EVENT_UPDATE`. ZNS có thể được thêm sau khi OA/provider được duyệt. Kênh nội bộ dùng Telegram, mỗi tin có link mở đúng màn hình.
 
 | Nhóm | Kích hoạt | Nội dung |
 |---|---|---|

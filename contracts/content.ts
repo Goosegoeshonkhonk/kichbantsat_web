@@ -5,6 +5,9 @@ export type ScenarioCard = {
   lede: string | null;
   badge: string | null;
   coverUrl: string | null;
+  coverAlt?: string;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
   priceDay: number;
   priceNight: number;
   playersMin: number;
@@ -15,6 +18,30 @@ export type ScenarioCard = {
 };
 
 export type Venue = { hotline: string; openingHours: string };
+
+export type PublicLocation = {
+  city: string;
+  name: string;
+  slug: string;
+  address: string;
+  phone: string | null;
+  openingHours: string | null;
+  mapUrl: string | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  npcAvailable: boolean;
+  costumeAvailable: boolean;
+};
+
+export type ScenarioDetails = ScenarioCard & {
+  description: string | null;
+  ageMin: number | null;
+  difficulty: number;
+  horror: number;
+  locations: PublicLocation[];
+};
+
+export type LocationPageData = PublicLocation & { scenarios: ScenarioCard[] };
 
 export type HomeData = {
   featured: ScenarioCard | null;

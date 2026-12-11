@@ -29,6 +29,153 @@
       "when": 1795959734763,
       "tag": "0003_column_grants_hide_gm_rate",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796910527734,
+      "tag": "0004_outbox_leases",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796910829027,
+      "tag": "0005_outbox_lease_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796912697877,
+      "tag": "0006_publishing_content",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796912708356,
+      "tag": "0007_publishing_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796913341115,
+      "tag": "0008_booking_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796913374206,
+      "tag": "0009_booking_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796914610187,
+      "tag": "0010_weekly_slot_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796914621114,
+      "tag": "0011_slot_template_admin_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796914937258,
+      "tag": "0012_staff_usernames",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796915408368,
+      "tag": "0013_booking_lookup_attempts",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796915546576,
+      "tag": "0014_reusable_booking_lookup_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796915890877,
+      "tag": "0015_deposits_session_export",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796915898026,
+      "tag": "0016_session_and_deposit_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796916701207,
+      "tag": "0017_m5_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796916722224,
+      "tag": "0018_m5_notification_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796951500875,
+      "tag": "0019_m6_content_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796951513021,
+      "tag": "0020_m6_content_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796953279739,
+      "tag": "0021_m6_media_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796954065051,
+      "tag": "0022_m7_export_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796954325996,
+      "tag": "0023_m7_export_log_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796955825530,
+      "tag": "0024_m4_group_chat_url",
+      "breakpoints": true
     }
   ]
 }

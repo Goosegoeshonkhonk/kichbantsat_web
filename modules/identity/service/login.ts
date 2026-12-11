@@ -9,7 +9,7 @@ import { getLockout, recordFailure, saveLockout } from "../repo/login-attempts";
 import { findStaffByAuthUser } from "../repo/staff";
 
 export const LOGIN_ERRORS = {
-  wrong: "Email hoặc mật khẩu chưa đúng.",
+  wrong: "Username/email hoặc mật khẩu chưa đúng.",
   locked: "Tài khoản tạm khoá 15 phút vì đăng nhập sai nhiều lần.",
   disabled: "Tài khoản đã bị khoá. Liên hệ admin.",
   unavailable: "Chưa đăng nhập được, thử lại sau ít phút.",

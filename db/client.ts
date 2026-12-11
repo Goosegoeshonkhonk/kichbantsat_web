@@ -13,15 +13,15 @@ export type UserClaims = { sub: string; role: "authenticated" };
 let db: PostgresJsDatabase<Schema> | undefined;
 
 /**
- * Lazily connects with DATABASE_URL (Supabase transaction pooler, port 6543).
- * prepare: false because the transaction pooler does not keep prepared statements between
- * transactions. On Cloudflare Workers the Hyperdrive binding replaces this (plan Task 11).
+ * Local connection uses DATABASE_URL (Supabase transaction pooler, port 6543).
+ * prepare:false is required because the transaction pooler does not keep prepared statements.
+ * Task 11's Workers adapter must use a new client per invocation with Hyperdrive and prepare:true.
  */
 export function getDb(): PostgresJsDatabase<Schema> {
   if (!db) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set");
-    db = drizzle(postgres(url, { prepare: false, max: 5 }), { schema });
+    db = drizzle(postgres(url, { prepare: false, max: 5, connect_timeout: 5 }), { schema });
   }
   return db;
 }
@@ -42,8 +42,9 @@ export function withService<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
  */
 export function withUser<T>(claims: UserClaims, fn: (tx: Db) => Promise<T>): Promise<T> {
   return getDb().transaction(async (tx) => {
-    await tx.execute(sql`select set_config('request.jwt.claims', ${JSON.stringify(claims)}, true)`);
-    await tx.execute(sql`set local role authenticated`);
+    await tx.execute(
+      sql`select set_config('request.jwt.claims', ${JSON.stringify(claims)}, true), set_config('role', 'authenticated', true)`,
+    );
     return fn(tx);
   });
 }

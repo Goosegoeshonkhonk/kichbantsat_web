@@ -9,7 +9,7 @@ export function ScriptCard({ scenario: s }: { scenario: ScenarioCard }) {
   return (
     <article className={`${styles.card} surface-paper`} data-testid="script-card">
       <Link href={href} className={styles.cover} aria-label={`Khám phá kịch bản ${s.name}`}>
-        {s.coverUrl && <Image src={s.coverUrl} alt={`Bìa ${s.name}`} width={360} height={450} sizes="126px" />}
+        {s.coverUrl && <Image src={s.coverUrl} alt={s.coverAlt || `Bìa ${s.name}`} width={360} height={450} sizes="(max-width: 720px) 96px, 126px" />}
       </Link>
       <div>
         <div className={styles.tags}>{s.genres.slice(0, 2).join(" · ")}</div>

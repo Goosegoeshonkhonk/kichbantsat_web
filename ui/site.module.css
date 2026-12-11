@@ -87,11 +87,26 @@
 }
 
 @media (max-width: 720px) {
+  .header { flex-wrap: wrap; gap: 7px 12px; padding: 8px 16px 10px; }
+  .logo { font-size: 19px; }
   .nav {
-    display: none;
+    order: 4;
+    flex: 0 0 100%;
+    justify-content: flex-start;
+    gap: 18px;
+    margin: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
+
+  .nav::-webkit-scrollbar { display: none; }
+
+  .nav a { min-height: 34px; white-space: nowrap; font-size: 13px; }
 
   .book {
     margin-left: auto;
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 13px;
   }
 }

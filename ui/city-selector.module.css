@@ -1,0 +1,38 @@
+.cityButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cityButton span { color: var(--color-accent); font-size: 17px; }
+.cityButton:focus-visible,.options button:focus-visible,.cancel:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.backdrop { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 18px; background: #090809d9; backdrop-filter: blur(7px); }
+.dialog { position: relative; width: min(100%, 520px); padding: clamp(24px,5vw,44px); border: 1px solid #665c59; background: var(--color-surface); box-shadow: 0 28px 90px #0009; animation: arrive .22s ease-out both; }
+.kicker { margin: 0 0 12px; color: var(--color-accent); font: 600 11px/1.4 var(--font-mono); letter-spacing: .14em; }
+.dialog h2 { max-width: 12ch; margin: 0; font: 600 clamp(37px,8vw,54px)/.95 var(--font-display); }
+.dialog > p:nth-of-type(2) { max-width: 48ch; margin: 14px 0 22px; color: var(--color-text-muted); font-size: 14px; }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.options button { display: flex; justify-content: space-between; align-items: center; min-height: 54px; padding: 0 13px; border: 1px solid #514949; background: #1d1a1b; color: var(--color-text); font: inherit; text-align: left; cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
+.options button:hover,.options button[aria-pressed="true"] { border-color: var(--color-accent); background: #2a2222; }
+.options button:hover { transform: translateY(-2px); }
+.options button span:last-child { color: var(--color-accent); }
+.cancel { margin-top: 14px; padding: 8px 0; border: 0; background: none; color: var(--color-text-muted); font: inherit; cursor: pointer; }
+.fileNumber { position: absolute; right: 16px; bottom: 16px; color: #807875; font: 10px/1 var(--font-mono); letter-spacing: .12em; }
+@keyframes arrive { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+@media(max-width: 560px) {
+  .dialog { padding: 26px 20px 42px; }
+  .options { grid-template-columns: 1fr; }
+  .cityButton { min-height: 40px; max-width: 148px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
+}
+
+@media(prefers-reduced-motion: reduce) { .dialog { animation: none; } .options button { transition: none; } }

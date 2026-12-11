@@ -13,7 +13,10 @@ export async function GET() {
   try {
     const cronAt = await getHeartbeat("cron.tick");
     return NextResponse.json({ ok: true, db: "ok", cronAt: cronAt?.toISOString() ?? null, version }, { headers: NO_STORE });
-  } catch {
+  } catch (error) {
+    console.error("Database health check failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
     return NextResponse.json({ ok: false, db: "error", version }, { status: 503, headers: NO_STORE });
   }
 }

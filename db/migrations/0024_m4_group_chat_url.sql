@@ -1,0 +1,2 @@
+ALTER TABLE "slots" ADD COLUMN "group_chat_url" text;--> statement-breakpoint
+ALTER TABLE "slots" ADD CONSTRAINT "slots_group_chat_url_check" CHECK ("slots"."group_chat_url" is null or ("slots"."group_chat_url" ~ '^https://' and length("slots"."group_chat_url") <= 2000));

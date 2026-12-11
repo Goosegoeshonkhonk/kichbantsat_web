@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { normalizeVnPhone } from "@/contracts/phone";
+import { bookingLookupSchema, publicBookingSchema } from "@/contracts/booking";
+import { isDurationSupported, isPlayerCountSupported, parseVietnamLocalDateTime } from "@/modules/booking";
+
+describe("public booking validation", () => {
+  it("normalizes Vietnamese phone numbers without accepting invalid forms", () => {
+    expect(normalizeVnPhone("+84 912-345-678")).toBe("0912345678");
+    expect(normalizeVnPhone("0912.345.678")).toBe("0912345678");
+    expect(normalizeVnPhone("1234567890")).toBeNull();
+  });
+
+  it("checks party size against the script's published range", () => {
+    expect(isPlayerCountSupported(4, 4, 6)).toBe(true);
+    expect(isPlayerCountSupported(3, 4, 6)).toBe(false);
+    expect(isPlayerCountSupported(6.5, 4, 8)).toBe(false);
+  });
+
+  it("requires a slot long enough for the full scenario duration", () => {
+    expect(isDurationSupported(240, 210)).toBe(true);
+    expect(isDurationSupported(180, 210)).toBe(false);
+  });
+
+  it("requires valid ids and explicit contact consent", () => {
+    const valid = { locationId: crypto.randomUUID(), scenarioId: crypto.randomUUID(), slotId: crypto.randomUUID(), name: "Minh", phone: "+84 912 345 678", playerCount: "4", npcRequested: false, costumeRequested: false, consent: true };
+    expect(publicBookingSchema.safeParse(valid).success).toBe(true);
+    expect(publicBookingSchema.safeParse({ ...valid, consent: false }).success).toBe(false);
+  });
+
+  it("interprets admin schedule input in Vietnam time and rejects impossible dates", () => {
+    expect(parseVietnamLocalDateTime("2027-01-02T14:30")?.toISOString()).toBe("2027-01-02T07:30:00.000Z");
+    expect(parseVietnamLocalDateTime("2027-02-30T14:30")).toBeNull();
+    expect(parseVietnamLocalDateTime("tomorrow")).toBeNull();
+  });
+
+  it("requires both a well-formed reservation code and a Vietnamese phone for lookup", () => {
+    expect(bookingLookupSchema.safeParse({ code: "kbs-23456789", phone: "+84 912 345 678" }).success).toBe(true);
+    expect(bookingLookupSchema.safeParse({ code: "KBS-00000000", phone: "0912345678" }).success).toBe(false);
+  });
+});

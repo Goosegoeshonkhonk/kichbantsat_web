@@ -1,0 +1,140 @@
+import { randomBytes } from "node:crypto";
+import { and, asc, eq, gt, lt, ne, sql } from "drizzle-orm";
+import { withService, type Db } from "@/db/client";
+import { enqueue } from "@/modules/system";
+import { auditLog, bookingPayments, bookings, locations, rooms, scenarioLocations, scenarios, sessions, staff, staffRoles, slots } from "@/db/schema";
+import { getSessionReadiness } from "../domain/session-readiness";
+
+async function readinessForSlot(tx: Db, slotId: string) {
+  const [slot] = await tx.select({ id: slots.id, locationId: slots.locationId, partySize: slots.seatsHeld, scenarioConfirmed: slots.scenarioConfirmed, assignedStaffId: slots.assignedStaffId, roomId: slots.roomId, minimumPlayers: scenarios.playersMin })
+    .from(slots).leftJoin(scenarios, eq(scenarios.id, slots.scenarioId)).where(eq(slots.id, slotId));
+  if (!slot) return null;
+  const [guide] = slot.assignedStaffId ? await tx.select({ id: staff.id }).from(staff).innerJoin(staffRoles, eq(staffRoles.staffId, staff.id))
+    .where(and(eq(staff.id, slot.assignedStaffId), eq(staff.active, true), eq(staffRoles.role, "gm"), eq(staffRoles.locationId, slot.locationId))) : [];
+  const bookingRows = await tx.select({ id: bookings.id, status: bookings.status, depositExempt: bookings.depositExempt, receivedAmount: sql<number>`coalesce(sum(${bookingPayments.amount}), 0)::int` })
+    .from(bookings).leftJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id)).where(eq(bookings.slotId, slotId)).groupBy(bookings.id);
+  const state = getSessionReadiness({ ...slot, bookings: bookingRows, hasAssignedGuide: Boolean(guide), hasRoom: Boolean(slot.roomId) });
+  return { slot, bookings: bookingRows, ...state };
+}
+
+export async function getAdminSlotOperations(slotId: string) {
+  return withService(async (tx) => {
+    const [slot] = await tx.select({ id: slots.id, locationId: slots.locationId, locationName: locations.name, city: locations.city, startAt: slots.startAt, endAt: slots.endAt, seatsMax: slots.seatsMax, seatsHeld: slots.seatsHeld, roomId: slots.roomId, scenarioId: slots.scenarioId, scenarioConfirmed: slots.scenarioConfirmed, assignedStaffId: slots.assignedStaffId, groupChatUrl: slots.groupChatUrl, exported: sessions.id, sessionCode: sessions.code })
+      .from(slots).innerJoin(locations, eq(locations.id, slots.locationId)).leftJoin(sessions, eq(sessions.slotId, slots.id)).where(eq(slots.id, slotId));
+    if (!slot) return null;
+    const supportedScenarios = await tx.select({ id: scenarios.id, name: scenarios.name, playersMin: scenarios.playersMin, durationMax: scenarios.durationMax })
+      .from(scenarios).innerJoin(scenarioLocations, eq(scenarioLocations.scenarioId, scenarios.id)).where(and(eq(scenarios.status, "published"), eq(scenarioLocations.locationId, slot.locationId))).orderBy(asc(scenarios.name));
+    const availableRooms = await tx.select({ id: rooms.id, name: rooms.name, capacity: rooms.capacity }).from(rooms).where(eq(rooms.locationId, slot.locationId)).orderBy(asc(rooms.name));
+    const guides = await tx.select({ id: staff.id, name: staff.name }).from(staff).innerJoin(staffRoles, eq(staffRoles.staffId, staff.id))
+      .where(and(eq(staff.active, true), eq(staffRoles.role, "gm"), eq(staffRoles.locationId, slot.locationId))).orderBy(asc(staff.name));
+    const bookingRows = await tx.select({ id: bookings.id, code: bookings.code, name: bookings.name, phone: bookings.phone, playerCount: bookings.playerCount, status: bookings.status, depositExempt: bookings.depositExempt, npcRequested: bookings.npcRequested, costumeRequested: bookings.costumeRequested, receivedAmount: sql<number>`coalesce(sum(${bookingPayments.amount}), 0)::int` })
+      .from(bookings).leftJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id)).where(eq(bookings.slotId, slotId)).groupBy(bookings.id).orderBy(asc(bookings.createdAt));
+    const readiness = await readinessForSlot(tx, slotId);
+    return { slot, scenarios: supportedScenarios, rooms: availableRooms, guides, bookings: bookingRows, readiness };
+  });
+}
+
+export async function updateSlotAssignments(input: { slotId: string; scenarioId: string; guideId: string; roomId: string }, actorStaffId: string) {
+  return withService(async (tx) => {
+    const [slot] = await tx.select({ id: slots.id, locationId: slots.locationId, endAt: slots.endAt, startAt: slots.startAt, seatsMax: slots.seatsMax }).from(slots).where(eq(slots.id, input.slotId)).for("update");
+    if (!slot) return false;
+    const [exported] = await tx.select({ id: sessions.id }).from(sessions).where(eq(sessions.slotId, slot.id));
+    if (exported) return false;
+    const [scenario] = await tx.select({ id: scenarios.id, durationMax: scenarios.durationMax }).from(scenarios).innerJoin(scenarioLocations, eq(scenarioLocations.scenarioId, scenarios.id))
+      .where(and(eq(scenarios.id, input.scenarioId), eq(scenarios.status, "published"), eq(scenarioLocations.locationId, slot.locationId)));
+    const [guide] = await tx.select({ id: staff.id }).from(staff).innerJoin(staffRoles, eq(staffRoles.staffId, staff.id))
+      .where(and(eq(staff.id, input.guideId), eq(staff.active, true), eq(staffRoles.role, "gm"), eq(staffRoles.locationId, slot.locationId)));
+    const [room] = await tx.select({ id: rooms.id, capacity: rooms.capacity }).from(rooms).where(and(eq(rooms.id, input.roomId), eq(rooms.locationId, slot.locationId)));
+    if (!scenario || !guide || !room || room.capacity < slot.seatsMax || (slot.endAt.getTime() - slot.startAt.getTime()) / 60_000 < scenario.durationMax) return false;
+    const [conflict] = await tx.select({ id: slots.id }).from(slots).where(and(
+      ne(slots.id, slot.id),
+      eq(slots.status, "open"),
+      lt(slots.startAt, slot.endAt),
+      gt(slots.endAt, slot.startAt),
+      sql`(${slots.assignedStaffId} = ${input.guideId} or ${slots.roomId} = ${input.roomId})`,
+    )).limit(1);
+    if (conflict) return false;
+    await tx.update(slots).set({ scenarioId: input.scenarioId, scenarioConfirmed: true, assignedStaffId: input.guideId, roomId: input.roomId }).where(eq(slots.id, input.slotId));
+    await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "slots", rowId: slot.id, action: "assign_session", after: { scenarioId: input.scenarioId, guideId: input.guideId, roomId: input.roomId } });
+    return true;
+  });
+}
+
+export async function recordBookingDeposit(input: { bookingId: string; amount: number; method: "cash" | "transfer" | "other"; note: string }, actorStaffId: string) {
+  return withService(async (tx) => {
+    const [booking] = await tx.select({ id: bookings.id, slotId: bookings.slotId }).from(bookings).where(and(eq(bookings.id, input.bookingId), sql`${bookings.status} <> 'cancelled'`));
+    if (!booking || !Number.isInteger(input.amount) || input.amount <= 0 || input.amount > 1_000_000_000 || input.note.length > 500) return false;
+    const [exported] = await tx.select({ id: sessions.id }).from(sessions).where(eq(sessions.slotId, booking.slotId));
+    if (exported) return false;
+    await tx.insert(bookingPayments).values({ bookingId: input.bookingId, amount: input.amount, method: input.method, note: input.note, recordedBy: actorStaffId });
+    await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "booking_payments", rowId: input.bookingId, action: "deposit_received", after: { amount: input.amount, method: input.method } });
+    return true;
+  });
+}
+
+export async function setBookingDepositExempt(bookingId: string, exempt: boolean, actorStaffId: string) {
+  return withService(async (tx) => {
+    const [booking] = await tx.select({ id: bookings.id, slotId: bookings.slotId }).from(bookings).where(eq(bookings.id, bookingId));
+    if (!booking) return false;
+    const [exported] = await tx.select({ id: sessions.id }).from(sessions).where(eq(sessions.slotId, booking.slotId));
+    if (exported) return false;
+    const rows = await tx.update(bookings).set({ depositExempt: exempt }).where(and(eq(bookings.id, bookingId), sql`${bookings.status} <> 'cancelled'`)).returning({ id: bookings.id });
+    if (rows[0]) await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "bookings", rowId: bookingId, action: exempt ? "deposit_exempt" : "deposit_required", after: { depositExempt: exempt } });
+    return rows.length > 0;
+  });
+}
+
+export async function updateSlotGroupChatUrl(slotId: string, value: string | null, actorStaffId: string) {
+  const normalized = value?.trim() || null;
+  if (normalized && normalized.length > 2000) return false;
+  if (normalized) {
+    try {
+      const url = new URL(normalized);
+      if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return false;
+    } catch {
+      return false;
+    }
+  }
+  return withService(async (tx) => {
+    const [slot] = await tx.select({ id: slots.id, groupChatUrl: slots.groupChatUrl }).from(slots).where(eq(slots.id, slotId)).for("update");
+    if (!slot) return false;
+    if (slot.groupChatUrl === normalized) return true;
+    await tx.update(slots).set({ groupChatUrl: normalized }).where(eq(slots.id, slotId));
+    await tx.insert(auditLog).values({
+      actorStaffId,
+      source: "portal",
+      tableName: "slots",
+      rowId: slotId,
+      action: "set_group_chat_url",
+      before: { groupChatUrl: slot.groupChatUrl },
+      after: { groupChatUrl: normalized },
+    });
+    return true;
+  });
+}
+
+export async function exportSession(slotId: string, actorStaffId: string) {
+  return withService(async (tx) => {
+    const [locked] = await tx.select({ id: slots.id }).from(slots).where(eq(slots.id, slotId)).for("update");
+    if (!locked) return { ok: false as const, reason: "missing" as const };
+    const readiness = await readinessForSlot(tx, slotId);
+    if (!readiness?.ready) return { ok: false as const, reason: "conditions" as const };
+    const existing = await tx.select({ code: sessions.code }).from(sessions).where(eq(sessions.slotId, slotId));
+    if (existing[0]) return { ok: false as const, reason: "exists" as const };
+    const code = `CA-${randomBytes(5).toString("hex").toUpperCase()}`;
+    const [created] = await tx.insert(sessions).values({ slotId, code, exportedBy: actorStaffId }).returning({ id: sessions.id });
+    await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "sessions", rowId: created.id, action: "export", after: { code } });
+    await enqueue(tx, "notification.dispatch", { automationKey: "session_summary_t3h", targetType: "slot", targetId: slotId }, `session_exported_internal:${created.id}`);
+    const activeBookings = await tx.select({ id: bookings.id }).from(bookings).where(and(eq(bookings.slotId, slotId), sql`${bookings.status} <> 'cancelled'`));
+    for (const booking of activeBookings) {
+      await enqueue(tx, "notification.dispatch", { automationKey: "session_exported", targetType: "booking", targetId: booking.id }, `session_exported:${created.id}:${booking.id}`);
+    }
+    return { ok: true as const, code };
+  });
+}
+
+export async function listMyExportedSessions(staffId: string) {
+  return withService(async (tx) => tx.select({ code: sessions.code, startAt: slots.startAt, endAt: slots.endAt, locationName: locations.name, city: locations.city, groupChatUrl: slots.groupChatUrl, roomName: rooms.name, scenarioName: scenarios.name, bookingId: bookings.id, customerName: bookings.name, phoneLast4: sql<string>`right(${bookings.phone}, 4)`, playerCount: bookings.playerCount, npcRequested: bookings.npcRequested, costumeRequested: bookings.costumeRequested })
+    .from(sessions).innerJoin(slots, eq(slots.id, sessions.slotId)).innerJoin(locations, eq(locations.id, slots.locationId)).innerJoin(scenarios, eq(scenarios.id, slots.scenarioId)).leftJoin(rooms, eq(rooms.id, slots.roomId)).innerJoin(bookings, and(eq(bookings.slotId, slots.id), sql`${bookings.status} <> 'cancelled'`))
+    .where(eq(slots.assignedStaffId, staffId)).orderBy(asc(slots.startAt)));
+}

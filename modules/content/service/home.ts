@@ -1,6 +1,13 @@
 import type { HomeData, ScenarioCard } from "@/contracts/content";
 import { withService } from "@/db/client";
-import { getSiteSettings, listScenariosWithGenres, type ScenarioRow } from "../repo/scenarios";
+import {
+  getActiveLocationWithScenarios,
+  getPublishedScenario,
+  getSiteSettings,
+  listActiveLocations,
+  listScenariosWithGenres,
+  type ScenarioRow,
+} from "../repo/scenarios";
 
 export type { ScenarioRow };
 
@@ -10,6 +17,9 @@ const toCard = (r: ScenarioRow): ScenarioCard => ({
   lede: r.lede,
   badge: r.badge,
   coverUrl: r.coverUrl,
+  coverAlt: r.coverAlt,
+  metaTitle: r.metaTitle,
+  metaDescription: r.metaDescription,
   priceDay: r.priceDay,
   priceNight: r.priceNight,
   playersMin: r.playersMin,
@@ -46,5 +56,36 @@ export async function getHomeData(): Promise<HomeData> {
       ...selectHome(rows, site?.featuredScenarioId ?? null),
       venue: { hotline: site?.hotline ?? "", openingHours: site?.openingHours ?? "" },
     };
+  });
+}
+
+export async function getPublicScenarios(): Promise<ScenarioCard[]> {
+  return withService(async (tx) => (await listScenariosWithGenres(tx)).filter((row) => row.status === "published").map(toCard));
+}
+
+export async function getPublicScenario(slug: string) {
+  return withService(async (tx) => {
+    const scenario = await getPublishedScenario(tx, slug);
+    if (!scenario) return null;
+    return {
+      ...toCard(scenario),
+      description: scenario.description,
+      ageMin: scenario.ageMin,
+      difficulty: scenario.difficulty,
+      horror: scenario.horror,
+      locations: scenario.locations,
+    };
+  });
+}
+
+export async function getPublicLocations() {
+  return withService(async (tx) => listActiveLocations(tx));
+}
+
+export async function getPublicLocation(slug: string) {
+  return withService(async (tx) => {
+    const location = await getActiveLocationWithScenarios(tx, slug);
+    if (!location) return null;
+    return { ...location, scenarios: location.scenarios.map((row) => toCard({ ...row, status: "published" })) };
   });
 }

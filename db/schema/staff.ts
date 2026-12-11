@@ -1,5 +1,5 @@
-import { sql } from "drizzle-orm";
-import { boolean, check, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { isNotNull, sql } from "drizzle-orm";
+import { boolean, check, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { locations } from "./locations";
 
 export const ROLES = ["admin", "page_duty", "gm"] as const;
@@ -9,11 +9,12 @@ export const staff = pgTable("staff", {
   // Supabase auth.users id. No FK to auth.* so the schema stays plain Postgres (spec 6.5).
   authUserId: uuid("auth_user_id").unique(),
   name: text("name").notNull(),
+  username: text("username"),
   email: text("email").notNull().unique(),
   phone: text("phone"),
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}).enableRLS();
+}, (t) => [uniqueIndex("staff_username_unique_idx").on(sql`lower(${t.username})`).where(isNotNull(t.username))]).enableRLS();
 
 // location_id is null for roles that span every facility (an admin), so it cannot be part of
 // a primary key; uniqueness treats two nulls as equal instead.

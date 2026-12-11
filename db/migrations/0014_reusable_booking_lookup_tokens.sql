@@ -1,0 +1,2 @@
+ALTER TABLE "booking_access_tokens" DROP CONSTRAINT "booking_access_tokens_booking_id_unique";--> statement-breakpoint
+CREATE INDEX "booking_access_tokens_booking_id_idx" ON "booking_access_tokens" USING btree ("booking_id");

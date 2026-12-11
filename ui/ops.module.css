@@ -102,6 +102,97 @@
   cursor: progress;
 }
 
+.diffList {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.diffList li {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+}
+
+.diffList li > span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.diffList del { color: var(--color-text-muted); }
+.diffList ins { color: var(--color-text); text-decoration: none; }
+.diffList b { color: var(--color-accent); }
+
+.warning {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+  color: var(--color-text);
+  line-height: 1.55;
+}
+
+.preview {
+  margin-top: 22px;
+  padding: clamp(18px, 4vw, 32px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+}
+
+.preview h2 {
+  margin: 0 0 12px;
+  font: 600 clamp(26px, 5vw, 42px)/1.1 var(--font-display);
+}
+
+.preview > p:not(.kicker) { color: var(--color-text-muted); line-height: 1.7; }
+
+.previewImage {
+  display: block;
+  width: min(100%, 760px);
+  height: auto;
+  max-height: 440px;
+  margin: 0 0 22px;
+  object-fit: cover;
+  border-radius: var(--radius-control);
+}
+
+.previewFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.previewFacts div { padding: 12px; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+.previewFacts dt { color: var(--color-text-muted); font-size: 12px; }
+.previewFacts dd { margin: 5px 0 0; font-weight: 600; }
+.previewBody { max-width: 70ch; color: var(--color-text-muted); line-height: 1.75; }
+
+.mediaLibrary { display: grid; gap: 10px; margin-top: 10px; }
+.mediaLibrary > div { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0 8px; }
+.mediaChoice { display: grid; flex: 0 0 116px; gap: 5px; padding: 6px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-background); color: var(--color-text); text-align: left; cursor: pointer; }
+.mediaChoice img { width: 100%; height: 62px; object-fit: cover; border-radius: 3px; }
+.mediaChoice span { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.mediaChoice:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.exportForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; gap: 12px; }
+.exportForm input[type="date"] { width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-background); color: var(--color-text); font: inherit; }
+@media (max-width: 560px) { .exportForm { grid-template-columns: 1fr; } }
+
+@media (max-width: 560px) {
+  .diffList li > span { grid-template-columns: 1fr; gap: 4px; }
+  .diffList b { display: none; }
+}
+
 .shell {
   min-height: 100dvh;
 }
@@ -144,3 +235,43 @@
   border-left: 2px solid var(--color-accent);
   background: var(--color-surface);
 }
+
+.field select,
+.field input[type="datetime-local"],
+.field input[type="number"] {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+  color: var(--color-text);
+  font: 500 15px var(--font-body);
+}
+
+.scheduleList { margin-top: 44px; }
+.scheduleList h2 { font: 600 26px/1.1 var(--font-display); }
+.scheduleHeading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+.scheduleHeading h2 { margin: 0; }
+.scheduleItem { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--color-border); }
+.scheduleItem p { margin: 5px 0; color: var(--color-text-muted); }
+.scheduleItem small { color: var(--color-text-muted); }
+.bookingItem { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 0; border-bottom: 1px solid var(--color-border); }
+.bookingItem h2 { margin: 0; font: 600 25px/1.1 var(--font-display); }
+.bookingItem h2 small { display: inline-block; margin-left: 8px; font: 13px var(--font-body); color: var(--color-text-muted); }
+.bookingItem p:not(.kicker) { margin: 7px 0 0; color: var(--color-text-muted); }
+.bookingActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.staffCreate { max-width: 700px; margin-top: 36px; padding: 22px; border: 1px solid var(--color-border); background: var(--color-surface); }
+.staffCreate h2 { margin: 0 0 18px; font: 600 27px/1.1 var(--font-display); }
+.staffActions { display: grid; gap: 9px; width: min(100%, 330px); }
+.staffActions form { display: flex; align-items: end; gap: 8px; }
+.resetPassword { display: grid; flex: 1; gap: 4px; color: var(--color-text-muted); font-size: 11px; }
+.resetPassword input { min-width: 0; min-height: 40px; padding: 0 9px; border: 1px solid var(--color-border); background: var(--color-background); color: var(--color-text); }
+.resetPassword textarea { min-width: 0; min-height: 92px; padding: 9px; border: 1px solid var(--color-border); background: var(--color-background); color: var(--color-text); font: inherit; resize: vertical; }
+.conditions { display: flex; flex-wrap: wrap; gap: 9px; margin: 22px 0; }
+.conditionReady,.conditionPending { padding: 8px 11px; border: 1px solid var(--color-border); font-size: 13px; }
+.conditionReady { border-color: #337458; color: #8fd3ae; }
+.conditionPending { color: var(--color-text-muted); }
+.exportBox { margin-top: 30px; padding: 20px; border: 1px solid var(--color-border); background: var(--color-surface); }
+
+@media (max-width: 600px) { .scheduleItem { align-items: flex-start; flex-direction: column; } .scheduleHeading { align-items: flex-start; flex-direction: column; } .bookingItem { align-items: flex-start; flex-direction: column; } .bookingActions { width: 100%; } .staffActions { width: 100%; } }

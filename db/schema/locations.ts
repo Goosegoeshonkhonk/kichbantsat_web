@@ -9,6 +9,8 @@ export const locations = pgTable("locations", {
   phone: text("phone"),
   openingHours: text("opening_hours"),
   mapUrl: text("map_url"),
+  metaTitle: text("meta_title"),
+  metaDescription: text("meta_description"),
   fbPageId: text("fb_page_id"),
   zaloNumber: text("zalo_number"),
   npcAvailable: boolean("npc_available").notNull().default(false),

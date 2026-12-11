@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import { io } from "next/cache";
+import Image from "next/image";
+import Link from "next/link";
+import { getCachedPublicNews } from "../content-data";
+import styles from "@/ui/publication.module.css";
+
+export const metadata: Metadata = { title: "Chuyện ở tiệm", description: "Tin tức và câu chuyện từ Kịch Bản Sát." };
+
+const fallbackCover = "/illustrations/story-archive.webp";
+const dateLabel = (date: Date | null) => date ? new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date) : "";
+
+export default async function NewsPage() {
+  await io();
+  const posts = await getCachedPublicNews();
+  return <main className={styles.page}>
+    <p className={styles.eyebrow}>TỪ SỔ TAY CỦA TIỆM</p>
+    <h1>Chuyện ở tiệm</h1>
+    <p className={styles.intro}>Tin tức và những câu chuyện được Kịch Bản Sát chia sẻ.</p>
+    {posts.length ? <div className={styles.newsGrid}>{posts.map((post) => <Link className={styles.newsCard} href={`/tin-tuc/${post.slug}`} key={post.slug}>
+      <div className={styles.newsImage}><Image src={post.coverUrl || fallbackCover} alt={post.coverAlt || `Minh họa cho ${post.title}`} fill sizes="(max-width: 700px) 100vw, 50vw" /></div>
+      {post.publishedAt && <p className={styles.newsDate}>{dateLabel(post.publishedAt)}</p>}
+      <h2>{post.title}</h2><p>{post.summary}</p>
+    </Link>)}</div> : <p className={styles.empty}>Tiệm chưa có bản tin công khai. Những cập nhật mới sẽ được đăng tại đây.</p>}
+  </main>;
+}

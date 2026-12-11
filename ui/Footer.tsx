@@ -12,6 +12,7 @@ export function Footer({ venue }: { venue: Venue }) {
       </div>
       <nav className={styles.footerLinks} aria-label="Thông tin">
         <Link href="/hoi-dap">Hỏi đáp</Link>
+        <Link href="/tra-cuu">Tra cứu giữ chỗ</Link>
         <Link href="/coc-va-huy">Cọc và huỷ</Link>
         <Link href="/chinh-sach-bao-mat">Chính sách bảo mật</Link>
       </nav>

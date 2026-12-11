@@ -1,10 +1,12 @@
 import Image from "next/image";
+import { io } from "next/cache";
 import Link from "next/link";
 import { ScriptCard } from "@/ui/ScriptCard";
 import styles from "@/ui/home.module.css";
 import { getCachedHomeData } from "./home-data";
 
 export default async function HomePage() {
+  await io();
   const { featured, scenarios } = await getCachedHomeData();
   // The featured scenario leads the list (spec-v0.1 mục 4.3, site_settings.featured_scenario).
   const ordered = featured ? [featured, ...scenarios.filter((s) => s.slug !== featured.slug)] : scenarios;

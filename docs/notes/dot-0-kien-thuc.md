@@ -12,7 +12,8 @@ Tài liệu gốc vẫn là nguồn sự thật: spec nghiệp vụ `spec-v0.1.m
 |---|---|
 | M0 (vá plan, dọn tài liệu, repo GitHub) | Xong |
 | Đợt 0 Task 1–10 | Xong, nhánh `dot-0-nen-tang`, PR [#1](https://github.com/Goosegoeshonkhonk/kichbantsat_web/pull/1) (Auto-fix bật) |
-| Đợt 0 Task 11–15 (cron/outbox, cache OpenNext, CI, deploy Workers, backup, header bảo mật) | Chưa làm: chờ tài khoản Cloudflare (Task 0) |
+| Task 11 local core (leased outbox, protected routes, cache invalidation contract) | Đang làm; migration 0004 được thêm, integration cần Supabase network |
+| Task 11 Workers/OpenNext + Task 12–15 (CI, deploy, backup, header bảo mật) | Chờ tài khoản Cloudflare (Task 0) |
 | Kiểm tra | 148 test unit + tích hợp, 8 test e2e, lint (gồm luật ranh giới), typecheck: xanh |
 | Review độc lập | 2 lượt (Task 1–2, Task 3–10), mọi lỗi "Important" đã sửa có test đỏ trước |
 
@@ -67,7 +68,6 @@ Tài liệu gốc vẫn là nguồn sự thật: spec nghiệp vụ `spec-v0.1.m
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | API Keys → **Publishable key** (`sb_publishable_…`) | Supabase client (công khai được, RLS bảo vệ dữ liệu) |
 | `SUPABASE_SERVICE_ROLE_KEY` | API Keys → **Secret key** (`sb_secret_…`) | `bootstrap-admin`, test tích hợp. Chỉ ở server, không gửi qua chat |
 | `CRON_SECRET` | `openssl rand -hex 32` | `/api/cron/tick`, `/api/revalidate` (Task 11) |
-| `APP_URL` | `http://localhost:3000` | |
 | `APP_ENV` | `development` cho dev, `production` cho prod | `pnpm db:seed` từ chối nếu khác `development` |
 | `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | Admin thử tạo bằng `bootstrap-admin` | Test e2e đăng nhập |
 
@@ -147,7 +147,7 @@ Next 16.4.6 khác dữ liệu huấn luyện của AI; `AGENTS.md` yêu cầu đ
 - Project Supabase mới **không cấp quyền gì** cho `anon`/`authenticated` trên bảng mới; phải `grant`. Migration 0003 còn thu hồi quyền mặc định tương lai để prod giống dev.
 - RLS: helper `current_staff_id()`, `has_role()`, `is_admin()` là `security definer`, `search_path = ''`, thu hồi `EXECUTE` khỏi `public`/`anon` (PostgREST sẽ mở chúng làm RPC). `current_staff_id()` đòi `staff.active`, nên nhân viên bị khoá không thấy gì dù JWT còn hạn.
 - Postgres **không hứa bỏ qua vế sau của `OR`** trong policy: policy chung cho khách và nhân viên gọi helper mà khách không có quyền thì lỗi. Tách policy theo role.
-- **Transaction pooler** (6543) không giữ trạng thái phiên: `SET LOCAL ROLE` và `set_config(..., true)` phải chạy trong cùng transaction với truy vấn (`withUser`). `SET LOCAL` ngoài transaction không có tác dụng. Migration dùng session pooler (5432). Driver `postgres` phải `prepare: false`.
+- **Transaction pooler** (6543) không giữ trạng thái phiên: role và claims phải được đặt trong cùng transaction với truy vấn (`withUser`). Migration dùng session pooler (5432). Driver `postgres` dùng `prepare:false` local; Workers/Hyperdrive dùng `prepare:true` và client mới theo invocation.
 - `auth.getClaims()` xác minh chữ ký JWT (nhanh hơn `getUser()`). Supabase trả `error.code === "invalid_credentials"` cho cả sai mật khẩu lẫn email không tồn tại; các lỗi khác (429, 5xx, mạng) không được tính là sai mật khẩu.
 - Lỗi Postgres qua drizzle nằm trong `error.cause` (ví dụ `cause.code === "42501"` là thiếu quyền).
 - `UNIQUE NULLS NOT DISTINCT` (Postgres 15+) cho `staff_roles` vì admin có `location_id` null; cột khoá chính không được null.
@@ -183,14 +183,14 @@ Reviewer xác nhận tốt: thiết kế RLS, `withUser` qua pooler, luật ranh
 | `error.tsx`/`global-error.tsx` tiếng Việt; `attemptLogin` ném lỗi (trang lỗi tiếng Anh) khi DB sập | M2 |
 | Đặt độ dài mật khẩu tối thiểu 8 trong Supabase, hoặc chỉ kiểm khi tạo mật khẩu (form đăng nhập đang đòi ≥8) | Task 0 |
 | `scenario_genres`/`scenario_locations` dùng `using (true)`: lộ id kịch bản ẩn, cơ sở đóng; helper RLS nằm trong schema `public` | M2 |
-| `@supabase/ssr` truyền header `Cache-Control: private, no-store` cho `setAll` nhưng code đang bỏ qua | Task 11 (sau Cloudflare) |
-| `drizzle.config.ts` lặng lẽ dùng `DATABASE_URL` khi thiếu `MIGRATION_DATABASE_URL`: nên báo lỗi | Task 12 |
+| `@supabase/ssr` truyền header `Cache-Control: private, no-store` cho `setAll`; proxy đã forward response headers, server-component response cần theo dõi khi triển khai | Task 11 / Workers verification |
+| `drizzle.config.ts` bắt buộc `MIGRATION_DATABASE_URL`, không fallback sang runtime transaction pooler | Đã sửa 10/12 |
 | Test: lọc theo hash khi kiểm khoá; test bỏ qua im lặng khi thiếu secret (CI phải fail); rò tài khoản nếu `beforeAll` lỗi giữa chừng; test RLS chèn kịch bản đã đăng vào DB chung; e2e sai mật khẩu tăng bộ đếm của admin thử | Task 12 |
-| `/api/health` treo ~30 giây khi DB chết (timeout mặc định), nuốt lỗi không log | Task 11 |
-| `withUser` tốn 5 lượt đi về; gộp hai `set_config` | Task 11 |
+| `/api/health` timeout kết nối 5 giây và log loại lỗi không lộ chi tiết kết nối | Đã sửa 10/12; cần verify DB outage |
+| `withUser` gộp thiết lập role/claims vào một query | Đã sửa 10/12; cần integration test với Postgres |
 | Menu điện thoại bị ẩn ≤720px; `/nhan-vien` chưa hiện thông báo `?loi=khong-co-quyen`; 3 điểm tab cho mỗi thẻ; prefetch trang chưa có (dùng `prefetch={false}`) | M2 |
 | Trang chính sách bảo mật thiếu Google Sheets, Telegram, Resend, Sentry; ghi nhầm có thu mã Zalo | Trước khi nộp Meta review |
-| `home-data` chưa đặt `cacheLife` rõ (build báo "Revalidate 15m", spec muốn "tới khi đăng") | Task 11 |
+| `home-data` đặt `cacheLife("days")`; publish dùng immediate expiry | Đã sửa 10/12 |
 | `bootstrap-admin` không mở lại tài khoản bị khoá; chỉ ghi audit khi đăng nhập thành công (spec 7.1: mọi lần); `normalizeVnPhone` chưa nhận "+84 0912…", "0084…" | M3/M4 |
 | `app` vẫn import được driver DB (`postgres`, `drizzle-orm`, `supabase-js`) | Khi siết luật ranh giới |
 | `ui/surfaces.css` ngoài `@layer components`; tải sẵn 12 file font (tắt preload mono, bớt độ đậm); token thiếu `--spacing`, chưa tắt bảng màu mặc định, chưa có typography chi tiết | M2 |
@@ -201,11 +201,11 @@ Reviewer xác nhận tốt: thiết kế RLS, `withUser` qua pooler, luật ranh
 
 ## 11. Lưu ý cho Task 11–15
 
-- **Workers cần client DB theo từng request** (không dùng chung đối tượng I/O giữa request): `db/client.ts` phải đổi, không chỉ thay chuỗi kết nối.
-- **Hyperdrive**: kiểm tra cache truy vấn của Hyperdrive không trả kết quả RLS của người này cho người khác (tắt cache nếu không chắc); xem khuyến nghị nối vào transaction pooler hay session pooler (tránh hai lớp pooler).
+- **Workers cần client DB theo từng invocation** (không dùng chung đối tượng I/O giữa request): phần adapter Hyperdrive vẫn cần làm cùng cấu hình OpenNext.
+- **Hyperdrive**: query cache tắt ban đầu; dùng `prepare:true`, nối transaction pooler và giữ pooling. Đo trước khi tối ưu.
 - **OpenNext**: cấu hình incremental cache (R2) + tag cache (D1/DO) để `revalidateTag` chạy; kiểm `'use cache'`, `cacheComponents`, `partialPrefetching` có được hỗ trợ không, không thì tắt cờ.
 - **CI**: build cần `DATABASE_URL` của kbs-dev; build prod dùng kbs-prod; PR từ fork không build được. Cần secret `E2E_ADMIN_*`, `SUPABASE_*`. Không dùng `pull_request_target` (repo public).
-- **Ngân sách JS**: trang chủ ~141 KB nén so với 100 KB (spec 5.2). Lighthouse CI ở Task 12 sẽ đỏ nếu không giảm hoặc không nâng ngân sách.
+- **Ngân sách JS**: trang chủ ~141 KB nén so với 100 KB (spec 5.2). Giữ ngưỡng 100 KB và giảm bundle trước khi bật Lighthouse gate ở Task 12; tách ngân sách ảnh/font.
 - Ảnh minh hoạ hero 357 KB (spec muốn ≤120 KB).
 
 ---

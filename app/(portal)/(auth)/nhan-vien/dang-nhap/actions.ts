@@ -7,7 +7,9 @@ import { attemptLogin, safeNextPath } from "@/modules/identity";
 export type LoginState = { error?: string };
 
 export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  const result = await attemptLogin({ email: formData.get("email"), password: formData.get("password") });
+  const loginValue = String(formData.get("login") ?? "").trim().toLowerCase();
+  const email = loginValue.includes("@") ? loginValue : `${loginValue}@staff.kichbansat.vn`;
+  const result = await attemptLogin({ email, password: formData.get("password") });
   if (!result.ok) return { error: result.error };
   const next = formData.get("next");
   redirect(safeNextPath(typeof next === "string" ? next : null));

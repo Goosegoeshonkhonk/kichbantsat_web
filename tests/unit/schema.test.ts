@@ -17,13 +17,29 @@ const TABLES = [
   "outbox_events",
   "login_attempts",
   "system_heartbeat",
+  "content_pages",
+  "news_posts",
+  "faq_entries",
+  "slots",
+  "bookings",
+  "booking_access_tokens",
+  "slot_templates",
+  "booking_lookup_limits",
+  "booking_payments",
+  "sessions",
+  "automations",
+  "notifications_log",
+  "content_drafts",
+  "content_revisions",
+  "media",
+  "export_log",
 ];
 
 // .enableRLS() narrows the table type, so filter at runtime with is() and widen back to PgTable.
 const tables = Object.values(schema).filter((value) => is(value, PgTable)) as unknown as PgTable[];
 
 describe("db schema", () => {
-  it("defines exactly the 13 tables of phase 0", () => {
+  it("defines the foundation and public publishing tables", () => {
     expect(tables.map((t) => getTableName(t)).sort()).toEqual([...TABLES].sort());
   });
 
@@ -51,6 +67,7 @@ describe("db schema", () => {
   it("requires a unique email for staff", () => {
     expect(schema.staff.email.notNull).toBe(true);
     expect(schema.staff.email.isUnique).toBe(true);
+    expect(schema.staff.username.notNull).toBe(false);
   });
 
   it("lets an admin role have no location without breaking uniqueness", () => {
@@ -62,5 +79,36 @@ describe("db schema", () => {
   it("stores money as integer dong and durations as minutes", () => {
     expect(schema.scenarios.priceDay.columnType).toBe("PgInteger");
     expect(schema.scenarios.durationMin.columnType).toBe("PgInteger");
+  });
+
+  it("supports leased outbox claims and at-least-once delivery states", () => {
+    expect(schema.outboxEvents.status.enumValues).toContain("processing");
+    expect(schema.outboxEvents.claimToken).toBeDefined();
+    expect(schema.outboxEvents.leaseUntil).toBeDefined();
+    expect(schema.outboxEvents.dedupeKey).toBeDefined();
+  });
+
+  it("keeps notification dispatch configuration and delivery logs protected by RLS", () => {
+    expect(getTableConfig(schema.automations).enableRLS).toBe(true);
+    expect(getTableConfig(schema.notificationsLog).enableRLS).toBe(true);
+    expect(getTableConfig(schema.notificationsLog).indexes.some((index) => index.config.name === "notifications_log_idempotency_unique" && index.config.unique)).toBe(true);
+  });
+
+  it("keeps public publishing records in explicit draft, published, or hidden states", () => {
+    for (const table of [schema.contentPages, schema.newsPosts, schema.faqEntries]) {
+      expect(table.status.enumValues).toEqual(["draft", "published", "hidden"]);
+      expect(table.status.default).toBe("draft");
+      expect(getTableConfig(table).enableRLS).toBe(true);
+    }
+  });
+
+  it("constrains booking capacity, phone, and consent in the database", () => {
+    expect(schema.slots.seatsHeld.columnType).toBe("PgInteger");
+    expect(schema.bookings.phone.notNull).toBe(true);
+    const checks = getTableConfig(schema.bookings).checks.map((c) => c.name);
+    expect(checks).toContain("bookings_phone_check");
+    expect(getTableConfig(schema.slots).checks.map((c) => c.name)).toContain("slots_capacity_check");
+    expect(getTableConfig(schema.slotTemplates).checks.map((c) => c.name)).toContain("slot_templates_weekday_check");
+    expect(schema.bookings.consentAt.notNull).toBe(true);
   });
 });

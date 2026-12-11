@@ -1,0 +1,48 @@
+.page { max-width: 1200px; margin: 0 auto; padding: clamp(30px, 5vw, 64px) var(--space-lg) 84px; }
+.heading { max-width: 680px; margin-bottom: 36px; }
+.kicker { margin: 0 0 11px; color: var(--color-accent); font: 600 11px/1.4 var(--font-mono); letter-spacing: .13em; }
+.heading h1,.locationHero h1 { margin: 0; font: 600 clamp(46px, 7vw, 76px)/.94 var(--font-display); letter-spacing: -.02em; }
+.heading > p:last-child { margin: 16px 0 0; color: var(--color-text-muted); }
+.locationGrid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+.locationCard { padding: 22px; color: var(--color-ink); box-shadow: 5px 10px 26px #0004; }
+.city { margin: 0 0 9px; color: var(--color-ink-muted); font: 600 11px/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.locationCard h2 { margin: 0; font: 600 30px/1 var(--font-display); }
+.locationCard > p:not(.city) { margin: 12px 0; color: var(--color-ink-muted); font-size: 14px; }
+.locationCard a { display: inline-flex; gap: 10px; align-items: center; min-height: 44px; color: var(--color-primary); font-weight: 700; text-decoration: none; }
+.empty { padding: clamp(30px,6vw,68px); border: 1px dashed #655a58; text-align: center; }
+.stamp { display: inline-block; padding: 5px 8px; border: 1px solid var(--color-accent); color: var(--color-accent); font: 600 10px/1 var(--font-mono); letter-spacing: .12em; transform: rotate(-2deg); }
+.empty h2 { margin: 18px 0 8px; font: 600 34px/1 var(--font-display); }
+.empty p,.muted { margin: 0; color: var(--color-text-muted); }
+.breadcrumb { display: flex; gap: 10px; margin: 0 0 28px; color: var(--color-text-muted); font-size: 13px; }
+.breadcrumb a { color: var(--color-accent); text-decoration: none; }
+.locationHero { padding: clamp(28px,5vw,56px); border: 1px solid var(--color-border); background: linear-gradient(130deg,#292526,#1c1a1b 70%); }
+.details { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 24px; }
+.details p { display: grid; gap: 4px; margin: 0; color: var(--color-text); }
+.details span { color: var(--color-text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.details a { color: var(--color-accent); }
+.experiences,.scripts { margin-top: 54px; }
+.experiences h2,.sectionHead h2 { margin: 0; font: 600 clamp(32px,4vw,46px)/1 var(--font-display); }
+.addons { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 18px; }
+.addons p { display: grid; gap: 5px; margin: 0; padding: 18px; border: 1px solid var(--color-border); }
+.addons strong { color: var(--color-text); }
+.addons span { color: var(--color-text-muted); font-size: 14px; }
+.sectionHead { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin-bottom: 18px; }
+.sectionHead a { color: var(--color-accent); text-decoration: none; white-space: nowrap; }
+.scriptGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.bookingLink { margin-top: 34px; }
+.bookingLink a { display: inline-flex; gap: 12px; align-items: center; min-height: 50px; padding: 0 18px; background: var(--color-primary); color: white; font-weight: 600; text-decoration: none; }
+.scheduleList { display: grid; padding: 0; margin: 0; list-style: none; border-top: 1px solid var(--color-border); }
+.scheduleList li { display: grid; grid-template-columns: minmax(140px, 1fr) auto auto; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--color-border); }
+.scheduleList li span:first-child { color: var(--color-text); font-weight: 600; }
+.scheduleList li span:nth-child(2),.scheduleList small { color: var(--color-text-muted); font-size: 13px; }
+.scheduleList a { color: var(--color-accent); text-decoration: none; white-space: nowrap; }
+.scheduleList small { grid-column: 1 / -1; }
+
+@media(max-width:760px) {
+  .page { padding: 30px 16px 58px; }
+  .locationGrid,.scriptGrid { grid-template-columns: 1fr; }
+  .addons { grid-template-columns: 1fr; }
+  .sectionHead { align-items: start; flex-direction: column; }
+  .scheduleList li { grid-template-columns: 1fr auto; }
+  .scheduleList a { grid-column: 2; grid-row: 1 / span 2; }
+}

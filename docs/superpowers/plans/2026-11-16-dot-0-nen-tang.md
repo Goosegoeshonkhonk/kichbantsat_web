@@ -46,7 +46,7 @@
 │  ├─ (khach)/layout.tsx      # header + footer surface paper
 │  ├─ (khach)/page.tsx        # trang chủ
 │  ├─ (khach)/chinh-sach-bao-mat/page.tsx   # trang tĩnh, cần cho Meta App Review
-│  ├─ api/revalidate/route.ts # POST có CRON_SECRET → revalidateTag('content')
+│  ├─ api/revalidate/route.ts # POST có CRON_SECRET → revalidateTag('content', { expire: 0 })
 │  ├─ (portal)/nhan-vien/dang-nhap/page.tsx
 │  ├─ (portal)/nhan-vien/layout.tsx   # surface ops, yêu cầu đăng nhập
 │  ├─ (portal)/nhan-vien/page.tsx     # "Ca của tôi" placeholder
@@ -164,7 +164,7 @@
 - [ ] **Step 2:** Chạy → FAIL.
 - [ ] **Step 3:** Viết 4 file schema với `pgTable`, `check()` từ Drizzle; `db/schema/index.ts` export tất cả. `drizzle.config.ts`: `dialect: 'postgresql'`, `schema: './db/schema/index.ts'`, `out: './db/migrations'`, `dbCredentials.url = process.env.DATABASE_URL`.
 - [ ] **Step 4:** Chạy test → PASS. `pnpm drizzle-kit generate` → tạo `0000_init.sql`; đọc file, xác nhận có 13 `CREATE TABLE`, 13 `ENABLE ROW LEVEL SECURITY` và các CHECK.
-- [ ] **Step 5:** `.env.example` liệt kê: `DATABASE_URL` (transaction pooler 6543), `MIGRATION_DATABASE_URL` (session pooler 5432, cho `drizzle-kit migrate`), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `APP_URL`. Tạo `.env.local` thật trỏ `kbs-dev` (không commit).
+- [ ] **Step 5:** `.env.example` liệt kê: `DATABASE_URL` (transaction pooler 6543), `MIGRATION_DATABASE_URL` (session pooler 5432, bắt buộc cho Drizzle migrate), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`. Tạo `.env.local` thật trỏ `kbs-dev` (không commit). Không cần `APP_URL`; Worker cron dùng service binding nội bộ.
 - [x] **Step 6:** `pnpm drizzle-kit migrate` lên `kbs-dev`; trong Supabase Table Editor thấy 13 bảng. (29/11: đã chạy; 13 bảng, đủ RLS, CHECK và unique chặn dữ liệu sai; anon bị từ chối vì chưa có GRANT, Task 4 phải GRANT rõ ràng.)
 - [ ] **Step 7:** Commit `feat(db): initial schema and migration`.
 
@@ -322,46 +322,47 @@
 
 ### Task 11: Cron tick và outbox drain tối thiểu
 
-> **Lưu ý từ review 29/11 (đọc trước khi làm):** trên Workers `db/client.ts` phải tạo client theo từng request (không dùng chung đối tượng I/O giữa request), không chỉ đổi chuỗi kết nối; kiểm tra cache truy vấn của Hyperdrive không trả kết quả RLS của người này cho người khác (tắt nếu không chắc) và xem Hyperdrive nên nối transaction pooler hay session pooler; `lib/supabase/{proxy,server}.ts` phải truyền header của `setAll` (`Cache-Control: private, no-store`); đặt `connect_timeout` ~5 giây và log lỗi trong `/api/health`; gộp hai `set_config` trong `withUser`; đặt `cacheLife` rõ cho `app/(khach)/home-data.ts`; nếu OpenNext không hỗ trợ `cacheComponents`/`partialPrefetching` thì tắt cờ trong `next.config.ts`.
+> **Quyết định review 10/12:** tách phần chạy và kiểm tra được tại máy khỏi cấu hình Cloudflare. Làm trước outbox/route/schema và contract; chờ tài khoản Cloudflare cho Wrangler, OpenNext bindings/cache, deploy và smoke test production. Trong cùng Task 11, `db/client.ts` phải tạo client theo từng invocation trên Workers (`prepare: true` với Hyperdrive, `prepare: false` cho pooler local); không bật query cache Hyperdrive ban đầu. Forward cả headers từ Supabase SSR `setAll`; đặt `connect_timeout=5`, log lỗi health; gộp thiết lập role/claims trong `withUser`; đặt `cacheLife` rõ cho home data. Kiểm hỗ trợ OpenNext cho `cacheComponents`/`partialPrefetching`; tắt cờ không hỗ trợ. Revalidation dùng `revalidateTag('content', { expire: 0 })`.
 
 **Files:**
-- Create: `app/api/cron/tick/route.ts`, `app/api/revalidate/route.ts`, `modules/system/service/outbox.ts`, `worker.ts`, `open-next.config.ts`, `wrangler.jsonc`
-- Test: `tests/integration/outbox.test.ts`, `tests/e2e/cron.spec.ts`, `tests/e2e/revalidate.spec.ts`
+- Create locally: `app/api/cron/tick/route.ts`, `app/api/revalidate/route.ts`, `modules/system/service/outbox.ts`, migration/schema updates
+- Defer until Cloudflare account: `worker.ts`, `open-next.config.ts`, `wrangler.jsonc`, OpenNext bindings/cache and production smoke tests
+- Test: `tests/integration/outbox.test.ts`, route tests; local `scheduled()` check when Wrangler config is available; production Cron smoke test in Task 13
 
 **Interfaces:**
 - Produces:
   - `POST /api/cron/tick` với header `Authorization: Bearer <CRON_SECRET>`; sai → 401. Đúng → `touchHeartbeat('cron.tick')`, `drainOutbox({ limit: 50 })`, trả `{ processed, failed }`.
-  - `drainOutbox(opts): Promise<{ processed: number; failed: number }>`: trong một transaction `withService`, `select ... from outbox_events where status='pending' and run_at <= now() order by id limit $n for update skip locked`; với mỗi event gọi `handlers[type]`; chưa có handler → `status='dead'`, `last_error='no handler'`; handler ném lỗi → `attempts+1`, `run_at = now() + backoff(attempts)` với `backoff = [1, 5, 30, 120] phút`, sau lần 5 → `dead`. Đợt 0 đăng ký một handler `'system.noop'` trả về ngay.
+  - `drainOutbox(opts): Promise<{ processed: number; failed: number }>`: claim một lô ngắn trong transaction (`FOR UPDATE SKIP LOCKED`), gán lease/token rồi commit; gọi handler **ngoài transaction**; hoàn tất/retry bằng transaction ngắn, chỉ khi claim token còn khớp. Event được giao theo **at-least-once**; handler nhận khóa idempotency ổn định từ event ID và provider phải dùng khóa đó khi hỗ trợ. Sau crash/lease hết hạn event được giao lại; gửi xong nhưng crash trước khi đánh dấu done có thể gửi lại nếu provider không hỗ trợ idempotency. Event lạ → `dead`; lỗi handler → retry với backoff 1, 5, 30, 120 phút rồi `dead` sau 5 lần. Đợt 0 đăng ký `'system.noop'`.
   - `enqueue(tx, type, payload)` để module khác dùng sau.
-  - `worker.ts`: export default `{ fetch: openNextHandler.fetch, scheduled(event, env, ctx) { ctx.waitUntil(fetch(new URL('/api/cron/tick', env.APP_URL), { method: 'POST', headers: { authorization: 'Bearer ' + env.CRON_SECRET } })) } }`.
-  - `wrangler.jsonc`: `name: kichbansat`, `main: .open-next/worker.js` (hoặc `worker.ts` theo hướng dẫn OpenNext bản đang dùng), `compatibility_flags: ["nodejs_compat"]`, `triggers.crons: ["*/5 * * * *", "30 23 * * *"]`, binding `HYPERDRIVE`, `ASSETS`, vars `APP_URL`; env `preview` và `production` với Hyperdrive id riêng; secrets `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` đặt bằng `wrangler secret put`.
+  - `worker.ts`: `scheduled()` gọi `/api/cron/tick` qua binding nội bộ `SELF.fetch(...)`, không public `APP_URL`; `ctx.waitUntil(...)`. Cron event kiểm tra local trước deploy; Task 13 smoke-test Cron Trigger production.
+  - `wrangler.jsonc`: `name: kichbansat`, `main: .open-next/worker.js` (hoặc `worker.ts` theo hướng dẫn OpenNext bản đang dùng), `compatibility_flags: ["nodejs_compat"]`, `triggers.crons: ["*/5 * * * *", "30 23 * * *"]`, bindings `HYPERDRIVE`, internal self-service, `ASSETS`; disable Hyperdrive query caching initially; env `preview` và `production` với Hyperdrive id riêng; secrets `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` đặt bằng `wrangler secret put`.
   - **Cache của OpenNext (A-1, spec 6.2):** `open-next.config.ts` dùng `defineCloudflareConfig` với incremental cache trên R2, tag cache trên D1 (hoặc Durable Object sharded nếu tài liệu bản đang dùng khuyên), queue trên Durable Object. Tên override và tên binding (hiện là `r2IncrementalCache`, `d1NextTagCache`, `doQueue`; binding `NEXT_INC_CACHE_R2_BUCKET`, `NEXT_TAG_CACHE_D1`, `NEXT_CACHE_DO_QUEUE`) lấy theo tài liệu `@opennextjs/cloudflare` bản đang cài, không chép mù. Mỗi env trỏ bucket `kbs-next-cache-*` và D1 `kbs-tag-cache-*` riêng (Task 0).
-  - `POST /api/revalidate` với `Authorization: Bearer <CRON_SECRET>`: gọi `revalidateTag('content')`, trả `{ ok: true }`; sai → 401. Dùng cho test dưới đây và chạy sau `pnpm db:seed`; đợt 1 thay bằng nút "Đăng thay đổi".
+  - `POST /api/revalidate` với `Authorization: Bearer <CRON_SECRET>`: gọi `revalidateTag('content', { expire: 0 })`, trả `{ ok: true }`; sai → 401. Dùng cho test dưới đây và chạy sau `pnpm db:seed`; đợt 1 thay bằng nút "Đăng thay đổi".
 
-- [ ] **Step 1:** `tests/integration/outbox.test.ts`: enqueue 3 event (`system.noop` ×2, `unknown.type` ×1) → `drainOutbox` trả `{processed: 2, failed: 1}`, event lạ `status='dead'`; gọi `drainOutbox` **song song 2 lần** với 20 event `system.noop` → tổng `processed` = 20, không event nào `done` hai lần (Review Focus 4); `touchHeartbeat` gọi 2 lần song song không ném lỗi.
+- [ ] **Step 1:** `tests/integration/outbox.test.ts`: enqueue 3 event (`system.noop` ×2, `unknown.type` ×1) → event lạ `dead`; gọi drain song song trên 20 event, không event nào bị claim đồng thời; handler chạy ngoài transaction; lỗi retry đúng backoff; hết lease sau crash thì event chạy lại với cùng idempotency key; stale claim không thể ghi đè claim mới. `touchHeartbeat` gọi 2 lần song song không ném lỗi.
 - [ ] **Step 2:** Chạy → FAIL. Viết `outbox.ts`, route.
 - [ ] **Step 3:** Chạy → PASS.
 - [ ] **Step 4:** `tests/e2e/cron.spec.ts`: POST không header → 401; đúng secret → 200 và sau đó `/api/health` có `cronAt` trong 10 giây gần nhất.
-- [ ] **Step 5:** Chạy → PASS. `pnpm dlx @opennextjs/cloudflare build && pnpm wrangler dev` chạy được local, `curl localhost:8787/api/health` → 200 (DB qua `DATABASE_URL` fallback). Nếu OpenNext báo lỗi với API nào của Next, ghi vào `docs/notes/opennext-issues.md` và dùng cách thay thế mà tài liệu OpenNext khuyên.
+- [ ] **Step 5 (Cloudflare, deferred):** `opennextjs-cloudflare build` và `wrangler dev`; xác minh health/DB binding. Nếu OpenNext không hỗ trợ API Next đang dùng, ghi `docs/notes/opennext-issues.md` và theo hướng dẫn tương thích chính thức.
 - [ ] **Step 6:** `tests/e2e/revalidate.spec.ts` (chạy với `E2E_BASE_URL`, ở bước này là `http://localhost:8787` của `wrangler dev`; Task 13 chạy lại trên URL preview): đọc tên Niên Luân trên `/`; đổi `scenarios.name` của nó trong DB qua `withService`; tải lại `/` → **vẫn tên cũ** (đang cache); `POST /api/revalidate` có secret; tải lại `/` → tên mới; cuối test trả tên cũ và revalidate lần nữa. Thêm case POST không secret → 401.
 - [ ] **Step 7:** Chạy → FAIL. Cấu hình cache như Interfaces, viết route revalidate. Kiểm `'use cache'` + `cacheTag` của Task 6 có được OpenNext bản này hỗ trợ không; không thì chuyển Task 6 sang nhánh `unstable_cache` đã ghi sẵn ở đó và ghi lý do vào `docs/notes/opennext-issues.md`.
-- [ ] **Step 8:** Chạy → PASS. Commit `feat(system): cron tick, outbox drain, Workers entry, OpenNext cache`.
+- [ ] **Step 8:** Local core checks pass. Commit `feat(system): cron tick and leased outbox core`; Worker/OpenNext deployment artifacts hoàn tất sau khi có Cloudflare account.
 
 ---
 
 ### Task 12: CI (GitHub Actions)
 
-> **Lưu ý từ review 29/11:** `next build` cần `DATABASE_URL` (trang chủ prerender từ DB), nên job build dùng secret kbs-dev, build prod dùng kbs-prod; test tích hợp và e2e đang tự bỏ qua khi thiếu secret, trong CI phải fail thay vì bỏ qua; `drizzle.config.ts` nên báo lỗi khi thiếu `MIGRATION_DATABASE_URL`; ngân sách JS trang chủ đang ~141 KB nén (ngưỡng 100 KB): cần Nova quyết trước khi bật Lighthouse CI.
+> **Quyết định review 10/12:** mở rộng `vitest.config.ts` và `playwright.config.ts` hiện có, không viết lại. Thiếu DB: local integration skip; same-repo CI fail sớm khi thiếu secrets; PR fork skip job cần secrets kèm thông báo rõ. `MIGRATION_DATABASE_URL` bắt buộc, không fallback sang `DATABASE_URL`. JS ngân sách giữ 100 KB: Task 12 phải giảm JS trước khi bật Lighthouse gate; đo JS tách khỏi ảnh/font. Build CI cần DB secret.
 
 **Files:**
-- Create: `.github/workflows/ci.yml`, `lighthouserc.json`, `vitest.config.ts` (tách project `unit` và `integration`), `playwright.config.ts`
+- Create: `.github/workflows/ci.yml`, `lighthouserc.json`; Modify: `vitest.config.ts` (tách project `unit`/`integration`), `playwright.config.ts` (giữ `vi-VN`, webServer, tuần tự DB)
 
 **Interfaces:**
 - Produces: workflow `ci` chạy trên PR và `main`: `pnpm install --frozen-lockfile` → `typecheck` → `lint` → `vitest run --project unit` → `vitest run --project integration` (secret `DATABASE_URL` của `kbs-dev`, `SUPABASE_*`) → `next build` → `playwright test` (webServer `next start`, secrets `E2E_ADMIN_*`) → `lhci autorun` với assertions: `categories:performance >= 0.9`, `largest-contentful-paint <= 2500` ms (mobile), `total-byte-weight` JS ≤ 100 KB nén (cấu hình `budgets` trong `lighthouserc.json`). Thêm bước `pnpm audit --audit-level high`.
 
-- [ ] **Step 1:** Viết `vitest.config.ts` với 2 project; `integration` skip toàn bộ khi thiếu `DATABASE_URL`. `playwright.config.ts` với `webServer`, `use.locale = 'vi-VN'`, project `mobile` (Pixel 7) và `desktop`.
+- [ ] **Step 1:** Mở rộng Vitest projects; local thiếu DB thì integration skip, CI nội bộ validate secrets và fail sớm, fork PR bỏ qua job phụ thuộc secret với thông báo. Mở rộng Playwright, giữ `webServer`, `vi-VN` và tính tuần tự cho DB tests.
 - [ ] **Step 2:** Viết `ci.yml` và `lighthouserc.json`. Cache pnpm store và Playwright browsers.
-- [ ] **Step 3:** Mở PR thử từ nhánh `ci/bootstrap`: workflow xanh toàn bộ. Nếu Lighthouse fail ngưỡng, sửa trang chủ (ảnh `sizes`, `priority` cho ảnh featured) cho tới khi qua; không nới ngưỡng.
+- [ ] **Step 3:** Tối ưu bundle JavaScript thực tế xuống ≤100 KB nén trước khi bật Lighthouse gate. Chỉnh `sizes`/ảnh cho ngân sách ảnh riêng; dùng prop Next 16 còn hỗ trợ (`preload`, không dùng prop đã deprecated). Không nới ngưỡng JS.
 - [ ] **Step 4:** Commit `ci: typecheck, lint, tests, build, lighthouse budgets`.
 
 ---

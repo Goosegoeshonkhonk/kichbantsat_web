@@ -10,8 +10,8 @@ export function LoginForm({ next }: { next: string | null }) {
     <form action={formAction} className={styles.fields}>
       {next && <input type="hidden" name="next" value={next} />}
       <label className={styles.field}>
-        Email
-        <input name="email" type="email" autoComplete="username" required />
+        Username hoặc email
+        <input name="login" type="text" autoComplete="username" required />
       </label>
       <label className={styles.field}>
         Mật khẩu

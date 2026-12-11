@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { getCachedHomeData } from "../home-data";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -9,8 +8,7 @@ export const metadata: Metadata = {
 
 // Draft for the venue to approve (plan Task 6 step 10, spec 7.2). Not legal advice (spec 7.4).
 export default async function PrivacyPage() {
-  const { venue } = await getCachedHomeData();
-  const contact = venue.hotline ? `gọi hotline ${venue.hotline} hoặc nhắn Messenger của quán` : "nhắn Messenger của quán";
+  const contact = "nhắn Messenger của quán";
 
   return (
     <main className={styles.page}>
@@ -34,6 +32,7 @@ export default async function PrivacyPage() {
           <li>Giữ chỗ và xác nhận ca chơi của bạn.</li>
           <li>Nhắn lịch nhắc, xin cọc và báo khi lịch thay đổi.</li>
           <li>Liên hệ lại khi quán cần đổi giờ hoặc phòng.</li>
+          <li>Giới hạn số lần tra cứu yêu cầu để bảo vệ thông tin đặt chỗ.</li>
         </ul>
         <p>Chúng tôi không bán dữ liệu của bạn và không dùng nó để chạy quảng cáo.</p>
 
@@ -48,6 +47,7 @@ export default async function PrivacyPage() {
           Thông tin đặt chỗ được giữ 24 tháng sau ngày chơi. Sau đó tên và số điện thoại được xoá, quán chỉ giữ số liệu tổng
           như số ca và số khách.
         </p>
+        <p>Để giới hạn thử mã tra cứu, website giữ mã băm IP trong tối đa 24 giờ; không giữ địa chỉ IP thô trong bảng tra cứu.</p>
 
         <h2>Xem hoặc xoá dữ liệu</h2>
         <p>
