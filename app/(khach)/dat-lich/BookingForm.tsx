@@ -1,26 +1,80 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import Script from "next/script";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { formatPlayers } from "@/ui/format";
 import { submitBooking, type BookingActionState } from "./actions";
 import styles from "@/ui/booking.module.css";
+
+type TurnstileOptions = {
+  sitekey: string;
+  action: string;
+  callback: (token: string) => void;
+  "expired-callback": () => void;
+  "error-callback": () => void;
+};
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render(container: HTMLElement, options: TurnstileOptions): string;
+      reset(widgetId: string): void;
+      remove(widgetId: string): void;
+    };
+  }
+}
 
 type LocationOption = { id: string; slug: string; city: string; name: string; npcAvailable: boolean; costumeAvailable: boolean };
 type ScenarioOption = { id: string; slug: string; name: string; playersMin: number; playersMax: number; durationMin: number; durationMax: number };
 type SlotOption = { id: string; locationId: string; scenarioId: string | null; startAt: string; endAt: string; seatsMax: number; seatsHeld: number };
 
-export function BookingForm({ locations, scenarios, scenarioLocationLinks, slots, defaultLocation, defaultScenario, defaultSlot }: {
-  locations: LocationOption[]; scenarios: ScenarioOption[]; scenarioLocationLinks: { scenarioId: string; locationId: string }[]; slots: SlotOption[]; defaultLocation?: string; defaultScenario?: string; defaultSlot?: string;
+export function BookingForm({ locations, scenarios, scenarioLocationLinks, slots, defaultCity, defaultLocation, defaultScenario, defaultSlot }: {
+  locations: LocationOption[]; scenarios: ScenarioOption[]; scenarioLocationLinks: { scenarioId: string; locationId: string }[]; slots: SlotOption[]; defaultCity?: string; defaultLocation?: string; defaultScenario?: string; defaultSlot?: string;
 }) {
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+  const turnstileRef = useRef<HTMLDivElement>(null);
+  const widgetId = useRef<string | null>(null);
+  const wasPending = useRef(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileError, setTurnstileError] = useState(false);
   const initialLocation = locations.find((location) => location.slug === defaultLocation);
   const initialScenario = scenarios.find((scenario) => scenario.slug === defaultScenario);
-  const [city, setCity] = useState(initialLocation?.city ?? "");
+  const [city, setCity] = useState(initialLocation?.city ?? defaultCity ?? "");
   const [locationId, setLocationId] = useState(initialLocation?.id ?? "");
   const [scenarioId, setScenarioId] = useState(initialScenario?.id ?? "");
   const [slotId, setSlotId] = useState(defaultSlot ?? "");
   const [playerCount, setPlayerCount] = useState("");
   const [state, formAction, pending] = useActionState<BookingActionState, FormData>(submitBooking, {});
+
+  function renderTurnstile() {
+    if (!turnstileSiteKey || !window.turnstile || !turnstileRef.current || widgetId.current) return;
+    widgetId.current = window.turnstile.render(turnstileRef.current, {
+      sitekey: turnstileSiteKey,
+      action: "booking",
+      callback: (token) => { setTurnstileToken(token); setTurnstileError(false); },
+      "expired-callback": () => setTurnstileToken(""),
+      "error-callback": () => { setTurnstileToken(""); setTurnstileError(true); },
+    });
+  }
+
+  useEffect(() => {
+    if (wasPending.current && !pending && widgetId.current && window.turnstile) {
+      // A successful submit replaces the form, so its widget is gone: remove it instead of resetting it.
+      if (state.success) {
+        window.turnstile.remove(widgetId.current);
+        widgetId.current = null;
+      } else {
+        window.turnstile.reset(widgetId.current);
+      }
+      setTurnstileToken("");
+    }
+    wasPending.current = pending;
+  }, [pending, state.success]);
+
+  useEffect(() => () => {
+    if (widgetId.current && window.turnstile) window.turnstile.remove(widgetId.current);
+  }, []);
 
   const cityNames = useMemo(() => [...new Set(locations.map((location) => location.city))], [locations]);
   const visibleLocations = locations.filter((location) => !city || location.city === city);
@@ -38,7 +92,17 @@ export function BookingForm({ locations, scenarios, scenarioLocationLinks, slots
     </section>;
   }
 
+  if (locations.length === 0) {
+    return <section className={styles.empty} aria-labelledby="booking-empty-title">
+      <p className={styles.kicker}>LỊCH CHƠI ĐANG ĐƯỢC CẬP NHẬT</p>
+      <h2 id="booking-empty-title">Chưa có cơ sở mở đặt lịch trực tuyến</h2>
+      <p>Nhắn tiệm để được tư vấn kịch bản và lịch chơi phù hợp.</p>
+      <a href="https://www.facebook.com/kichbansat" target="_blank" rel="noopener noreferrer">Nhắn tiệm qua Facebook <span aria-hidden="true">↗</span></a>
+    </section>;
+  }
+
   return <form action={formAction} className={styles.form}>
+    {turnstileSiteKey && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={renderTurnstile} />}
     <label className={styles.trap} aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
     <section className={styles.step}>
       <span className={styles.number}>01</span><div className={styles.stepBody}><h2>Chọn nơi chơi</h2>
@@ -69,8 +133,11 @@ export function BookingForm({ locations, scenarios, scenarioLocationLinks, slots
         <label>Họ tên<input name="name" autoComplete="name" minLength={2} maxLength={120} required /></label>
         <label>Số điện thoại<input name="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="09xx xxx xxx" required /></label>
         <label className={styles.check}><input type="checkbox" name="consent" required /> Tôi đồng ý để tiệm liên hệ xác nhận yêu cầu. <Link href="/chinh-sach-bao-mat">Thông tin dữ liệu</Link></label>
+        {turnstileSiteKey ? <div ref={turnstileRef} aria-label="Xác minh yêu cầu đặt lịch" /> : <p className={styles.error}>Tiệm chưa bật xác minh an toàn. Hiện chưa thể nhận yêu cầu đặt lịch.</p>}
+        {turnstileError && <div><p className={styles.error} role="alert">Chưa xác minh được.</p><button className={styles.verifyRetry} type="button" onClick={() => { if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current); }}>Thử xác minh lại</button></div>}
+        <input type="hidden" name="cf-turnstile-response" value={turnstileToken} />
         <p className={styles.error} aria-live="polite">{state.error}</p>
-        <button className={styles.submit} type="submit" disabled={pending || !filteredSlots.length}>{pending ? "Đang giữ chỗ…" : "Gửi yêu cầu giữ chỗ →"}</button>
+        <button className={styles.submit} type="submit" disabled={pending || !filteredSlots.length || !turnstileSiteKey || !turnstileToken}>{pending ? "Đang giữ chỗ…" : "Gửi yêu cầu giữ chỗ →"}</button>
         <p className={styles.note}>Yêu cầu sẽ ở trạng thái chờ tiệm xác nhận. Giá NPC/trang phục chưa bao gồm trong giá kịch bản.</p>
       </div>
     </section>

@@ -9,7 +9,8 @@ describe("admin content draft validation", () => {
       coverUrl: "http://example.com/cover.jpg", coverAlt: "Ảnh bìa", metaTitle: "", metaDescription: "", status: "draft", genreIds: [], locationIds: [],
     };
     expect(adminContentSchemas.scenario.safeParse(base).success).toBe(false);
-    expect(adminContentSchemas.scenario.safeParse({ ...base, coverUrl: "https://example.com/cover.jpg" }).success).toBe(true);
+    const normalized = adminContentSchemas.scenario.parse({ ...base, coverUrl: "https://example.com/cover.jpg" });
+    expect(adminContentSchemas.scenario.safeParse(normalized).success).toBe(true);
     expect(adminContentSchemas.scenario.safeParse({ ...base, coverUrl: "https://example.com/cover.jpg", playersMin: "7" }).success).toBe(false);
   });
 

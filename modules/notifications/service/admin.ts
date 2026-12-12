@@ -8,7 +8,7 @@ export async function getAdminNotifications() {
   return withService(async (tx) => {
     const [items, logs] = await Promise.all([
       tx.select().from(automations).orderBy(asc(automations.group), asc(automations.key)),
-      tx.select({ automationKey: notificationsLog.automationKey, channel: notificationsLog.channel, status: notificationsLog.status, targetType: notificationsLog.targetType, targetId: notificationsLog.targetId, attempts: notificationsLog.attempts, lastError: notificationsLog.lastError, sentAt: notificationsLog.sentAt, createdAt: notificationsLog.createdAt })
+      tx.select({ automationKey: notificationsLog.automationKey, channel: notificationsLog.channel, status: notificationsLog.status, providerStatus: notificationsLog.providerStatus, targetType: notificationsLog.targetType, targetId: notificationsLog.targetId, attempts: notificationsLog.attempts, lastError: notificationsLog.lastError, sentAt: notificationsLog.sentAt, createdAt: notificationsLog.createdAt })
         .from(notificationsLog).orderBy(desc(notificationsLog.createdAt)).limit(30),
     ]);
     return { automations: items, logs };

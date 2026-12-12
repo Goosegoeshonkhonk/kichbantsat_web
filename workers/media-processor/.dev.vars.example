@@ -1,0 +1,4 @@
+# Copy to .dev.vars and fill with the development Supabase project values.
+SUPABASE_URL=https://<dev-project-ref>.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=
+MEDIA_PROCESSOR_SECRET=replace-with-a-long-random-secret

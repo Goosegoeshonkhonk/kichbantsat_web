@@ -18,7 +18,7 @@ vi.mock("@/lib/supabase/server", () => ({
   getAuthUserId: async () => (await client.auth.getSession()).data.session?.user.id ?? null,
 }));
 
-const { attemptLogin } = await import("@/modules/identity/service/login");
+const { attemptLogin, LOGIN_ERRORS } = await import("@/modules/identity/service/login");
 
 const tag = randomUUID().slice(0, 8);
 const password = randomBytes(12).toString("base64url");
@@ -79,7 +79,7 @@ describe.skipIf(!ready)("attemptLogin against the dev Supabase project", () => {
     freshClient();
     for (let i = 0; i < 10; i++) {
       const r = await attemptLogin({ email: users.locked.email, password: "wrong-password" });
-      expect(r).toEqual({ ok: false, error: "Email hoặc mật khẩu chưa đúng." });
+      expect(r).toEqual({ ok: false, error: LOGIN_ERRORS.wrong });
     }
     const r = await attemptLogin({ email: users.locked.email, password });
     expect(r).toEqual({ ok: false, error: "Tài khoản tạm khoá 15 phút vì đăng nhập sai nhiều lần." });
@@ -117,6 +117,6 @@ describe.skipIf(!ready)("attemptLogin against the dev Supabase project", () => {
   it("gives the same answer for an unknown email as for a wrong password", async () => {
     freshClient();
     const r = await attemptLogin({ email: unknownEmail, password: "wrong-password" });
-    expect(r).toEqual({ ok: false, error: "Email hoặc mật khẩu chưa đúng." });
+    expect(r).toEqual({ ok: false, error: LOGIN_ERRORS.wrong });
   });
 });

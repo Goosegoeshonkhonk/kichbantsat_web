@@ -5,13 +5,15 @@ import { defineConfig, devices } from "@playwright/test";
 config({ path: ".env.local", quiet: true });
 
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+const startCommand = process.env.CI ? "pnpm start" : "pnpm build && pnpm start";
 
-// Minimal for Task 6; Task 12 adds the mobile/desktop projects and CI settings.
+// Use one worker so DB-backed auth tests don't race on the shared dev project.
 export default defineConfig({
   testDir: "tests/e2e",
   use: { baseURL, locale: "vi-VN" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  workers: 1,
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : { command: "pnpm build && pnpm start", url: baseURL, reuseExistingServer: true, timeout: 240_000 },
+    : { command: startCommand, url: baseURL, reuseExistingServer: true, timeout: 240_000 },
 });

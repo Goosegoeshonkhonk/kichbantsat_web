@@ -25,6 +25,7 @@ const TABLES = [
   "booking_access_tokens",
   "slot_templates",
   "booking_lookup_limits",
+  "booking_submit_limits",
   "booking_payments",
   "sessions",
   "automations",
@@ -33,6 +34,7 @@ const TABLES = [
   "content_revisions",
   "media",
   "export_log",
+  "sheet_sync_log",
 ];
 
 // .enableRLS() narrows the table type, so filter at runtime with is() and widen back to PgTable.
@@ -94,6 +96,11 @@ describe("db schema", () => {
     expect(getTableConfig(schema.notificationsLog).indexes.some((index) => index.config.name === "notifications_log_idempotency_unique" && index.config.unique)).toBe(true);
   });
 
+  it("protects Sheet sync audit logs and prevents duplicate event processing", () => {
+    expect(getTableConfig(schema.sheetSyncLogs).enableRLS).toBe(true);
+    expect(getTableConfig(schema.sheetSyncLogs).indexes.some((index) => index.config.name === "sheet_sync_log_event_id_unique" && index.config.unique)).toBe(true);
+  });
+
   it("keeps public publishing records in explicit draft, published, or hidden states", () => {
     for (const table of [schema.contentPages, schema.newsPosts, schema.faqEntries]) {
       expect(table.status.enumValues).toEqual(["draft", "published", "hidden"]);
@@ -105,6 +112,7 @@ describe("db schema", () => {
   it("constrains booking capacity, phone, and consent in the database", () => {
     expect(schema.slots.seatsHeld.columnType).toBe("PgInteger");
     expect(schema.bookings.phone.notNull).toBe(true);
+    expect(schema.bookings.internalNote.notNull).toBe(true);
     const checks = getTableConfig(schema.bookings).checks.map((c) => c.name);
     expect(checks).toContain("bookings_phone_check");
     expect(getTableConfig(schema.slots).checks.map((c) => c.name)).toContain("slots_capacity_check");

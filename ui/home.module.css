@@ -208,6 +208,12 @@
   text-decoration: none;
 }
 
+@media (min-width: 721px) and (max-width: 900px) {
+  .art {
+    right: -24px;
+  }
+}
+
 @media (max-width: 720px) {
   .theatre {
     flex-direction: column;
@@ -243,10 +249,32 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .card {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform var(--duration-hover) var(--ease-out), box-shadow var(--duration-hover) var(--ease-out);
   }
 
+  .primary:active,
+  .secondary:active {
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   .card:hover {
     transform: translateY(-4px);
+  }
+}
+
+.primary,
+.secondary {
+  transition: background-color var(--duration-hover) ease, color var(--duration-hover) ease, transform var(--duration-press) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover {
+    background: color-mix(in srgb, var(--color-primary) 86%, white);
+  }
+
+  .secondary:hover {
+    color: var(--color-primary);
   }
 }

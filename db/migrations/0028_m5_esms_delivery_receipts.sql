@@ -1,0 +1,1 @@
+ALTER TABLE "notifications_log" ADD COLUMN "provider_status" text;

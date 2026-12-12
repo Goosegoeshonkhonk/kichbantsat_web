@@ -3,7 +3,7 @@
 import { requireRole } from "@/lib/auth/require-role";
 import { abortMediaUpload, completeMediaUpload, createMediaUploadTargets } from "@/modules/content";
 
-export async function createMediaUploadTargetsAction(input: { name: string; alt: string; width: number; height: number }) {
+export async function createMediaUploadTargetsAction(input: { name: string; alt: string }) {
   const actor = await requireRole("admin.enter");
   return createMediaUploadTargets(input, actor.staffId);
 }

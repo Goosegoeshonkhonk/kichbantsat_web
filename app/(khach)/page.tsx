@@ -1,7 +1,7 @@
-import Image from "next/image";
 import { io } from "next/cache";
 import Link from "next/link";
 import { ScriptCard } from "@/ui/ScriptCard";
+import { OptimizedImage } from "@/ui/OptimizedImage";
 import styles from "@/ui/home.module.css";
 import { getCachedHomeData } from "./home-data";
 
@@ -15,7 +15,7 @@ export default async function HomePage() {
     <main className={styles.page}>
       <section className={styles.theatre} aria-labelledby="theatre-title">
         <div className={styles.art}>
-          <Image
+          <OptimizedImage
             src="/illustrations/story-theatre.webp"
             alt="Sân khấu giấy mở ra từ một cuốn sách, nối những thế giới cổ trang, bí ẩn và tình cảm bằng sợi chỉ đỏ."
             width={1536}

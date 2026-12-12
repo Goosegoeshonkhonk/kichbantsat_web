@@ -2,9 +2,11 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, asc, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
 import { withService } from "@/db/client";
 import { enqueue } from "@/modules/system";
-import { auditLog, bookingAccessTokens, bookingLookupLimits, bookings, locations, rooms, scenarioLocations, scenarios, slotTemplates, slots } from "@/db/schema";
+import { enqueueSheetsSync } from "@/modules/exports";
+import { auditLog, bookingAccessTokens, bookingLookupLimits, bookingSubmitLimits, bookings, locations, rooms, scenarioLocations, scenarios, slotTemplates, slots } from "@/db/schema";
 import type { PublicBookingInput } from "@/contracts/booking";
 import { isDurationSupported, isPlayerCountSupported, parseVietnamLocalDateTime } from "../domain/validation";
+import { BOOKING_SUBMIT_WINDOW_MINUTES, isBookingSubmitLimitExceeded } from "../domain/submit-rate-limit";
 
 const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 function makeCode() {
@@ -62,11 +64,18 @@ export async function listBookingsNeedingContact(locationId?: string) {
 
 export async function resolveBookingContact(bookingId: string, actorStaffId: string, decision: "confirm" | "cancel") {
   return withService(async (tx) => {
+    const [booking] = await tx.select({ slotId: bookings.slotId }).from(bookings).where(eq(bookings.id, bookingId));
+    if (!booking) return false;
+    // Serialize readiness-changing booking updates with exportSession on the parent slot.
+    const [lockedSlot] = await tx.select({ id: slots.id }).from(slots).where(eq(slots.id, booking.slotId)).for("update");
+    if (!lockedSlot) return false;
+
     if (decision === "confirm") {
       const rows = await tx.update(bookings).set({ status: "confirmed" }).where(and(eq(bookings.id, bookingId), eq(bookings.status, "awaiting_contact"))).returning({ id: bookings.id, code: bookings.code });
       if (rows[0]) {
         await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "bookings", rowId: bookingId, action: "confirm_contact", after: { status: "confirmed" } });
         await enqueue(tx, "notification.dispatch", { automationKey: "booking_confirmed", targetType: "booking", targetId: rows[0].id }, `booking_confirmed:${rows[0].id}`);
+        await enqueueSheetsSync(tx, "booking", rows[0].id);
       }
       return rows.length > 0;
     }
@@ -74,6 +83,7 @@ export async function resolveBookingContact(bookingId: string, actorStaffId: str
     if (!rows[0]) return false;
     await tx.update(slots).set({ seatsHeld: sql`greatest(0, ${slots.seatsHeld} - ${rows[0].playerCount})` }).where(eq(slots.id, rows[0].slotId));
     await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "bookings", rowId: bookingId, action: "cancel_contact", after: { status: "cancelled" } });
+    await enqueueSheetsSync(tx, "booking", bookingId);
     return true;
   });
 }
@@ -169,10 +179,20 @@ export async function closeOpenSlot(slotId: string, actorStaffId: string) {
   });
 }
 
-export type CreatePublicBookingResult = { ok: true; code: string; token: string } | { ok: false; reason: "invalid" | "unavailable" | "full" };
+export type CreatePublicBookingResult = { ok: true; code: string; token: string } | { ok: false; reason: "invalid" | "unavailable" | "full" | "rate_limited" };
 
-export async function createPublicBooking(input: PublicBookingInput): Promise<CreatePublicBookingResult> {
+export async function createPublicBooking(input: PublicBookingInput, clientKey: string): Promise<CreatePublicBookingResult> {
   return withService(async (tx) => {
+    const [limit] = await tx.insert(bookingSubmitLimits).values({ key: clientKey, attempts: 1 })
+      .onConflictDoUpdate({
+        target: bookingSubmitLimits.key,
+        set: {
+          attempts: sql`case when ${bookingSubmitLimits.windowStart} < now() - (${BOOKING_SUBMIT_WINDOW_MINUTES} * interval '1 minute') then 1 else ${bookingSubmitLimits.attempts} + 1 end`,
+          windowStart: sql`case when ${bookingSubmitLimits.windowStart} < now() - (${BOOKING_SUBMIT_WINDOW_MINUTES} * interval '1 minute') then now() else ${bookingSubmitLimits.windowStart} end`,
+        },
+      }).returning({ attempts: bookingSubmitLimits.attempts });
+    if (isBookingSubmitLimitExceeded(limit.attempts)) return { ok: false, reason: "rate_limited" };
+
     const [location] = await tx.select({ id: locations.id, active: locations.active, npcAvailable: locations.npcAvailable, costumeAvailable: locations.costumeAvailable })
       .from(locations).where(eq(locations.id, input.locationId));
     const [scenario] = await tx.select({ id: scenarios.id, playersMin: scenarios.playersMin, playersMax: scenarios.playersMax, durationMax: scenarios.durationMax, status: scenarios.status })
@@ -201,6 +221,7 @@ export async function createPublicBooking(input: PublicBookingInput): Promise<Cr
       status: "awaiting_contact", consentAt: new Date(), consentTextVersion: "booking-consent-v1",
     }).returning({ id: bookings.id });
     await tx.insert(bookingAccessTokens).values({ bookingId: booking.id, tokenHash, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) });
+    await enqueueSheetsSync(tx, "booking", booking.id);
     await enqueue(tx, "notification.dispatch", { automationKey: "booking_received", targetType: "booking", targetId: booking.id }, `booking_received:${booking.id}`);
     return { ok: true, code, token };
   });
@@ -241,6 +262,7 @@ export async function issueBookingAccessToken(code: string, phone: string, clien
 export async function pruneBookingLookupLimits() {
   return withService(async (tx) => {
     const rows = await tx.delete(bookingLookupLimits).where(sql`${bookingLookupLimits.windowStart} < now() - interval '24 hours'`).returning({ key: bookingLookupLimits.key });
+    await tx.delete(bookingSubmitLimits).where(sql`${bookingSubmitLimits.windowStart} < now() - interval '24 hours'`);
     await tx.delete(bookingAccessTokens).where(sql`${bookingAccessTokens.expiresAt} < now()`);
     return rows.length;
   });

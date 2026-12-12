@@ -145,3 +145,13 @@ Final: minor (deferred): home-data has no explicit cacheLife (build shows Revali
 Final: minor (deferred): next build needs DATABASE_URL (prerenders / from the DB) — Task 12/13 must give CI kbs-dev and prod build kbs-prod; fork PRs cannot build.
 Final: minor (deferred): bootstrap-admin does not reactivate a deactivated staff row; only successful logins are audited (spec 7.1: every login); normalizeVnPhone rejects "+84 0912…" and "0084…".
 Final: note for Task 11 (reviewer recommendations): db/client needs a client per request on Workers; check Hyperdrive query caching cannot serve one user's RLS-scoped results to another (disable caching if unsure) and its guidance on transaction vs session pooler; escalate JS 141 KB vs 100 KB budget with Nova now.
+
+## 12/12/2026 · Bản demo local
+
+Ruling: applied migrations 0030–0031 to the shared dev DB on Nova's explicit go-ahead — integration tests needed `bookings.internal_note` and `sheet_sync_log` — cost if wrong: none beyond dev; both are additive.
+Fixed: Sheets inbound replay echoed the replayed (stale) internal note instead of the note stored in the DB — integration sheets-sync "ignores a replay" RED → GREEN; suite 30/30.
+Ruling: demo data lives in the dev DB as separate `demo-` locations and news (pnpm demo:apply / demo:remove), not by activating the prototype seed rows — removal must never touch seed or admin rows — cost if wrong: two sets of similarly named locations in dev (the seed ones stay inactive).
+Ruling: sample bookings are inserted directly, without outbox events — nothing may ever be sent to the sample phone numbers — cost if wrong: those three bookings never appear in notification logs.
+Ruling: guest pages show a "Bản demo" note whenever APP_ENV is not "production", missing APP_ENV included — a demo must never pass as the real schedule — cost if wrong: a prod build without APP_ENV shows the note (visible, quickly fixed).
+Ruling: motion follows Emil Kowalski's rules (ease-out cubic-bezier(0.23,1,0.32,1), ≤300 ms, transform/opacity only, hover behind (hover: hover) and (pointer: fine), scale(0.97) press, reduced motion keeps fades) via ui/motion.css tokens kept outside tokens.css — tokens.css must mirror DESIGN.md — cost if wrong: motion tokens are not yet documented in DESIGN.md.
+Ruling: hosting stays H-1 (Workers Paid) in the spec; Nova wants to try Workers Free first and optimize only routes that exceed 10 ms CPU, measured on a deployed Worker — local Wrangler cannot measure CPU — cost if wrong: dynamic routes (booking, portal) may still exceed and need the 5 USD plan.

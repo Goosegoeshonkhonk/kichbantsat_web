@@ -44,9 +44,20 @@
   align-items: center;
 }
 
-.nav a:hover,
-.footerLinks a:hover {
-  color: var(--color-text);
+.nav a,
+.footerLinks a {
+  transition: color var(--duration-hover) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav a:hover,
+  .footerLinks a:hover {
+    color: var(--color-text);
+  }
+
+  .book:hover {
+    background: color-mix(in srgb, var(--color-primary) 86%, white);
+  }
 }
 
 .book {
@@ -109,4 +120,36 @@
     padding: 0 12px;
     font-size: 13px;
   }
+}
+
+.book {
+  transition: background-color var(--duration-hover) ease, transform var(--duration-press) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .book:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Shown outside production (lib/demo.ts): demo data must never pass as the venue's real schedule. */
+.demoNotice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 7px var(--space-md);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.demoNotice strong {
+  color: var(--color-primary);
+  font: 600 11px/1.9 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
 }

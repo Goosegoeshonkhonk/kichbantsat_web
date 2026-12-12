@@ -19,10 +19,10 @@ test.describe("staff portal login", () => {
 
   test("a wrong password says so and stays on the login page", async ({ page }) => {
     await page.goto("/nhan-vien/dang-nhap");
-    await page.getByLabel("Email").fill(email!);
+    await page.getByLabel("Username hoặc email").fill(email!);
     await page.getByLabel("Mật khẩu").fill("not-the-password");
     await page.getByRole("button", { name: "Đăng nhập" }).click();
-    await expect(page.getByText("Email hoặc mật khẩu chưa đúng.")).toBeVisible();
+    await expect(page.getByText("Username/email hoặc mật khẩu chưa đúng.")).toBeVisible();
     await expect(page).toHaveURL(/\/nhan-vien\/dang-nhap/);
   });
 

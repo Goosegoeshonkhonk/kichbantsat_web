@@ -11,9 +11,19 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "db:seed": "tsx db/seed/run.ts",
-    "bootstrap-admin": "tsx db/scripts/bootstrap-admin.ts"
+    "bootstrap-admin": "tsx db/scripts/bootstrap-admin.ts",
+    "media:dev": "wrangler dev --config workers/media-processor/wrangler.jsonc --ip 127.0.0.1 --port 8788",
+    "media:deploy": "wrangler deploy --config workers/media-processor/wrangler.jsonc",
+    "cf:build": "node scripts/build-cloudflare.mjs",
+    "cf:preview": "node scripts/run-cloudflare-local.mjs preview",
+    "cf:types": "wrangler types --env-interface CloudflareEnv --include-runtime=false worker-configuration.d.ts",
+    "db:check-schema": "tsx db/scripts/check-schema.ts",
+    "demo:apply": "tsx db/scripts/demo-data.ts apply",
+    "demo:remove": "tsx db/scripts/demo-data.ts remove"
   },
   "dependencies": {
+    "@cf-wasm/photon": "0.1.27",
+    "@jsquash/webp": "1.5.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "drizzle-orm": "^0.45.4",
@@ -24,6 +34,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "1.20.20",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^20",
@@ -39,7 +50,8 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.172.1"
   },
   "packageManager": "pnpm@12.23.0"
 }

@@ -68,6 +68,7 @@ export const notificationsLog = pgTable("notifications_log", {
   status: text("status", { enum: NOTIFICATION_STATUSES }).notNull(),
   attempts: integer("attempts").notNull().default(1),
   providerMessageId: text("provider_message_id"),
+  providerStatus: text("provider_status"),
   lastError: text("last_error"),
   sentAt: timestamp("sent_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

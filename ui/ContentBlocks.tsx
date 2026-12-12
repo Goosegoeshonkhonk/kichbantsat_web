@@ -13,8 +13,8 @@ export function renderContentBlocks(blocks: SafeContentBlock[]): ReactNode[] {
         const items = Array.isArray(block.items) ? block.items.filter((item): item is string => typeof item === "string" && item.trim().length > 0) : [];
         return items.length ? [<ul key={key}>{items.map((item, itemIndex) => <li key={`${key}-${itemIndex}`}>{item}</li>)}</ul>] : [];
       }
-      case "paragraph":
-      default: return text ? [<p key={key}>{text}</p>] : [];
+      case "paragraph": return text ? [<p key={key}>{text}</p>] : [];
+      default: return [];
     }
   });
 }

@@ -13,9 +13,14 @@ function supabaseAdmin() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
-export async function listStaffAccounts() {
-  return withService((tx) => tx.select({ id: staff.id, name: staff.name, username: staff.username, active: staff.active, role: staffRoles.role, locationId: staffRoles.locationId, locationName: locations.name })
-    .from(staff).leftJoin(staffRoles, eq(staffRoles.staffId, staff.id)).leftJoin(locations, eq(locations.id, staffRoles.locationId)).orderBy(asc(staff.name)));
+export async function listStaffAccounts(locationId?: string) {
+  return withService((tx) => {
+    const query = tx.select({ id: staff.id, name: staff.name, username: staff.username, active: staff.active, role: staffRoles.role, locationId: staffRoles.locationId, locationName: locations.name })
+      .from(staff).leftJoin(staffRoles, eq(staffRoles.staffId, staff.id)).leftJoin(locations, eq(locations.id, staffRoles.locationId));
+    return locationId
+      ? query.where(eq(staffRoles.locationId, locationId)).orderBy(asc(staff.name))
+      : query.orderBy(asc(staff.name));
+  });
 }
 
 export async function listStaffLocations() {

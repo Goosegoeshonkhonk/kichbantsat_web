@@ -6,8 +6,8 @@
 .newsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 38px 26px; }
 .newsCard { min-width: 0; color: inherit; text-decoration: none; }
 .newsImage { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #242021; }
-.newsImage img { width: 100%; height: 100%; object-fit: cover; transition: transform .45s cubic-bezier(.2,.7,.2,1); }
-.newsCard:hover .newsImage img { transform: scale(1.035); }
+.newsImage img { width: 100%; height: 100%; object-fit: cover; transition: transform 300ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .newsCard:hover .newsImage img { transform: scale(1.035); } }
 .newsDate { margin: 17px 0 8px; color: var(--color-text-muted); font: 12px/1.4 var(--font-mono); }
 .newsCard h2 { margin: 0; color: var(--color-text); font: 600 clamp(25px, 3.5vw, 38px)/1.08 var(--font-display); }
 .newsCard p:last-child { margin: 10px 0 0; color: var(--color-text-muted); line-height: 1.65; }

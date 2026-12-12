@@ -8,6 +8,7 @@ export async function GET(request: Request) {
     entity: params.get("entity") ?? "",
     fromDate: params.get("from") ?? "",
     toDate: params.get("to") ?? "",
+    locationId: params.get("coSo") || undefined,
   }, actor.staffId);
   if (!result.ok) return Response.json({ error: result.error }, { status: 400, headers: { "Cache-Control": "no-store" } });
 
