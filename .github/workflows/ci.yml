@@ -30,7 +30,12 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test --project unit
-      - run: pnpm exec drizzle-kit check
+      # drizzle-kit check only compares migration files and never connects, but drizzle.config.ts
+      # requires a URL. This job has no secrets, so give it an address that cannot be reached.
+      - name: Check migration files
+        run: pnpm exec drizzle-kit check
+        env:
+          MIGRATION_DATABASE_URL: postgresql://ci:ci@127.0.0.1:1/offline-check
       - run: pnpm audit --audit-level high
 
   fork-notice:
