@@ -102,6 +102,59 @@
       "vars": {
         "APP_ENV": "preview"
       }
+    },
+    // Production on Workers Paid, backed by the kbs-prod Supabase project in Singapore. Deployed only by
+    // .github/workflows/deploy.yml. The zero ids are placeholders: replace them with the resources made
+    // in docs/runbooks/trien-khai-production.md, or the deploy fails because they do not exist.
+    "production": {
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "kichbansat-production"
+        }
+      ],
+      "hyperdrive": [
+        {
+          // kbs-prod: Supabase session pooler (5432), query caching disabled.
+          "binding": "HYPERDRIVE",
+          "id": "00000000000000000000000000000000"
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "NEXT_INC_CACHE_KV",
+          "id": "00000000000000000000000000000000"
+        }
+      ],
+      "d1_databases": [
+        {
+          "binding": "NEXT_TAG_CACHE_D1",
+          "database_name": "kbs-tag-cache-prod",
+          "database_id": "00000000-0000-0000-0000-000000000000"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "NEXT_CACHE_DO_QUEUE",
+            "class_name": "DOQueueHandler"
+          }
+        ]
+      },
+      // Same schedules as the top level. Both call /api/cron/tick: heartbeat, slot generation, due
+      // reminders, the nightly Sheets reconciliation when it is due, and the outbox drain.
+      "triggers": {
+        "crons": ["*/5 * * * *", "30 23 * * *"]
+      },
+      // Once the domain is on Cloudflare, attach it here (a Workers Custom Domain creates the DNS record
+      // and the certificate), then set workers_dev to false:
+      // "routes": [{ "pattern": "kichbansat.vn", "custom_domain": true }],
+      "observability": {
+        "enabled": true
+      },
+      "vars": {
+        "APP_ENV": "production"
+      }
     }
   }
 }

@@ -3,5 +3,11 @@
   "name": "kbs-media-processor",
   "main": "./index.ts",
   "compatibility_date": "2026-12-11",
-  "workers_dev": true
+  "workers_dev": true,
+  "env": {
+    // Production: reads and writes the kbs-prod Storage bucket. Set its secrets once with
+    //   pnpm exec wrangler secret put <NAME> --config workers/media-processor/wrangler.jsonc --env production
+    // for SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and MEDIA_PROCESSOR_SECRET.
+    "production": {}
+  }
 }

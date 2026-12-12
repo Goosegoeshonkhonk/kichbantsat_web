@@ -10,7 +10,7 @@ Repo gồm hai phần:
 
 **Đọc trước:** [`docs/notes/dot-0-kien-thuc.md`](docs/notes/dot-0-kien-thuc.md): trạng thái, bản đồ code, cách cài và chạy, biến môi trường, quy ước bắt buộc, kiến thức Next 16 / Supabase, việc để lại.
 
-Trạng thái 29/11/2026: Đợt 0 xong Task 1–10 (PR #1). Task 11–15 (cron, deploy Cloudflare Workers, CI, backup) chờ tài khoản Cloudflare.
+Trạng thái 12/12/2026: code M2–M7 đã vào `main`; bản demo chạy trên Workers Free (`pnpm deploy:preview`). Production đã có cấu hình và workflow nhưng chưa deploy: làm theo [`docs/runbooks/trien-khai-production.md`](docs/runbooks/trien-khai-production.md) (tài khoản, secret, tên miền, rollback) và [`docs/runbooks/khoi-phuc-backup.md`](docs/runbooks/khoi-phuc-backup.md) (backup hằng đêm, khôi phục).
 
 Cần Node 20 trở lên, pnpm, và `.env.local` (chép từ `.env.example`, trỏ tới Supabase dev). Để thư mục dự án ngoài `~/Documents` và `~/Desktop` nếu hai thư mục đó đồng bộ iCloud.
 
