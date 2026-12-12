@@ -4,7 +4,7 @@ import type { StaffAccountInput } from "@/contracts/staff";
 import { withService } from "@/db/client";
 import { auditLog, locations, staff, staffRoles } from "@/db/schema";
 
-const STAFF_EMAIL_DOMAIN = "staff.kichbansat.vn";
+export const STAFF_EMAIL_DOMAIN = "staff.kichbansat.vn";
 
 function supabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -6,7 +6,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import type { Principal } from "../domain/authorize";
 import { isLocked, nextLockoutState } from "../domain/lockout";
 import { getLockout, recordFailure, saveLockout } from "../repo/login-attempts";
-import { findStaffByAuthUser } from "../repo/staff";
+import { findStaffByAuthUser, findStaffEmailByUsername } from "../repo/staff";
+import { STAFF_EMAIL_DOMAIN } from "./staff-admin";
 
 export const LOGIN_ERRORS = {
   wrong: "Username/email hoặc mật khẩu chưa đúng.",
@@ -19,6 +20,18 @@ export type LoginResult = { ok: true; principal: Principal } | { ok: false; erro
 
 // Store a hash, not the email, in login_attempts (spec 7.2: no personal data where it is not needed).
 const hashEmail = (email: string) => createHash("sha256").update(email).digest("hex");
+
+/**
+ * Turns what the login form received into the email to sign in with. An email is kept as typed.
+ * A username is looked up, because bootstrap-admin keeps the admin's real email; an unknown one maps
+ * to the staff domain the portal uses, so a wrong guess still counts toward that account's lockout.
+ */
+export async function resolveLoginEmail(login: string): Promise<string> {
+  const value = login.trim().toLowerCase();
+  if (value.includes("@")) return value;
+  const email = await withService((tx) => findStaffEmailByUsername(tx, value));
+  return email?.toLowerCase() ?? `${value}@${STAFF_EMAIL_DOMAIN}`;
+}
 
 /**
  * Staff login (spec 7.1). Does not redirect and does not import Next: the Server Action does that.

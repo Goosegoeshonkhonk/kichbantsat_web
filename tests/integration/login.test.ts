@@ -18,14 +18,16 @@ vi.mock("@/lib/supabase/server", () => ({
   getAuthUserId: async () => (await client.auth.getSession()).data.session?.user.id ?? null,
 }));
 
-const { attemptLogin, LOGIN_ERRORS } = await import("@/modules/identity/service/login");
+const { attemptLogin, LOGIN_ERRORS, resolveLoginEmail } = await import("@/modules/identity/service/login");
 
 const tag = randomUUID().slice(0, 8);
 const password = randomBytes(12).toString("base64url");
-const users = {
+const users: Record<string, { email: string; active: boolean; username?: string }> = {
   locked: { email: `lock-${tag}@example.test`, active: true },
   inactive: { email: `inactive-${tag}@example.test`, active: false },
   admin: { email: `admin-${tag}@example.test`, active: true },
+  // bootstrap-admin keeps a real email and adds a username, unlike accounts made in the portal.
+  named: { email: `named-${tag}@example.test`, active: true, username: `named-${tag}` },
 };
 const unknownEmail = `nobody-${tag}@example.test`;
 const extraEmails: string[] = [];
@@ -40,7 +42,7 @@ describe.skipIf(!ready)("attemptLogin against the dev Supabase project", () => {
       if (error) throw error;
       const staffId = randomUUID();
       await withService(async (tx) => {
-        await tx.insert(staff).values({ id: staffId, authUserId: data.user.id, name: `Test ${u.email}`, email: u.email, active: u.active });
+        await tx.insert(staff).values({ id: staffId, authUserId: data.user.id, name: `Test ${u.email}`, email: u.email, username: u.username, active: u.active });
         await tx.insert(staffRoles).values({ staffId, role: "admin" });
       });
       created.push({ authId: data.user.id, staffId, email: u.email });
@@ -118,5 +120,17 @@ describe.skipIf(!ready)("attemptLogin against the dev Supabase project", () => {
     freshClient();
     const r = await attemptLogin({ email: unknownEmail, password: "wrong-password" });
     expect(r).toEqual({ ok: false, error: LOGIN_ERRORS.wrong });
+  });
+
+  it("signs in by username when the account keeps a real email, as bootstrap-admin creates it", async () => {
+    freshClient();
+    const email = await resolveLoginEmail(`  ${users.named.username!.toUpperCase()} `);
+    expect(email).toBe(users.named.email);
+    expect(await attemptLogin({ email, password })).toMatchObject({ ok: true, principal: { active: true } });
+  });
+
+  it("keeps a typed email as it is and maps an unknown username to the staff domain", async () => {
+    expect(await resolveLoginEmail(` ${users.admin.email.toUpperCase()} `)).toBe(users.admin.email);
+    expect(await resolveLoginEmail(`ghost-${tag}`)).toBe(`ghost-${tag}@staff.kichbansat.vn`);
   });
 });
