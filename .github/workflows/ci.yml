@@ -91,7 +91,7 @@ jobs:
       - name: Build Cloudflare Worker
         run: pnpm cf:build
       - name: Package Worker without deploying
-        run: pnpm exec wrangler deploy --dry-run
+        run: pnpm exec wrangler deploy --dry-run --env preview
       - uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright

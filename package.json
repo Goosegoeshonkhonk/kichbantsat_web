@@ -16,6 +16,7 @@
     "media:deploy": "wrangler deploy --config workers/media-processor/wrangler.jsonc",
     "cf:build": "node scripts/build-cloudflare.mjs",
     "cf:preview": "node scripts/run-cloudflare-local.mjs preview",
+    "deploy:preview": "node scripts/deploy-preview.mjs",
     "cf:types": "wrangler types --env-interface CloudflareEnv --include-runtime=false worker-configuration.d.ts",
     "db:check-schema": "tsx db/scripts/check-schema.ts",
     "demo:apply": "tsx db/scripts/demo-data.ts apply",

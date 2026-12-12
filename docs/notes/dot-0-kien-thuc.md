@@ -96,6 +96,15 @@ Mật khẩu database chỉ nên gồm chữ và số: ký tự `@ # / :` làm h
 - Admin demo: username `admin` (tạo bằng `bootstrap-admin`, email giả `admin@kichbansat.test`); mật khẩu chỉ Nova giữ.
 - Chạy demo: `pnpm build && pnpm start`; máy cùng Wi‑Fi mở `http://<IP máy>:3000`.
 
+### Bản demo trên Workers Free (12/12)
+
+- Worker `kichbansat-preview` (wrangler env `preview`) trên workers.dev, dùng chung DB `kbs-dev`. Địa chỉ nằm trong `.env.local` (`PREVIEW_SITE_URL`), không ghi vào repo vì subdomain lấy từ tài khoản Cloudflare.
+- Tài nguyên Cloudflare: Hyperdrive `kbs-dev` (session pooler 5432, tắt query cache, 5 kết nối), KV `kbs-next-cache-preview` (incremental cache), D1 `kbs-tag-cache-preview` (tag cache, APAC), Durable Object queue. Chưa bật R2 vì cần thẻ thanh toán.
+- Deploy: `pnpm deploy:preview` (build rồi deploy; `--skip-build` để deploy lại bản build cũ). Script đẩy `SUPABASE_SERVICE_ROLE_KEY` và một `CRON_SECRET` mới qua file tạm 0600 rồi xoá. Bản build **ghi đè `.next`**: muốn chạy lại demo local thì `pnpm build` lại.
+- Turnstile: bản preview không bao giờ dùng khoá thử. Cần widget thật cho hostname workers.dev: site key ghi vào `.env.local` (`PREVIEW_TURNSTILE_SITE_KEY`), secret đặt một lần bằng `pnpm exec wrangler secret put TURNSTILE_SECRET_KEY --env preview`. Thiếu khoá thì form đặt lịch chặn gửi.
+- Preview không có Cron (tránh đua outbox với test integration của CI trên cùng DB). `robots.txt` chặn toàn bộ khi `APP_ENV` khác `production`.
+- CPU đo 12/12 bằng `wrangler tail --format json`: mọi route 15–50 ms khi ấm, cao nhất 240 ms lúc nguội, kể cả `/api/health` (9–12 ms); chưa request nào bị cắt. Chi phí nền của Next.js trên Worker đã quá 10 ms của gói Free.
+
 ---
 
 ## 4. Hạ tầng và tài khoản
