@@ -105,6 +105,14 @@ Mật khẩu database chỉ nên gồm chữ và số: ký tự `@ # / :` làm h
 - Preview không có Cron (tránh đua outbox với test integration của CI trên cùng DB). `robots.txt` chặn toàn bộ khi `APP_ENV` khác `production`.
 - CPU đo 12/12 bằng `wrangler tail --format json`: mọi route 15–50 ms khi ấm, cao nhất 240 ms lúc nguội, kể cả `/api/health` (9–12 ms); chưa request nào bị cắt. Chi phí nền của Next.js trên Worker đã quá 10 ms của gói Free.
 
+### Production (chuẩn bị 12/12, chưa deploy)
+
+- `wrangler.jsonc` có env `production` (Worker `kichbansat-production`, Cron 5 phút, Observability) với id giả `0000…`; Worker ảnh có env `production` riêng.
+- `.github/workflows/deploy.yml`: CI xanh trên `main` → chờ Nova duyệt environment `production` → migrate `kbs-prod` → `db:check-schema` → build → deploy Worker ảnh và site → kiểm `/api/health` trả đúng commit. Tắt cho tới khi biến `PRODUCTION_DEPLOY_ENABLED=true`; từ chối chạy khi còn id giả hoặc site key là khoá thử.
+- `.github/workflows/backup.yml`: 02:00 giờ VN, `supabase db dump` (roles, schema, data) → R2 `kbs-backups/prod/<ngày>.tar.gz`, giữ 30 ngày; chạy tay với `restore_drill` để khôi phục thử vào Supabase local trên máy chạy GitHub. Tắt cho tới khi `BACKUP_ENABLED=true`.
+- Các bước tài khoản, secret, tên miền, rollback: `docs/runbooks/trien-khai-production.md`; backup và khôi phục: `docs/runbooks/khoi-phuc-backup.md`. Hyperdrive tạo bằng `node scripts/create-hyperdrive.mjs <tên> <BIẾN_TRONG_.env.local>` (che mật khẩu).
+- Đăng xuất chỉ thoát máy đang dùng (`signOutThisDevice`, scope `local`).
+
 ---
 
 ## 4. Hạ tầng và tài khoản
@@ -197,7 +205,7 @@ Reviewer xác nhận tốt: thiết kế RLS, `withUser` qua pooler, luật ranh
 
 | Việc | Nên làm ở |
 |---|---|
-| Đăng xuất dùng `signOut({ scope: "local" })` và xử lý lỗi (máy tính bảng dùng chung ở quầy) | Sớm, trước khi nhân viên dùng thật |
+| ~~Đăng xuất dùng `signOut({ scope: "local" })` và xử lý lỗi~~ | Đã sửa 12/12 (`signOutThisDevice`) |
 | `error.tsx`/`global-error.tsx` tiếng Việt; `attemptLogin` ném lỗi (trang lỗi tiếng Anh) khi DB sập | M2 |
 | Đặt độ dài mật khẩu tối thiểu 8 trong Supabase, hoặc chỉ kiểm khi tạo mật khẩu (form đăng nhập đang đòi ≥8) | Task 0 |
 | `scenario_genres`/`scenario_locations` dùng `using (true)`: lộ id kịch bản ẩn, cơ sở đóng; helper RLS nằm trong schema `public` | M2 |

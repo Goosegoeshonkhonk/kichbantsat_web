@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { attemptLogin, resolveLoginEmail, safeNextPath } from "@/modules/identity";
+import { attemptLogin, resolveLoginEmail, safeNextPath, signOutThisDevice } from "@/modules/identity";
 
 export type LoginState = { error?: string };
 
@@ -16,6 +16,6 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 
 export async function logout(): Promise<void> {
   const supabase = await createServerSupabase();
-  await supabase.auth.signOut();
+  await signOutThisDevice(supabase.auth);
   redirect("/");
 }

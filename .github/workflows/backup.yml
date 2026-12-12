@@ -1,0 +1,136 @@
+name: Backup production database
+
+# Nightly backup of kbs-prod to the private R2 bucket kbs-backups, kept 30 days (spec 6.4). Supabase
+# Free has no backups of its own. The dump follows Supabase's CLI backup guide: roles, schema and data,
+# packed into one archive per day.
+#
+# A manual run with "restore_drill" also downloads that archive back from R2, restores it into a
+# throwaway local Supabase on the runner and counts rows: the quarterly restore test. The data never
+# leaves the runner and only counts are printed.
+#
+# Nothing runs until the repository variable BACKUP_ENABLED is "true". Setup and the real restore:
+# docs/runbooks/khoi-phuc-backup.md.
+on:
+  schedule:
+    - cron: "0 19 * * *" # 02:00 in Vietnam
+  workflow_dispatch:
+    inputs:
+      restore_drill:
+        description: Also restore this backup into a throwaway local Supabase and count rows
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-production
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Dump kbs-prod to R2
+    if: github.repository == 'Goosegoeshonkhonk/kichbantsat_web' && vars.BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # No required reviewers on this environment: a scheduled job cannot wait for an approval.
+    environment: backup
+    env:
+      R2_BUCKET: kbs-backups
+      R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      # Recent AWS CLI versions add checksums that R2 does not always accept.
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+    steps:
+      - name: Require backup configuration
+        shell: bash
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+        run: |
+          missing=0
+          for name in BACKUP_DATABASE_URL R2_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing backup setting: ${name}"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Dump roles, schema and data
+        shell: bash
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          mkdir -p backup
+          supabase db dump --remote="$BACKUP_DATABASE_URL" -f backup/roles.sql --role-only
+          supabase db dump --remote="$BACKUP_DATABASE_URL" -f backup/schema.sql
+          supabase db dump --remote="$BACKUP_DATABASE_URL" -f backup/data.sql --use-copy --data-only \
+            -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          # A dump that lost the staff logins or the bookings is not a backup.
+          failed=0
+          grep -q '"public"\."bookings"' backup/schema.sql || { echo "::error::schema.sql has no bookings table"; failed=1; }
+          grep -q '"public"\."bookings"' backup/data.sql || { echo "::error::data.sql has no bookings data"; failed=1; }
+          grep -q '"auth"\."users"' backup/data.sql || { echo "::error::data.sql has no auth.users data"; failed=1; }
+          ls -l backup
+          exit "$failed"
+
+      - name: Upload to R2
+        id: upload
+        shell: bash
+        run: |
+          archive="$(date -u +%F).tar.gz"
+          tar -czf "$archive" -C backup roles.sql schema.sql data.sql
+          aws s3 cp "$archive" "s3://${R2_BUCKET}/prod/${archive}" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          aws s3 ls "s3://${R2_BUCKET}/prod/${archive}" --endpoint-url "$R2_ENDPOINT"
+          echo "archive=${archive}" >> "$GITHUB_OUTPUT"
+
+      - name: Delete backups older than 30 days
+        shell: bash
+        run: |
+          cutoff="$(date -u -d '30 days ago' +%F)"
+          aws s3 ls "s3://${R2_BUCKET}/prod/" --endpoint-url "$R2_ENDPOINT" | awk '{print $4}' | while read -r key; do
+            day="${key%%.*}"
+            if [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ && "$day" < "$cutoff" ]]; then
+              aws s3 rm "s3://${R2_BUCKET}/prod/${key}" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+              echo "Deleted ${key}"
+            fi
+          done
+
+      - name: Restore drill into a throwaway local Supabase
+        if: inputs.restore_drill
+        shell: bash
+        env:
+          ARCHIVE: ${{ steps.upload.outputs.archive }}
+        run: |
+          rm -rf backup
+          mkdir -p drill drill-project
+          aws s3 cp "s3://${R2_BUCKET}/prod/${ARCHIVE}" drill.tar.gz --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          tar -xzf drill.tar.gz -C drill
+          cd drill-project
+          supabase init < /dev/null
+          # Auth and Storage stay on: their own migrations create the auth.users and storage tables
+          # the data dump writes into.
+          supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
+          local_db=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          psql --single-transaction --variable ON_ERROR_STOP=1 --quiet \
+            --file ../drill/roles.sql \
+            --file ../drill/schema.sql \
+            --command 'SET session_replication_role = replica' \
+            --file ../drill/data.sql \
+            --dbname "$local_db" > /dev/null
+          counts="$(psql "$local_db" -tA -F ' ' -c 'select (select count(*) from auth.users), (select count(*) from public.staff), (select count(*) from public.bookings), (select count(*) from public.scenarios)')"
+          read -r users staff bookings scenarios <<< "$counts"
+          echo "Restored ${ARCHIVE}: auth.users=${users} staff=${staff} bookings=${bookings} scenarios=${scenarios}"
+          if (( users == 0 || staff == 0 || scenarios == 0 )); then
+            echo "::error::The restored database is missing staff logins or scenarios"
+            exit 1
+          fi
+          supabase stop --no-backup
