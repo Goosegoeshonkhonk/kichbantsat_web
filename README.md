@@ -24,6 +24,10 @@ pnpm dev
 
 Rồi mở `http://localhost:3000` (portal: `/nhan-vien/dang-nhap`). Các lệnh kiểm tra: `pnpm lint` (gồm luật ranh giới module), `pnpm typecheck`, `pnpm test` (gồm test tích hợp trên database dev), `pnpm exec playwright test`, `pnpm build`. Database: `pnpm drizzle-kit migrate`, `pnpm db:seed`, `pnpm bootstrap-admin --email … --name …`.
 
+### Preview Cloudflare và upload ảnh local
+
+Luồng upload ảnh cần chạy app và Worker xử lý ảnh ở hai terminal. `pnpm media:dev` chạy Worker ở cổng 8788; `pnpm cf:build && pnpm cf:preview` chạy website ở cổng 8787. Với preview này, các biến máy chủ dùng bởi Worker phải có trong `.dev.vars` ở thư mục gốc; Worker ảnh dùng `workers/media-processor/.dev.vars`. Chép `.dev.vars.example` thành `.dev.vars` ở thư mục gốc, điền các giá trị từ `.env.local`; chép `workers/media-processor/.dev.vars.example` thành `workers/media-processor/.dev.vars` và dùng chung `MEDIA_PROCESSOR_SECRET`. Không commit hai tệp `.dev.vars`. Preview kết nối Supabase dev, vì vậy chỉ dùng ảnh thử nghiệm và dọn sau khi kiểm tra.
+
 Cấu trúc thư mục và luật import giữa các lớp (`app/`, `modules/`, `lib/`, `db/`, `integrations/`, `ui/`, `contracts/`): xem thiết kế kỹ thuật mục 4.2. Luật được ép bằng `eslint-plugin-boundaries` trong `eslint.config.mjs`.
 
 ## Mở prototype

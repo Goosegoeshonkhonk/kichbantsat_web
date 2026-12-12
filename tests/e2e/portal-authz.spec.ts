@@ -43,7 +43,7 @@ test.describe("portal authorization per page", () => {
 
   test("a GM is sent away from /admin and never receives its content", async ({ page }) => {
     await page.goto("/nhan-vien/dang-nhap");
-    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Username hoặc email").fill(email);
     await page.getByLabel("Mật khẩu").fill(password);
     await page.getByRole("button", { name: "Đăng nhập" }).click();
     await expect(page).toHaveURL(/\/nhan-vien$/);

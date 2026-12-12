@@ -1,10 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
-import { publishDraftAction, saveDraftAction, undoPublishAction } from "./actions";
+import { saveDraftAction } from "./actions";
 import styles from "@/ui/ops.module.css";
 import { renderContentBlocks } from "@/ui/ContentBlocks";
 import { textToBlocks } from "@/contracts/admin-content";
 import { MediaUploadField } from "./MediaUploadField";
+import { ContentPublishControls } from "./ContentPublishControls";
 
 type Entity = "scenario" | "news" | "page" | "faq" | "location" | "site_settings";
 type Props = {
@@ -117,11 +118,10 @@ export function ContentEditor(props: Props) {
         <TextField name="hotline" label="Hotline" value={payload.hotline} /><TextField name="openingHours" label="Giờ mở cửa chung" value={payload.openingHours} /><TextField name="messengerUrl" label="Đường dẫn Messenger HTTPS" value={payload.messengerUrl} /><TextField name="zaloNumber" label="Số Zalo" value={payload.zaloNumber} />
         <label className={styles.field}>Hồ sơ nổi bật<select name="featuredScenarioId" defaultValue={String(payload.featuredScenarioId ?? "")}><option value="">Không chọn</option>{props.scenarioOptions?.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}</select></label>
       </>}
-      <div className={styles.actions}><button className={`${styles.button} ${styles.primary}`}>Lưu bản nháp</button></div>
+      <div className={styles.actions}>
+        <button type="submit" className={`${styles.button} ${styles.primary}`}>Lưu bản nháp</button>
+      </div>
     </form>
-    <section className={styles.actions}>
-      {draftAt && <form action={publishDraftAction}><input type="hidden" name="entityType" value={entityType} /><input type="hidden" name="entityId" value={entityId} /><button className={`${styles.button} ${styles.primary}`}>Đăng thay đổi</button></form>}
-      {latestRevision?.action === "publish" && <form action={undoPublishAction}><input type="hidden" name="entityType" value={entityType} /><input type="hidden" name="entityId" value={entityId} /><button className={styles.button}>Hoàn tác lần đăng gần nhất</button></form>}
-    </section>
+    <ContentPublishControls entityType={entityType} entityId={entityId} canPublish={Boolean(draftAt)} canUndo={latestRevision?.action === "publish"} />
   </main>;
 }

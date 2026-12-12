@@ -8,7 +8,7 @@ type Location = { id: string; city: string; name: string };
 type StaffAccount = { id: string; name: string; username: string | null; active: boolean; role: string | null; locationName: string | null };
 const roleLabels: Record<string, string> = { admin: "Admin", page_duty: "Trực page", gm: "Người dẫn" };
 
-export function StaffManager({ locations, staff }: { locations: Location[]; staff: StaffAccount[] }) {
+export function StaffManager({ locations, staff, selectedLocationId }: { locations: Location[]; staff: StaffAccount[]; selectedLocationId: string }) {
   const [state, action, pending] = useActionState<StaffActionState, FormData>(createStaffAction, {});
   return <>
     <section className={styles.staffCreate}>
@@ -25,7 +25,10 @@ export function StaffManager({ locations, staff }: { locations: Location[]; staf
       </form>
     </section>
     <section className={styles.scheduleList}>
-      <h2>Tài khoản hiện có</h2>
+      <div className={styles.scheduleHeading}><h2>Tài khoản hiện có</h2><form action="/admin/nhan-vien" method="get" className={styles.filterForm}>
+        <label className={styles.field}>Lọc theo cơ sở<select name="coSo" defaultValue={selectedLocationId}><option value="">Tất cả cơ sở</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.city} · {location.name}</option>)}</select></label>
+        <button className={styles.button}>Lọc</button>
+      </form></div>
       {staff.length ? staff.map((account) => <article className={styles.scheduleItem} key={account.id}>
         <div><strong>{account.name} · @{account.username ?? "chưa có username"}</strong><p>{account.role ? roleLabels[account.role] ?? account.role : "Chưa gán vai trò"} · {account.locationName ?? (account.role === "admin" ? "Toàn hệ thống" : "Chưa gán cơ sở")}</p><small>{account.active ? "Đang hoạt động" : "Đã khoá"}</small></div>
         <div className={styles.staffActions}>

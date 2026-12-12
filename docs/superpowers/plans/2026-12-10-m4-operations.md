@@ -11,11 +11,11 @@
 
 - `payments/deposit`: đã có ghi nhận số tiền cọc, miễn cọc, thời điểm/người ghi và lịch sử; không tự quyết định chính sách cọc.
 - `sessions`: đã có kiểm tra năm điều kiện BR-13b (đủ người, tất cả booking xác nhận lịch và cọc hoặc miễn cọc, hồ sơ chốt, DM được gán, phòng được gán), xuất ca có khóa và kiểm tra lại điều kiện trong transaction.
-- Admin gán hồ sơ/DM/phòng; không thể đổi phân công hoặc cọc sau khi ca đã xuất. Kiểm tra trùng ca (BR-53/55) chưa có.
+- Admin gán hồ sơ/DM/phòng; không thể đổi phân công hoặc cọc sau khi ca đã xuất. Chặn chồng giờ của cùng người dẫn/phòng; cảnh báo ca của người dẫn cách dưới 4 giờ và yêu cầu xác nhận lần hai. Xác minh lại ở server khi xác nhận, tuần tự hoá cập nhật cạnh tranh theo người dẫn/phòng.
 - “Ca của tôi” chỉ hiện ca được phân cho tài khoản hiện tại, chỉ hiện bốn số cuối điện thoại và hiển thị link nhóm nếu admin đã thêm.
 - Màn “Cần xử lý” và “Lịch mở bán” có bộ lọc theo cơ sở; màn ca của nhân viên tiếp tục tự giới hạn theo ca được phân công.
-- Danh sách nhân viên/tài khoản và xuất CSV hiện chưa có bộ lọc cơ sở riêng.
-- Cần integration tests RLS, concurrency, gán role và end-to-end trên Supabase dev. UI thu cọc hiện chỉ kiểm tra số tiền/hình thức; cần chốt policy cọc và tăng cường phản hồi lỗi trước khi dùng thật.
+- Danh sách tài khoản nhân viên và trang xuất CSV đã có bộ lọc theo cơ sở; phạm vi CSV được ghi trong `export_log`.
+- Integration suite trên Supabase dev (RLS và concurrency ghi cọc/khóa ca) hiện qua; unit đã bao phủ chặn chồng giờ và cảnh báo khoảng cách ca. Chưa có E2E trọn vòng staff/admin hoặc cơ sở, phòng và lịch thật để diễn tập. Ghi cọc/miễn cọc có phản hồi rõ; vẫn cần chủ quán chốt policy Q-2 trước khi dùng thật.
 
 ## Phụ thuộc
 

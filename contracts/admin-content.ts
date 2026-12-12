@@ -4,8 +4,8 @@ export const CONTENT_ENTITY_TYPES = ["scenario", "news", "page", "faq", "locatio
 export type ContentEntityType = typeof CONTENT_ENTITY_TYPES[number];
 const slug = z.string().trim().min(2).max(140).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const status = z.enum(["draft", "published", "hidden"]);
-const optionalText = (max = 1000) => z.string().trim().max(max).transform((value) => value || null);
-const optionalUrl = z.string().trim().max(2000).refine((value) => !value || /^https:\/\//i.test(value), "Chỉ hỗ trợ URL https.").transform((value) => value || null);
+const optionalText = (max = 1000) => z.preprocess((value) => value === null ? "" : value, z.string().trim().max(max).transform((value) => value || null));
+const optionalUrl = z.preprocess((value) => value === null ? "" : value, z.string().trim().max(2000).refine((value) => !value || /^https:\/\//i.test(value), "Chỉ hỗ trợ URL https.").transform((value) => value || null));
 const optionalInteger = z.preprocess((value) => value === "" || value === null ? null : Number(value), z.number().int().nullable());
 const int = (min: number, max: number) => z.preprocess((value) => Number(value), z.number().int().min(min).max(max));
 

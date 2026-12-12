@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import Image from "next/image";
 import Link from "next/link";
+import { OptimizedImage } from "@/ui/OptimizedImage";
 import { getCachedPublicNews } from "../content-data";
 import styles from "@/ui/publication.module.css";
 
@@ -18,7 +18,7 @@ export default async function NewsPage() {
     <h1>Chuyện ở tiệm</h1>
     <p className={styles.intro}>Tin tức và những câu chuyện được Kịch Bản Sát chia sẻ.</p>
     {posts.length ? <div className={styles.newsGrid}>{posts.map((post) => <Link className={styles.newsCard} href={`/tin-tuc/${post.slug}`} key={post.slug}>
-      <div className={styles.newsImage}><Image src={post.coverUrl || fallbackCover} alt={post.coverAlt || `Minh họa cho ${post.title}`} fill sizes="(max-width: 700px) 100vw, 50vw" /></div>
+      <div className={styles.newsImage}><OptimizedImage src={post.coverUrl || fallbackCover} alt={post.coverAlt || `Minh họa cho ${post.title}`} fill sizes="(max-width: 700px) 100vw, 50vw" /></div>
       {post.publishedAt && <p className={styles.newsDate}>{dateLabel(post.publishedAt)}</p>}
       <h2>{post.title}</h2><p>{post.summary}</p>
     </Link>)}</div> : <p className={styles.empty}>Tiệm chưa có bản tin công khai. Những cập nhật mới sẽ được đăng tại đây.</p>}

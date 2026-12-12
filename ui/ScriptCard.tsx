@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { OptimizedImage } from "@/ui/OptimizedImage";
 import type { ScenarioCard } from "@/contracts/content";
 import { formatDuration, formatPlayers, formatVnd } from "./format";
 import styles from "./home.module.css";
@@ -9,7 +9,7 @@ export function ScriptCard({ scenario: s }: { scenario: ScenarioCard }) {
   return (
     <article className={`${styles.card} surface-paper`} data-testid="script-card">
       <Link href={href} className={styles.cover} aria-label={`Khám phá kịch bản ${s.name}`}>
-        {s.coverUrl && <Image src={s.coverUrl} alt={s.coverAlt || `Bìa ${s.name}`} width={360} height={450} sizes="(max-width: 720px) 96px, 126px" />}
+        {s.coverUrl && <OptimizedImage src={s.coverUrl} alt={s.coverAlt || `Bìa ${s.name}`} width={360} height={450} sizes="(max-width: 720px) 96px, 126px" />}
       </Link>
       <div>
         <div className={styles.tags}>{s.genres.slice(0, 2).join(" · ")}</div>

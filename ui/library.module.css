@@ -29,6 +29,7 @@
 }
 
 .library { min-width: 0; }
+.filterForm { margin: 0; }
 
 .toolbar {
   display: grid;
@@ -52,7 +53,7 @@
 
 .toolbar input,
 .toolbar select,
-.moreFilters select {
+.moreFilterGrid select {
   width: 100%;
   min-height: 46px;
   border: 1px solid #655a58;
@@ -65,9 +66,10 @@
 
 .toolbar input:focus-visible,
 .toolbar select:focus-visible,
-.moreFilters select:focus-visible,
+.moreFilterGrid select:focus-visible,
 .moreButton:focus-visible,
-.clear:focus-visible {
+.clear:focus-visible,
+.applyFilters:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
@@ -85,11 +87,15 @@
   color: var(--color-text);
   font: inherit;
   cursor: pointer;
+  list-style: none;
 }
+.moreButton::-webkit-details-marker { display: none; }
 
 .moreButton span { color: var(--color-accent); font-size: 20px; line-height: 1; }
 
-.moreFilters {
+.moreFilters { min-width: 0; }
+.moreFilters[open] { grid-column: 1 / -1; }
+.moreFilterGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
@@ -97,8 +103,10 @@
   border: 1px solid var(--color-border);
   border-top: 0;
   background: #201d1e;
-  animation: appear .18s ease-out both;
+  animation: appear 200ms var(--ease-out) both;
 }
+.applyFilters { min-height: 46px; padding: 0 16px; border: 1px solid var(--color-accent); border-radius: var(--radius-control); background: var(--color-accent); color: #171313; font: 600 14px/1 var(--font-body); cursor: pointer; }
+.applyFilters span { margin-left: 8px; }
 
 .resultsLine {
   display: flex;
@@ -150,9 +158,11 @@
   .heading { margin-bottom: 24px; }
   .toolbar { grid-template-columns: 1fr; padding: 14px; }
   .search { grid-column: auto; }
-  .moreFilters { grid-template-columns: 1fr; padding: 14px; }
+  .moreFilterGrid { grid-template-columns: 1fr; padding: 14px; }
+  .applyFilters { justify-self: stretch; }
   .grid { grid-template-columns: 1fr; }
   .empty h2 { font-size: 29px; }
 }
 
-@media (prefers-reduced-motion: reduce) { .moreFilters { animation: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .moreFilterGrid { animation-name: fade; } }

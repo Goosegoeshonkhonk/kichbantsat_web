@@ -12,16 +12,17 @@
 - Bảng `automations`, `notifications_log`, khóa dedupe của outbox và RLS admin; catalog ban đầu được tạo ở trạng thái tắt.
 - Port kênh gửi SMS/Telegram và adapter eSMS CSKH / Telegram Bot API; biến môi trường chỉ có tên, không có khóa thật.
 - Giao diện admin xem log, sửa mẫu, bật/tắt; không cho bật nếu kênh mẫu chưa có cấu hình.
-- Dispatch nhận sự kiện tạo booking, xác nhận booking, xuất ca; scheduler queue T−24h/T−1h/T−3h với khóa chống tạo trùng.
+- Dispatch nhận sự kiện tạo booking, xác nhận booking, xuất ca; scheduler queue T−24h/T−1h/T−3h với khóa chống tạo trùng. T−12h/T−2h nhắc nội bộ booking `awaiting_contact` qua Telegram đã được thêm; nếu booking được xác nhận/huỷ sau lúc enqueue thì dispatch bỏ qua.
+- Outbox terminal `dead` tạo một event alert riêng trong cùng transaction; notifier dùng Telegram, retry độc lập và không gửi nội dung booking hay lỗi provider ra nhóm. Integration tests trên DB dev xác nhận drain đồng thời, idempotency, lease recovery, retry có giới hạn và dead-letter. Test provider-crash mô phỏng provider đã nhận tin nhưng worker mất claim trước khi ghi kết quả; lần giao lại dùng cùng idempotency key để provider dedupe.
 - Mẫu tin chỉ dùng dữ liệu booking/slot thật; yêu cầu NPC/trang phục được báo là cần tiệm xác nhận, không tự sinh phí.
 
 ## Còn phải làm
 
-- Hoàn thiện kiểm soát retry/fallback và concurrency trong log; kiểm thử tiến trình chết giữa lúc provider nhận tin và lúc outbox đánh dấu hoàn tất.
-- Thêm nhắc admin T−12h/T−2h booking chưa được liên hệ, endpoint callback eSMS và thông báo dead-letter trong Telegram.
+- Tiếp tục kiểm tra retry/fallback thực tế của từng provider và concurrency khi ghi log; không thể đảm bảo exactly-once ở phía provider nếu provider không hỗ trợ idempotency key.
+- Đã thêm endpoint HTTPS GET callback eSMS; callback URL mang token ngẫu nhiên tối thiểu 32 ký tự theo phê duyệt, token được so sánh constant-time và không ghi vào log ứng dụng. Liên kết `SMSID` để ghi trạng thái cuối vào nhật ký gửi. Cần cấu hình `NEXT_PUBLIC_SITE_URL` HTTPS, `ESMS_CALLBACK_TOKEN` và chạy migration 0028 trên dev trước khi thử provider.
 - Bổ sung link `m.me` và phản hồi Messenger trong đúng cửa sổ; webhook xác thực, nối PSID theo referral sau khi Meta App được cấu hình.
 - Cấu hình Telegram Bot/nhóm và eSMS Brandname/mẫu CSKH; chỉ test gửi sau khi có credentials và được duyệt.
-- Chạy integration test retry/crash/idempotency trên DB dev, kiểm tra callback trạng thái cuối từ eSMS và chính sách lưu số điện thoại/log.
+- Kiểm tra callback trạng thái cuối với provider thật và rà chính sách lưu số điện thoại/log. Telegram/eSMS credentials đang thiếu; không bật automation trước khi có tài khoản, Brandname và mẫu tin được duyệt.
 
 ## Tài liệu nhà cung cấp đã kiểm tra
 

@@ -1,0 +1,2 @@
+ALTER TABLE "bookings" ADD COLUMN "internal_note" text DEFAULT '' NOT NULL;--> statement-breakpoint
+ALTER TABLE "bookings" ADD CONSTRAINT "bookings_internal_note_length_check" CHECK (length("bookings"."internal_note") <= 2000);

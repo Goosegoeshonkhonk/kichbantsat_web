@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { OptimizedImage } from "@/ui/OptimizedImage";
 import { formatDuration, formatPlayers, formatVnd } from "@/ui/format";
 import { getCachedPublicScenario } from "../../content-data";
 import styles from "@/ui/scenario-detail.module.css";
@@ -34,7 +34,7 @@ export default async function ScenarioDetailPage({ params }: Props) {
       </nav>
       <article className={styles.caseFile}>
         <div className={styles.cover}>
-          {scenario.coverUrl ? <Image src={scenario.coverUrl} alt={scenario.coverAlt || `Bìa hồ sơ ${scenario.name}`} width={720} height={900} sizes="(max-width: 760px) 100vw, 42vw" preload /> : <div className={styles.noCover}>Chưa có ảnh bìa</div>}
+          {scenario.coverUrl ? <OptimizedImage src={scenario.coverUrl} alt={scenario.coverAlt || `Bìa hồ sơ ${scenario.name}`} width={720} height={900} sizes="(max-width: 760px) 100vw, 42vw" preload /> : <div className={styles.noCover}>Chưa có ảnh bìa</div>}
           <span className={styles.fileMark}>HỒ SƠ · {scenario.slug.toUpperCase()}</span>
         </div>
         <div className={styles.content}>

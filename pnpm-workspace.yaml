@@ -2,3 +2,9 @@ allowBuilds:
   esbuild: false
   sharp: false
   unrs-resolver: false
+  workerd: true
+
+# cross-spawn < 7.1.1 has command and argument injection advisories (Windows only), pulled in
+# through eslint. Pinning the patched release keeps `pnpm audit --audit-level high` clean in CI.
+overrides:
+  cross-spawn: ^7.1.1

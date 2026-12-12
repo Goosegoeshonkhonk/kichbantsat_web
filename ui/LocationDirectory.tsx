@@ -1,16 +1,10 @@
-"use client";
-
 import Link from "next/link";
-import { useMemo, useSyncExternalStore } from "react";
 import type { PublicLocation } from "@/contracts/content";
-import { getSelectedCity, getServerCity, subscribeToCity } from "./city-store";
 import styles from "./location-pages.module.css";
 
-export function LocationDirectory({ locations }: { locations: PublicLocation[] }) {
-  const city = useSyncExternalStore(subscribeToCity, getSelectedCity, getServerCity);
-
-  const visible = useMemo(() => city ? locations.filter((location) => location.city === city) : locations, [city, locations]);
-  if (!locations.length || !visible.length) {
+export function LocationDirectory({ locations, city }: { locations: PublicLocation[]; city: string | null }) {
+  const visible = city ? locations.filter((location) => location.city === city) : locations;
+  if (!visible.length) {
     return (
       <section className={styles.empty}>
         <span className={styles.stamp}>{city ? "CHƯA MỞ CƠ SỞ" : "ĐANG XÁC MINH"}</span>

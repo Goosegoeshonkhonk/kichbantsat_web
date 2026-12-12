@@ -32,4 +32,6 @@
   .content h1 { font-size: clamp(42px, 12vw, 58px); }
 }
 
-@media (prefers-reduced-motion: no-preference) { .primary { transition: filter .2s ease, transform .2s ease; } .primary:hover { filter: brightness(1.12); transform: translateY(-2px); } }
+.primary { transition: filter var(--duration-hover) ease, transform var(--duration-press) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .primary:hover { filter: brightness(1.12); } }
+@media (prefers-reduced-motion: no-preference) { .primary:active { transform: scale(0.97); } }

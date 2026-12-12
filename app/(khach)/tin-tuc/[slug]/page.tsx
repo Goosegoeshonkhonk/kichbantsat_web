@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { OptimizedImage } from "@/ui/OptimizedImage";
 import { renderContentBlocks } from "@/ui/ContentBlocks";
 import styles from "@/ui/publication.module.css";
 import { getCachedPublicNewsPost } from "../../content-data";
@@ -27,7 +27,7 @@ export default async function NewsDetailPage({ params }: Props) {
     <article>
       <p className={styles.eyebrow}>BẢN TIN KỊCH BẢN SÁT</p><h1>{post.title}</h1>
       <p className={styles.intro}>{post.summary}</p>
-      <div className={styles.newsImage}><Image src={post.coverUrl || fallbackCover} alt={post.coverAlt || `Minh họa cho ${post.title}`} fill sizes="(max-width: 700px) 100vw, 75vw" priority /></div>
+      <div className={styles.newsImage}><OptimizedImage src={post.coverUrl || fallbackCover} alt={post.coverAlt || `Minh họa cho ${post.title}`} fill sizes="(max-width: 700px) 100vw, 75vw" preload /></div>
       <div className={styles.story}>{renderContentBlocks(post.body)}</div>
     </article>
   </main>;

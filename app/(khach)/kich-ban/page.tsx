@@ -9,9 +9,9 @@ export const metadata: Metadata = {
   description: "Tìm câu chuyện nhập vai theo chủ đề, thời lượng, giá và số người chơi.",
 };
 
-export default async function ScenarioLibraryPage() {
+export default async function ScenarioLibraryPage({ searchParams }: PageProps<"/kich-ban">) {
   await io();
-  const scenarios = await getCachedPublicScenarios();
+  const [scenarios, params] = await Promise.all([getCachedPublicScenarios(), searchParams]);
   return (
     <main className={styles.page}>
       <header className={styles.heading}>
@@ -19,7 +19,7 @@ export default async function ScenarioLibraryPage() {
         <h1>Thư viện hồ sơ</h1>
         <p>Chọn một thế giới để bước vào. Mỗi hồ sơ ghi rõ số người, thời lượng và giá tham khảo.</p>
       </header>
-      <ScenarioLibrary scenarios={scenarios} />
+      <ScenarioLibrary scenarios={scenarios} searchParams={params} />
     </main>
   );
 }

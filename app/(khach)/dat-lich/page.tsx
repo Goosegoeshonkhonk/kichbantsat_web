@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
+import { getSelectedCity } from "@/lib/city";
 import { listPublicBookingOptions } from "@/modules/booking";
 import { BookingForm } from "./BookingForm";
 import styles from "@/ui/publication.module.css";
@@ -11,10 +12,12 @@ type Props = PageProps<"/dat-lich">;
 export default async function BookingPage({ searchParams }: Props) {
   await io();
   const query = await searchParams;
-  const options = await listPublicBookingOptions();
+  const [options, selectedCity] = await Promise.all([listPublicBookingOptions(), getSelectedCity()]);
   const defaultLocation = options.locations.find((location) => location.slug === query["co-so"])?.slug;
   const defaultScenario = options.scenarios.find((scenario) => scenario.slug === query["kich-ban"])?.slug;
   const defaultSlot = typeof query.slot === "string" && options.slots.some((slot) => slot.id === query.slot) ? query.slot : undefined;
+  // Start from the city chosen in the header, but only if it has a location open for booking.
+  const defaultCity = options.locations.some((location) => location.city === selectedCity) ? selectedCity ?? undefined : undefined;
   if (query["co-so"] && !defaultLocation) notFound();
   if (query["kich-ban"] && !defaultScenario) notFound();
 
@@ -27,6 +30,7 @@ export default async function BookingPage({ searchParams }: Props) {
       scenarios={options.scenarios}
       scenarioLocationLinks={options.scenarioLocationLinks}
       slots={options.slots.map((slot) => ({ ...slot, startAt: slot.startAt.toISOString(), endAt: slot.endAt.toISOString() }))}
+      defaultCity={defaultCity}
       defaultLocation={defaultLocation}
       defaultScenario={defaultScenario}
       defaultSlot={defaultSlot}

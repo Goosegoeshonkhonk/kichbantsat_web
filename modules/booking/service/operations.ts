@@ -1,9 +1,11 @@
 import { randomBytes } from "node:crypto";
-import { and, asc, eq, gt, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { withService, type Db } from "@/db/client";
 import { enqueue } from "@/modules/system";
+import { enqueueSheetsSync } from "@/modules/exports";
 import { auditLog, bookingPayments, bookings, locations, rooms, scenarioLocations, scenarios, sessions, staff, staffRoles, slots } from "@/db/schema";
 import { getSessionReadiness } from "../domain/session-readiness";
+import { classifyAssignmentConflict } from "../domain/assignment-conflict";
 
 async function readinessForSlot(tx: Db, slotId: string) {
   const [slot] = await tx.select({ id: slots.id, locationId: slots.locationId, partySize: slots.seatsHeld, scenarioConfirmed: slots.scenarioConfirmed, assignedStaffId: slots.assignedStaffId, roomId: slots.roomId, minimumPlayers: scenarios.playersMin })
@@ -34,29 +36,61 @@ export async function getAdminSlotOperations(slotId: string) {
   });
 }
 
-export async function updateSlotAssignments(input: { slotId: string; scenarioId: string; guideId: string; roomId: string }, actorStaffId: string) {
+export type SlotAssignmentResult = { ok: true } | { ok: false; reason: "invalid" | "exported" | "overlap" | "short_guide_gap_confirmation_required" };
+
+export async function updateSlotAssignments(input: { slotId: string; scenarioId: string; guideId: string; roomId: string; confirmShortGuideGap?: boolean }, actorStaffId: string): Promise<SlotAssignmentResult> {
   return withService(async (tx) => {
-    const [slot] = await tx.select({ id: slots.id, locationId: slots.locationId, endAt: slots.endAt, startAt: slots.startAt, seatsMax: slots.seatsMax }).from(slots).where(eq(slots.id, input.slotId)).for("update");
-    if (!slot) return false;
+    const [slot] = await tx.select({ id: slots.id, locationId: slots.locationId, endAt: slots.endAt, startAt: slots.startAt, seatsMax: slots.seatsMax, assignedStaffId: slots.assignedStaffId, roomId: slots.roomId }).from(slots).where(eq(slots.id, input.slotId)).for("update");
+    if (!slot) return { ok: false, reason: "invalid" };
     const [exported] = await tx.select({ id: sessions.id }).from(sessions).where(eq(sessions.slotId, slot.id));
-    if (exported) return false;
+    if (exported) return { ok: false, reason: "exported" };
     const [scenario] = await tx.select({ id: scenarios.id, durationMax: scenarios.durationMax }).from(scenarios).innerJoin(scenarioLocations, eq(scenarioLocations.scenarioId, scenarios.id))
       .where(and(eq(scenarios.id, input.scenarioId), eq(scenarios.status, "published"), eq(scenarioLocations.locationId, slot.locationId)));
     const [guide] = await tx.select({ id: staff.id }).from(staff).innerJoin(staffRoles, eq(staffRoles.staffId, staff.id))
       .where(and(eq(staff.id, input.guideId), eq(staff.active, true), eq(staffRoles.role, "gm"), eq(staffRoles.locationId, slot.locationId)));
     const [room] = await tx.select({ id: rooms.id, capacity: rooms.capacity }).from(rooms).where(and(eq(rooms.id, input.roomId), eq(rooms.locationId, slot.locationId)));
-    if (!scenario || !guide || !room || room.capacity < slot.seatsMax || (slot.endAt.getTime() - slot.startAt.getTime()) / 60_000 < scenario.durationMax) return false;
-    const [conflict] = await tx.select({ id: slots.id }).from(slots).where(and(
-      ne(slots.id, slot.id),
+    if (!scenario || !guide || !room || room.capacity < slot.seatsMax || (slot.endAt.getTime() - slot.startAt.getTime()) / 60_000 < scenario.durationMax) return { ok: false, reason: "invalid" };
+
+    // Serialize competing assignment writes for the same guide/room before querying conflicts.
+    const resourceLocks = [...new Set([
+      ...(slot.assignedStaffId ? [`guide:${slot.assignedStaffId}`] : []),
+      ...(slot.roomId ? [`room:${slot.roomId}`] : []),
+      `guide:${input.guideId}`,
+      `room:${input.roomId}`,
+    ])].sort();
+    for (const resource of resourceLocks) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${resource}, 0))`);
+
+    const candidateEnd = new Date(slot.startAt.getTime() + scenario.durationMax * 60_000);
+    const otherSlots = await tx.select({
+      id: slots.id,
+      startAt: slots.startAt,
+      endAt: slots.endAt,
+      assignedStaffId: slots.assignedStaffId,
+      roomId: slots.roomId,
+      durationMax: scenarios.durationMax,
+    }).from(slots).leftJoin(scenarios, eq(scenarios.id, slots.scenarioId)).where(and(
       eq(slots.status, "open"),
-      lt(slots.startAt, slot.endAt),
-      gt(slots.endAt, slot.startAt),
+      sql`${slots.id} <> ${slot.id}`,
       sql`(${slots.assignedStaffId} = ${input.guideId} or ${slots.roomId} = ${input.roomId})`,
-    )).limit(1);
-    if (conflict) return false;
+    ));
+    let hasShortGuideGap = false;
+    for (const other of otherSlots) {
+      const existingGuideEnd = other.durationMax ? new Date(other.startAt.getTime() + other.durationMax * 60_000) : other.endAt;
+      const guideConflict = classifyAssignmentConflict(
+        { guideId: input.guideId, roomId: null, startAt: slot.startAt, endAt: candidateEnd },
+        { guideId: other.assignedStaffId, roomId: null, startAt: other.startAt, endAt: existingGuideEnd },
+      );
+      const roomConflict = classifyAssignmentConflict(
+        { guideId: null, roomId: input.roomId, startAt: slot.startAt, endAt: slot.endAt },
+        { guideId: null, roomId: other.roomId, startAt: other.startAt, endAt: other.endAt },
+      );
+      if (guideConflict === "overlap" || roomConflict === "overlap") return { ok: false, reason: "overlap" };
+      if (guideConflict === "short_guide_gap") hasShortGuideGap = true;
+    }
+    if (hasShortGuideGap && !input.confirmShortGuideGap) return { ok: false, reason: "short_guide_gap_confirmation_required" };
     await tx.update(slots).set({ scenarioId: input.scenarioId, scenarioConfirmed: true, assignedStaffId: input.guideId, roomId: input.roomId }).where(eq(slots.id, input.slotId));
     await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "slots", rowId: slot.id, action: "assign_session", after: { scenarioId: input.scenarioId, guideId: input.guideId, roomId: input.roomId } });
-    return true;
+    return { ok: true };
   });
 }
 
@@ -64,10 +98,16 @@ export async function recordBookingDeposit(input: { bookingId: string; amount: n
   return withService(async (tx) => {
     const [booking] = await tx.select({ id: bookings.id, slotId: bookings.slotId }).from(bookings).where(and(eq(bookings.id, input.bookingId), sql`${bookings.status} <> 'cancelled'`));
     if (!booking || !Number.isInteger(input.amount) || input.amount <= 0 || input.amount > 1_000_000_000 || input.note.length > 500) return false;
+    // Use the same lock as exportSession so readiness cannot change between its check and export.
+    const [lockedSlot] = await tx.select({ id: slots.id }).from(slots).where(eq(slots.id, booking.slotId)).for("update");
+    if (!lockedSlot) return false;
+    const [currentBooking] = await tx.select({ status: bookings.status }).from(bookings).where(eq(bookings.id, input.bookingId));
+    if (!currentBooking || currentBooking.status === "cancelled") return false;
     const [exported] = await tx.select({ id: sessions.id }).from(sessions).where(eq(sessions.slotId, booking.slotId));
     if (exported) return false;
     await tx.insert(bookingPayments).values({ bookingId: input.bookingId, amount: input.amount, method: input.method, note: input.note, recordedBy: actorStaffId });
     await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "booking_payments", rowId: input.bookingId, action: "deposit_received", after: { amount: input.amount, method: input.method } });
+    await enqueueSheetsSync(tx, "booking", input.bookingId);
     return true;
   });
 }
@@ -76,10 +116,16 @@ export async function setBookingDepositExempt(bookingId: string, exempt: boolean
   return withService(async (tx) => {
     const [booking] = await tx.select({ id: bookings.id, slotId: bookings.slotId }).from(bookings).where(eq(bookings.id, bookingId));
     if (!booking) return false;
+    // Keep deposit exemption and the export readiness check in the same slot-level lock order.
+    const [lockedSlot] = await tx.select({ id: slots.id }).from(slots).where(eq(slots.id, booking.slotId)).for("update");
+    if (!lockedSlot) return false;
     const [exported] = await tx.select({ id: sessions.id }).from(sessions).where(eq(sessions.slotId, booking.slotId));
     if (exported) return false;
     const rows = await tx.update(bookings).set({ depositExempt: exempt }).where(and(eq(bookings.id, bookingId), sql`${bookings.status} <> 'cancelled'`)).returning({ id: bookings.id });
-    if (rows[0]) await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "bookings", rowId: bookingId, action: exempt ? "deposit_exempt" : "deposit_required", after: { depositExempt: exempt } });
+    if (rows[0]) {
+      await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "bookings", rowId: bookingId, action: exempt ? "deposit_exempt" : "deposit_required", after: { depositExempt: exempt } });
+      await enqueueSheetsSync(tx, "booking", bookingId);
+    }
     return rows.length > 0;
   });
 }
@@ -124,6 +170,7 @@ export async function exportSession(slotId: string, actorStaffId: string) {
     const code = `CA-${randomBytes(5).toString("hex").toUpperCase()}`;
     const [created] = await tx.insert(sessions).values({ slotId, code, exportedBy: actorStaffId }).returning({ id: sessions.id });
     await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "sessions", rowId: created.id, action: "export", after: { code } });
+    await enqueueSheetsSync(tx, "session", created.id);
     await enqueue(tx, "notification.dispatch", { automationKey: "session_summary_t3h", targetType: "slot", targetId: slotId }, `session_exported_internal:${created.id}`);
     const activeBookings = await tx.select({ id: bookings.id }).from(bookings).where(and(eq(bookings.slotId, slotId), sql`${bookings.status} <> 'cancelled'`));
     for (const booking of activeBookings) {

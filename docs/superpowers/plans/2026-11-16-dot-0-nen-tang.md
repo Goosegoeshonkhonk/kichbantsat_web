@@ -322,7 +322,7 @@
 
 ### Task 11: Cron tick và outbox drain tối thiểu
 
-> **Quyết định review 10/12:** tách phần chạy và kiểm tra được tại máy khỏi cấu hình Cloudflare. Làm trước outbox/route/schema và contract; chờ tài khoản Cloudflare cho Wrangler, OpenNext bindings/cache, deploy và smoke test production. Trong cùng Task 11, `db/client.ts` phải tạo client theo từng invocation trên Workers (`prepare: true` với Hyperdrive, `prepare: false` cho pooler local); không bật query cache Hyperdrive ban đầu. Forward cả headers từ Supabase SSR `setAll`; đặt `connect_timeout=5`, log lỗi health; gộp thiết lập role/claims trong `withUser`; đặt `cacheLife` rõ cho home data. Kiểm hỗ trợ OpenNext cho `cacheComponents`/`partialPrefetching`; tắt cờ không hỗ trợ. Revalidation dùng `revalidateTag('content', { expire: 0 })`.
+> **Quyết định review 10/12:** tách phần chạy và kiểm tra được tại máy khỏi cấu hình Cloudflare. Làm trước outbox/route/schema và contract; chờ tài khoản Cloudflare cho Wrangler, OpenNext bindings/cache, deploy và smoke test production. Trong cùng Task 11, `db/client.ts` phải tạo client theo từng invocation trên Workers (`prepare: true` với Hyperdrive, `prepare: false` cho pooler local); không bật query cache Hyperdrive ban đầu. Forward cả headers từ Supabase SSR `setAll`; đặt `connect_timeout=5`, log lỗi health; gộp thiết lập role/claims trong `withUser`; đặt cache rõ cho home data. Kiểm hỗ trợ OpenNext cho `cacheComponents`/`partialPrefetching`; tắt cờ không hỗ trợ. Revalidation dùng `revalidateTag('content', { expire: 0 })`.
 
 **Files:**
 - Create locally: `app/api/cron/tick/route.ts`, `app/api/revalidate/route.ts`, `modules/system/service/outbox.ts`, migration/schema updates
@@ -343,9 +343,9 @@
 - [ ] **Step 2:** Chạy → FAIL. Viết `outbox.ts`, route.
 - [ ] **Step 3:** Chạy → PASS.
 - [ ] **Step 4:** `tests/e2e/cron.spec.ts`: POST không header → 401; đúng secret → 200 và sau đó `/api/health` có `cronAt` trong 10 giây gần nhất.
-- [ ] **Step 5 (Cloudflare, deferred):** `opennextjs-cloudflare build` và `wrangler dev`; xác minh health/DB binding. Nếu OpenNext không hỗ trợ API Next đang dùng, ghi `docs/notes/opennext-issues.md` và theo hướng dẫn tương thích chính thức.
+- [x] **Step 5 (local only):** `opennextjs-cloudflare build` và `wrangler dev`; `/api/health` trả `db: ok`, trang chủ và các trang công khai smoke-test trả 200. Cron `scheduled()` với lịch `*/5 * * * *` → service binding → `/api/cron/tick` trả `outcome: ok`, `cronAt` cập nhật; request thiếu token vào Cron/revalidate trả 401, token local vào revalidate trả 200. Queue Durable Object không chạy trong local preview; cần kiểm chứng trên Worker thật.
 - [ ] **Step 6:** `tests/e2e/revalidate.spec.ts` (chạy với `E2E_BASE_URL`, ở bước này là `http://localhost:8787` của `wrangler dev`; Task 13 chạy lại trên URL preview): đọc tên Niên Luân trên `/`; đổi `scenarios.name` của nó trong DB qua `withService`; tải lại `/` → **vẫn tên cũ** (đang cache); `POST /api/revalidate` có secret; tải lại `/` → tên mới; cuối test trả tên cũ và revalidate lần nữa. Thêm case POST không secret → 401.
-- [ ] **Step 7:** Chạy → FAIL. Cấu hình cache như Interfaces, viết route revalidate. Kiểm `'use cache'` + `cacheTag` của Task 6 có được OpenNext bản này hỗ trợ không; không thì chuyển Task 6 sang nhánh `unstable_cache` đã ghi sẵn ở đó và ghi lý do vào `docs/notes/opennext-issues.md`.
+- [x] **Step 7 (local fallback):** OpenNext 1.20.20 cảnh báo Cache Components chưa hỗ trợ đầy đủ; đã tắt `cacheComponents`/`partialPrefetching`, chuyển cache DB công khai sang `unstable_cache` 24 giờ + tag `content`. Lý do và giới hạn ghi tại `docs/notes/opennext-issues.md`. Build/preview đã qua; test end-to-end xuất bản → làm mới cache vẫn cần chạy.
 - [ ] **Step 8:** Local core checks pass. Commit `feat(system): cron tick and leased outbox core`; Worker/OpenNext deployment artifacts hoàn tất sau khi có Cloudflare account.
 
 ---
@@ -360,9 +360,9 @@
 **Interfaces:**
 - Produces: workflow `ci` chạy trên PR và `main`: `pnpm install --frozen-lockfile` → `typecheck` → `lint` → `vitest run --project unit` → `vitest run --project integration` (secret `DATABASE_URL` của `kbs-dev`, `SUPABASE_*`) → `next build` → `playwright test` (webServer `next start`, secrets `E2E_ADMIN_*`) → `lhci autorun` với assertions: `categories:performance >= 0.9`, `largest-contentful-paint <= 2500` ms (mobile), `total-byte-weight` JS ≤ 100 KB nén (cấu hình `budgets` trong `lighthouserc.json`). Thêm bước `pnpm audit --audit-level high`.
 
-- [ ] **Step 1:** Mở rộng Vitest projects; local thiếu DB thì integration skip, CI nội bộ validate secrets và fail sớm, fork PR bỏ qua job phụ thuộc secret với thông báo. Mở rộng Playwright, giữ `webServer`, `vi-VN` và tính tuần tự cho DB tests.
-- [ ] **Step 2:** Viết `ci.yml` và `lighthouserc.json`. Cache pnpm store và Playwright browsers.
-- [ ] **Step 3:** Tối ưu bundle JavaScript thực tế xuống ≤100 KB nén trước khi bật Lighthouse gate. Chỉnh `sizes`/ảnh cho ngân sách ảnh riêng; dùng prop Next 16 còn hỗ trợ (`preload`, không dùng prop đã deprecated). Không nới ngưỡng JS.
+- [x] **Step 1 (phần cục bộ):** Vitest có project `unit`/`integration`; local thiếu DB thì integration skip theo từng suite, CI nội bộ validate secrets và fail sớm, fork PR bỏ qua job cần secrets kèm thông báo. Playwright giữ `vi-VN`, webServer và chỉ một worker để tránh đua DB.
+- [x] **Step 2 (phần cục bộ):** `.github/workflows/ci.yml` chạy local checks, integration, production build, OpenNext Cloudflare build + Wrangler dry-run và e2e; cache pnpm store và Playwright browsers. Chưa thêm Lighthouse config/gate vì bundle chưa đạt ngưỡng. CI có preflight schema read-only; không tự áp migration vào DB; `kbs-dev` cần được cập nhật schema trước để test integration.
+- [ ] **Step 3:** Tối ưu bundle JavaScript thực tế xuống ≤100 KB nén trước khi bật Lighthouse gate. Đo 11/12 sau OpenNext: trang chủ 143.0 KiB gzip, 404 141.6 KiB. Analyzer xác nhận initial client graph 258.7 KiB, trong đó Next.js chiếm 245.0 KiB; app code khoảng 14 KiB. Ngưỡng chưa đạt; không nới gate. Cần quyết định có đổi kiến trúc web khách hay giữ Next.js và điều chỉnh tiêu chí sau khi đo Lighthouse thật.
 - [ ] **Step 4:** Commit `ci: typecheck, lint, tests, build, lighthouse budgets`.
 
 ---

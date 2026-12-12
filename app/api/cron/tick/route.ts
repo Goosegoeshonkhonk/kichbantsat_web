@@ -3,6 +3,7 @@ import { authorizeCronRequest } from "@/lib/auth/cron-secret";
 import { drainOutbox, touchHeartbeat } from "@/modules/system";
 import { generateUpcomingSlots, pruneBookingLookupLimits } from "@/modules/booking";
 import { getNotificationOutboxHandlers, scheduleDueNotifications } from "@/modules/notifications";
+import { enqueueNightlySheetsReconciliation, getGoogleSheetsOutboxHandlers } from "@/modules/exports";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -18,7 +19,11 @@ export async function POST(request: Request) {
     const generatedSlots = await generateUpcomingSlots();
     await pruneBookingLookupLimits();
     const queuedNotifications = await scheduleDueNotifications();
-    const result = await drainOutbox({ limit: 50, handlers: getNotificationOutboxHandlers() });
+    await enqueueNightlySheetsReconciliation();
+    const result = await drainOutbox({
+      limit: 50,
+      handlers: { ...getNotificationOutboxHandlers(), ...getGoogleSheetsOutboxHandlers() },
+    });
     return NextResponse.json({ ...result, generatedSlots, queuedNotifications }, { headers: NO_STORE });
   } catch (error) {
     console.error("Cron tick failed", { name: error instanceof Error ? error.name : "UnknownError" });

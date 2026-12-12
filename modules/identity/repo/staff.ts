@@ -18,3 +18,9 @@ export async function findStaffByAuthUser(tx: Db, authUserId: string): Promise<P
     roles: rows.flatMap((r) => (r.role ? [{ role: r.role, locationId: r.locationId }] : [])),
   };
 }
+
+/** The email a staff member signs in with, found by username, or null. */
+export async function findStaffEmailByUsername(tx: Db, username: string): Promise<string | null> {
+  const [row] = await tx.select({ email: staff.email }).from(staff).where(eq(staff.username, username)).limit(1);
+  return row?.email ?? null;
+}

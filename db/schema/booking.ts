@@ -66,6 +66,7 @@ export const bookings = pgTable(
     scenarioId: uuid("scenario_id").notNull().references(() => scenarios.id, { onDelete: "restrict" }),
     name: text("name").notNull(),
     phone: text("phone").notNull(),
+    internalNote: text("internal_note").notNull().default(""),
     playerCount: integer("player_count").notNull(),
     npcRequested: boolean("npc_requested").notNull().default(false),
     costumeRequested: boolean("costume_requested").notNull().default(false),
@@ -77,6 +78,7 @@ export const bookings = pgTable(
   },
   (t) => [
     check("bookings_phone_check", sql`${t.phone} ~ '^0[0-9]{9}$'`),
+    check("bookings_internal_note_length_check", sql`length(${t.internalNote}) <= 2000`),
     check("bookings_player_count_check", sql`${t.playerCount} >= 1`),
     check("bookings_status_check", sql`${t.status} in ('awaiting_contact', 'confirmed', 'cancelled')`),
     index("bookings_code_idx").on(t.code),
@@ -125,6 +127,12 @@ export const bookingAccessTokens = pgTable(
 ).enableRLS();
 
 export const bookingLookupLimits = pgTable("booking_lookup_limits", {
+  key: text("key").primaryKey(),
+  attempts: integer("attempts").notNull().default(0),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS();
+
+export const bookingSubmitLimits = pgTable("booking_submit_limits", {
   key: text("key").primaryKey(),
   attempts: integer("attempts").notNull().default(0),
   windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),

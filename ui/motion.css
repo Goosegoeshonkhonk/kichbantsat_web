@@ -1,0 +1,13 @@
+/*
+ * Motion tokens (rules from Emil Kowalski's design-engineering skills):
+ * enter/exit and presses ease out, hover and colour use plain ease, UI motion stays under 300 ms,
+ * only transform and opacity move. Hover effects sit behind (hover: hover) and (pointer: fine) so
+ * they never stick on touch screens; under prefers-reduced-motion, fades stay and movement goes.
+ */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --duration-press: 160ms;
+  --duration-hover: 200ms;
+  --duration-enter: 240ms;
+}

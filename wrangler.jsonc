@@ -1,0 +1,107 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kichbansat",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-11",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Top level: local `pnpm cf:preview` only. The ids are placeholders that wrangler dev simulates.
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "kichbansat"
+    }
+  ],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "00000000000000000000000000000000"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "NEXT_INC_CACHE_KV",
+      "id": "00000000000000000000000000000000"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "NEXT_TAG_CACHE_D1",
+      "database_name": "kbs-next-tag-cache-local",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "NEXT_CACHE_DO_QUEUE",
+        "class_name": "DOQueueHandler"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["DOQueueHandler"]
+    }
+  ],
+  "triggers": {
+    "crons": ["*/5 * * * *", "30 23 * * *"]
+  },
+  "vars": {
+    "APP_ENV": "local"
+  },
+  "env": {
+    // Demo on workers.dev (Workers Free), backed by the shared kbs-dev Supabase project.
+    "preview": {
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "kichbansat-preview"
+        }
+      ],
+      "hyperdrive": [
+        {
+          // kbs-dev: Supabase session pooler (5432), query caching disabled, 5 origin connections.
+          "binding": "HYPERDRIVE",
+          "id": "27a2a33985694293a1e46dfbacd0005f"
+        }
+      ],
+      "kv_namespaces": [
+        {
+          "binding": "NEXT_INC_CACHE_KV",
+          "id": "ca3ac0d888924c79bd0277f1c200923d"
+        }
+      ],
+      "d1_databases": [
+        {
+          "binding": "NEXT_TAG_CACHE_D1",
+          "database_name": "kbs-tag-cache-preview",
+          "database_id": "d4369038-9dd7-4d98-9cad-9c00276ba60b"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "NEXT_CACHE_DO_QUEUE",
+            "class_name": "DOQueueHandler"
+          }
+        ]
+      },
+      // No Cron on preview: it shares kbs-dev with CI, and draining the outbox every 5 minutes would
+      // race the integration tests that drain it themselves.
+      "triggers": {
+        "crons": []
+      },
+      "observability": {
+        "enabled": true
+      },
+      "vars": {
+        "APP_ENV": "preview"
+      }
+    }
+  }
+}

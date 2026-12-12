@@ -1,10 +1,20 @@
 import { expect, test } from "@playwright/test";
+import postgres from "postgres";
 
 // Pages the home page links to that later milestones build (M2 web khách, M3 đặt lịch). Next
 // prefetches visible links, so until then those requests 404. Any other 404 fails the test.
 const NOT_BUILT_YET = /^\/(kich-ban|tin-tuc|ve-chung-toi|dat-lich|hoi-dap|coc-va-huy)(\/|$)/;
 
 test("home page lists the published scenarios from the database", async ({ page }) => {
+  const sql = postgres(process.env.DATABASE_URL!, { prepare: false, max: 1 });
+  let publishedNames: string[];
+  try {
+    const rows = await sql<{ name: string }[]>`select name from scenarios where status = 'published'`;
+    publishedNames = rows.map((row) => row.name);
+  } finally {
+    await sql.end();
+  }
+
   const errors: string[] = [];
   const missing: string[] = [];
   page.on("console", (m) => {
@@ -21,8 +31,13 @@ test("home page lists the published scenarios from the database", async ({ page 
   // The headline is the prototype's copy (spec 5.4); the brand lives in the header logo.
   await expect(page.locator("h1")).toContainText("Tối nay,");
   await expect(page.locator("h1")).toContainText("là ai?");
+  const hero = page.locator('main [aria-labelledby="theatre-title"] img');
+  await expect(hero).toHaveAttribute("alt", /sân khấu giấy/i);
+  await expect.poll(() => hero.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
   await expect(page.getByRole("banner")).toContainText("Kịch Bản Sát");
-  await expect(page.getByTestId("script-card")).toHaveCount(6);
+  const cards = page.getByTestId("script-card");
+  await expect(cards).toHaveCount(publishedNames.length);
+  for (const name of publishedNames) await expect(cards.locator("h3").filter({ hasText: name })).toHaveCount(1);
 
   // The CSS modules are really applied (a bundler rule once turned them into unscoped CSS).
   expect(await page.getByRole("banner").evaluate((el) => getComputedStyle(el).position)).toBe("sticky");

@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { outboxEvents } from "@/db/schema";
 import { withService, type Db } from "@/db/client";
 
@@ -6,6 +6,7 @@ const RETRY_MINUTES = [1, 5, 30, 120] as const;
 const CLAIM_BATCH_SIZE = 5;
 const DEFAULT_LEASE_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = RETRY_MINUTES.length + 1;
+const DEAD_LETTER_NOTICE_TYPE = "system.dead_letter.notify";
 
 export type OutboxContext = { eventId: string; idempotencyKey: string };
 export type OutboxHandler = (payload: unknown, context: OutboxContext) => Promise<void>;
@@ -32,18 +33,22 @@ export async function enqueue(tx: Db, type: string, payload: Record<string, unkn
 }
 
 /** Claims due work in one short transaction. The provider call always happens after this commits. */
-async function claimOutbox(limit: number, leaseMs: number): Promise<ClaimedEvent[]> {
+async function claimOutbox(limit: number, leaseMs: number, eventIds?: readonly number[]): Promise<ClaimedEvent[]> {
+  if (eventIds && eventIds.length === 0) return [];
   return withService(async (tx) => {
     const candidates = await tx
       .select({ id: outboxEvents.id })
       .from(outboxEvents)
       .where(
-        or(
+        and(
+          or(
           and(eq(outboxEvents.status, "pending"), lte(outboxEvents.runAt, sql`now()`)),
           and(
             eq(outboxEvents.status, "processing"),
             or(isNull(outboxEvents.leaseUntil), lte(outboxEvents.leaseUntil, sql`now()`)),
           ),
+          ),
+          eventIds ? inArray(outboxEvents.id, [...eventIds]) : undefined,
         ),
       )
       .orderBy(asc(outboxEvents.id))
@@ -87,20 +92,22 @@ async function markDone(event: ClaimedEvent): Promise<boolean> {
 }
 
 async function markDead(event: ClaimedEvent, reason: string): Promise<void> {
-  await withService((tx) =>
-    tx
+  await withService(async (tx) => {
+    const marked = await tx
       .update(outboxEvents)
       .set({ status: "dead", claimToken: null, leaseUntil: null, lastError: reason.slice(0, 1000) })
-      .where(and(eq(outboxEvents.id, event.id), eq(outboxEvents.status, "processing"), eq(outboxEvents.claimToken, event.claimToken))),
-  );
+      .where(and(eq(outboxEvents.id, event.id), eq(outboxEvents.status, "processing"), eq(outboxEvents.claimToken, event.claimToken)))
+      .returning({ id: outboxEvents.id });
+    if (marked.length && event.type !== DEAD_LETTER_NOTICE_TYPE) await enqueue(tx, DEAD_LETTER_NOTICE_TYPE, { eventId: event.id, eventType: event.type, attempts: event.attempts }, `dead-letter:${event.id}`);
+  });
 }
 
 async function scheduleRetry(event: ClaimedEvent, error: unknown): Promise<void> {
   const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
   const terminal = event.attempts >= MAX_ATTEMPTS;
   const retryMinutes = RETRY_MINUTES[Math.min(event.attempts - 1, RETRY_MINUTES.length - 1)];
-  await withService((tx) =>
-    tx
+  await withService(async (tx) => {
+    const updated = await tx
       .update(outboxEvents)
       .set({
         status: terminal ? "dead" : "pending",
@@ -109,8 +116,12 @@ async function scheduleRetry(event: ClaimedEvent, error: unknown): Promise<void>
         leaseUntil: null,
         lastError: message.slice(0, 1000),
       })
-      .where(and(eq(outboxEvents.id, event.id), eq(outboxEvents.status, "processing"), eq(outboxEvents.claimToken, event.claimToken))),
-  );
+      .where(and(eq(outboxEvents.id, event.id), eq(outboxEvents.status, "processing"), eq(outboxEvents.claimToken, event.claimToken)))
+      .returning({ id: outboxEvents.id });
+    if (terminal && updated.length && event.type !== DEAD_LETTER_NOTICE_TYPE) {
+      await enqueue(tx, DEAD_LETTER_NOTICE_TYPE, { eventId: event.id, eventType: event.type, attempts: event.attempts }, `dead-letter:${event.id}`);
+    }
+  });
 }
 
 /**
@@ -118,7 +129,7 @@ async function scheduleRetry(event: ClaimedEvent, error: unknown): Promise<void>
  * markDone can redeliver it after the lease; handlers must pass the stable idempotency key on.
  */
 export async function drainOutbox(
-  options: { limit?: number; leaseMs?: number; handlers?: OutboxHandlers } = {},
+  options: { limit?: number; leaseMs?: number; handlers?: OutboxHandlers; eventIds?: readonly number[] } = {},
 ): Promise<{ processed: number; failed: number }> {
   const limit = Math.max(1, Math.min(50, Math.floor(options.limit ?? 50)));
   const leaseMs = Math.max(1_000, options.leaseMs ?? DEFAULT_LEASE_MS);
@@ -130,7 +141,7 @@ export async function drainOutbox(
   let failed = 0;
 
   while (processed + failed < limit) {
-    const batch = await claimOutbox(Math.min(CLAIM_BATCH_SIZE, limit - processed - failed), leaseMs);
+    const batch = await claimOutbox(Math.min(CLAIM_BATCH_SIZE, limit - processed - failed), leaseMs, options.eventIds);
     if (batch.length === 0) break;
     const outcomes = await Promise.all(batch.map(async (event) => {
       const handler = handlers[event.type];

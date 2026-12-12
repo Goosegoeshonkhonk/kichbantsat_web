@@ -232,8 +232,8 @@ Nguyên tắc: **khách lướt web tĩnh, chỉ bước giữ chỗ là động
 
 | Trang | Cách render | Cache |
 |---|---|---|
-| `/`, `/kich-ban`, `/kich-ban/[slug]`, `/co-so`, `/co-so/[slug]`, `/tin-tuc/*`, `/ve-chung-toi`, `/nguoi-dan`, `/hoi-dap`, `/coc-va-huy`, `/chinh-sach-bao-mat` | Static (SSG), tạo lại khi admin bấm "Đăng thay đổi" qua `revalidateTag('content', { expire: 0 })` | OpenNext incremental cache (6.2) |
-| Khối "nhóm đang gom" và "lịch sắp tới" trên trang chủ, chi tiết kịch bản, trang cơ sở | Server component động, cache 60 giây (`'use cache'` + `cacheLife({ revalidate: 60 })`; với Cache Components không dùng `export const revalidate`) | Ngắn |
+| `/`, `/kich-ban`, `/kich-ban/[slug]`, `/co-so`, `/co-so/[slug]`, `/tin-tuc/*`, `/ve-chung-toi`, `/nguoi-dan`, `/hoi-dap`, `/coc-va-huy`, `/chinh-sach-bao-mat` | Static (SSG), tạo lại khi admin bấm "Đăng thay đổi" qua `revalidateTag('content', { expire: 0 })` | OpenNext incremental cache (6.2); dữ liệu DB công khai dùng `unstable_cache` có tag `content`, TTL 24 giờ |
+| Khối "nhóm đang gom" và "lịch sắp tới" trên trang chủ, chi tiết kịch bản, trang cơ sở | Dữ liệu lịch đọc động; khi bật cache cần TTL ngắn ≤60 giây. Luồng giữ chỗ luôn kiểm tra lại sức chứa trong transaction | Chưa cache các truy vấn lịch trong bản hiện tại |
 | `/tra-cuu` | Form tĩnh nhập mã + SĐT, dẫn sang `/dat-cho/[code]` | CDN |
 | `/dat-lich` (chọn ngày, số người, khung giờ) | Server component tải lịch 2 tuần của cơ sở (một truy vấn, ~vài KB); chọn khung là client, tính "phù hợp" bằng hàm thuần từ `modules/booking/domain` chạy ở cả server và client | Không cache HTML; dữ liệu slot cache 30 giây |
 | Bấm "Giữ chỗ qua Messenger/Zalo" | Server Action: kiểm tra lại chỗ trong transaction, tạo booking, trả link m.me/zalo có mã | Không |
@@ -364,7 +364,7 @@ Nova hỏi có combo miễn phí hoàn toàn không. Có, nhưng mỗi mức r�
 |---|---|
 | Nội dung admin sửa tại chỗ (XSS) | Lưu JSON có cấu trúc, render server với whitelist; không có đường nào từ input admin thành HTML thô. Đây là lớp phòng thủ chính. |
 | CSP | Portal và admin là trang động → CSP nonce theo request với `'strict-dynamic'` qua proxy/middleware của Next. Web khách là trang tĩnh nên không dùng nonce (nonce ép trang thành động); dùng `script-src 'self'` + hash cho các inline script hydration Next tự sinh (Next hỗ trợ xuất hash) và `object-src 'none'`, `base-uri 'self'`. Nếu hash tỏ ra khó duy trì, chấp nhận CSP web khách không chặn inline và dựa vào lớp trên. |
-| Upload ảnh | **Không upload qua app** (giữ request nhỏ, tránh giới hạn bộ nhớ và CPU của Worker). Trình duyệt xin signed upload URL từ Server Action → tải thẳng lên bucket `uploads` của Supabase Storage (giới hạn 10 MB, chỉ `image/*`) → Server Action `processMedia(id)` tải về, kiểm magic bytes, **mã hoá lại** bằng `@cf-wasm/photon` hoặc Cloudflare Images (Workers không chạy `sharp`; bỏ EXIF, chặn file đa hình), sinh 3 cỡ webp, ghi vào bucket `public-media` với tên ngẫu nhiên, xoá bản gốc. Bảng `media` ghi trạng thái `uploaded → processed`. |
+| Upload ảnh | **Không upload qua app** (giữ request nhỏ). Trình duyệt xin signed upload URL từ Server Action → tải thẳng bản gốc vào bucket private `media-uploads` (tối đa 10 MB, chỉ JPG/PNG/WebP) → Server Action gọi Worker xử lý ảnh riêng. Worker kiểm magic bytes và đọc kích thước header **trước khi giải mã** (tối đa 16 MP), chỉ xử lý một ảnh mỗi isolate để ở trong giới hạn bộ nhớ Workers 128 MB, **mã hoá lại** bằng Photon WASM (bỏ EXIF, không phục vụ file gốc), sinh 3 cỡ WebP vào bucket public `public-media`; app đánh dấu ảnh `ready` rồi mới xoá bản gốc riêng để việc xoá có thể thử lại khi Storage lỗi. Bảng `media` ghi trạng thái `uploading → uploaded → ready`. Vì Next 16/Turbopack không build được entry `.wasm` của Photon ổn định, không import Photon vào bundle Next. |
 | Webhook giả | Meta: `X-Hub-Signature-256` HMAC với app secret; Telegram: `secret_token` trong header; Zalo: chữ ký theo tài liệu OA; Sheets: shared secret + timestamp ≤ 5 phút. Sai → 401, không ghi gì. |
 | Lệnh `/xn` giả danh | Ánh xạ `telegram_user_id` ↔ `staff` lúc liên kết (BR-35); chỉ `page_duty`/`admin`; mọi lệnh ghi `audit_log` kèm chat id; số tiền parse chặt (`150k`, `150000`), từ chối giá trị lạ. |
 | Spam giữ chỗ | Rate limit trong app bằng Upstash Redis hoặc binding Rate Limiting của Workers (10 lần/phút/IP, 3 lần/giờ/SĐT), đọc IP từ `CF-Connecting-IP` (6.2); Turnstile (CAPTCHA ẩn, miễn phí, không cần proxy Cloudflare) khi vượt ngưỡng; chặn SĐT có > 3 chỗ đang giữ chưa cọc. |
@@ -386,7 +386,7 @@ Nova hỏi có combo miễn phí hoàn toàn không. Có, nhưng mỗi mức r�
 
 | Việc | Chốt |
 |---|---|
-| Ngôn ngữ, framework | TypeScript, **Next.js bản stable mới nhất lúc bắt đầu đợt 0 (hiện là 16)**, App Router, React 19, Server Components + Server Actions. Mô hình cache ở 5.2 viết theo API của bản đó (Cache Components, `use cache`, `cacheTag`/`revalidateTag`); không pin bản 15 |
+| Ngôn ngữ, framework | TypeScript, **Next.js bản stable mới nhất lúc bắt đầu đợt 0 (hiện là 16)**, App Router, React 19, Server Components + Server Actions. OpenNext Cloudflare 1.20.20 chưa hỗ trợ Cache Components đầy đủ; hiện dùng `unstable_cache` cho truy vấn DB công khai, TTL 24 giờ và tag `content`. Bật lại `cacheComponents`/`use cache` sau khi kiểm chứng upstream trên Worker thật; không pin bản 15 |
 | ORM / migration | Drizzle (SQL rõ ràng, migration là file SQL đọc được) |
 | Validation | zod, schema chung client/server trong `contracts/` |
 | Style | CSS variables từ DESIGN.md + Tailwind cho layout tiện ích + CSS Modules cho phần đặc thù port từ demo |

@@ -1,0 +1,7 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "kbs-media-processor",
+  "main": "./index.ts",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": true
+}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { getCachedPublicLocations } from "../content-data";
 import { LocationDirectory } from "@/ui/LocationDirectory";
+import { getSelectedCity } from "@/lib/city";
 import styles from "@/ui/location-pages.module.css";
 
 export const metadata: Metadata = {
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default async function LocationsPage() {
   await io();
-  const locations = await getCachedPublicLocations();
+  const [locations, city] = await Promise.all([getCachedPublicLocations(), getSelectedCity()]);
   return (
     <main className={styles.page}>
       <header className={styles.heading}>
@@ -19,7 +20,7 @@ export default async function LocationsPage() {
         <h1>Các cơ sở</h1>
         <p>Chọn cơ sở để xem địa chỉ, kịch bản có thể chơi và các trải nghiệm đi kèm.</p>
       </header>
-      <LocationDirectory locations={locations} />
+      <LocationDirectory locations={locations} city={city} />
     </main>
   );
 }

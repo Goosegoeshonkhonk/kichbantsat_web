@@ -176,6 +176,55 @@
       "when": 1796955825530,
       "tag": "0024_m4_group_chat_url",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796957677087,
+      "tag": "0025_m6_server_media_processing",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796959528173,
+      "tag": "0026_m5_uncontacted_booking_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796960171189,
+      "tag": "0027_m3_booking_submit_rate_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796961200072,
+      "tag": "0028_m5_esms_delivery_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796970872044,
+      "tag": "0029_m7_export_location_filter",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796981225325,
+      "tag": "0030_m7_booking_internal_note",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796981814111,
+      "tag": "0031_m7_sheet_sync_log",
+      "breakpoints": true
     }
   ]
 }

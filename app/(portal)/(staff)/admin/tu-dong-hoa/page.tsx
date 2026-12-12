@@ -39,7 +39,7 @@ async function AutomationManager() {
     <section className={styles.staffCreate}>
       <h2>Gửi gần đây</h2>
       {data.logs.length ? data.logs.map((log, index) => <article className={styles.scheduleItem} key={`${log.automationKey}-${log.channel}-${log.targetId}-${index}`}>
-        <div><strong>{log.automationKey} · {log.channel} · {log.status}</strong><p>{log.targetType} {log.targetId} · {log.attempts} lần thử · {new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(log.createdAt)}</p>{log.lastError && <small>{log.lastError}</small>}</div>
+        <div><strong>{log.automationKey} · {log.channel} · {log.status}</strong><p>{log.targetType} {log.targetId} · {log.attempts} lần thử · {new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(log.createdAt)}</p>{log.providerStatus && <small>Trạng thái eSMS: {log.providerStatus}</small>}{log.lastError && <small>{log.lastError}</small>}</div>
       </article>) : <p className={styles.copy}>Chưa có lịch sử gửi.</p>}
     </section>
   </main>;

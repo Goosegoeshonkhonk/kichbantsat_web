@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { body, display, mono } from "./fonts";
 import "./globals.css";
+import { RouteErrorBoundary } from "@/ui/RouteErrorBoundary";
 
 export const metadata: Metadata = {
   title: {
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={`${display.variable} ${body.variable} ${mono.variable} antialiased`}>
-      <body>{children}</body>
+      <body><RouteErrorBoundary>{children}</RouteErrorBoundary></body>
     </html>
   );
 }

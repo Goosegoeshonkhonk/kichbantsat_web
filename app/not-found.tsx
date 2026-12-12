@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "@/ui/home.module.css";
 
-export const metadata: Metadata = { title: "Không tìm thấy trang", robots: { index: false } };
+export const metadata: Metadata = { title: "Không tìm thấy trang" };
 
 // Every unknown address, including guest pages later milestones will build (Global Constraint: Vietnamese only).
 export default function NotFound() {
