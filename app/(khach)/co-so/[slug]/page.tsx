@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { formatGathering } from "@/ui/format";
 import { ScriptCard } from "@/ui/ScriptCard";
 import { listPublicLocationSchedule } from "@/modules/booking";
 import { getCachedPublicLocation } from "../../content-data";
@@ -42,7 +43,7 @@ export default async function LocationDetailPage({ params }: Props) {
 
       <section className={styles.scripts} aria-labelledby="schedule-title">
         <div className={styles.sectionHead}><div><p className={styles.kicker}>LỊCH MỞ TRONG 14 NGÀY</p><h2 id="schedule-title">Ca sắp tới</h2></div></div>
-        {schedule.length ? <ul className={styles.scheduleList}>{schedule.map((slot) => <li key={slot.id}><span>{new Intl.DateTimeFormat("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }).format(slot.startAt)}</span><span>{slot.seatsMax - slot.seatsHeld} chỗ còn</span>{slot.scenarioName && <small>{slot.scenarioName}</small>}<Link href={`/dat-lich?co-so=${location.slug}${slot.scenarioSlug ? `&kich-ban=${slot.scenarioSlug}` : ""}&slot=${slot.id}`}>Chọn ca →</Link></li>)}</ul> : <p className={styles.muted}>Cơ sở chưa mở ca trong 14 ngày tới. Lịch sẽ xuất hiện ở đây khi tiệm mở bán.</p>}
+        {schedule.length ? <ul className={styles.scheduleList}>{schedule.map((slot) => <li key={slot.id}><span>{new Intl.DateTimeFormat("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }).format(slot.startAt)}</span><span>{slot.seatsMax - slot.seatsHeld} chỗ còn</span><small>{slot.scenarioName ? `${slot.scenarioName} · ` : ""}{formatGathering(slot.seatsHeld, slot.scenarioPlayersMin)}</small><Link href={`/dat-lich?co-so=${location.slug}${slot.scenarioSlug ? `&kich-ban=${slot.scenarioSlug}` : ""}&slot=${slot.id}`}>Chọn ca →</Link></li>)}</ul> : <p className={styles.muted}>Cơ sở chưa mở ca trong 14 ngày tới. Lịch sẽ xuất hiện ở đây khi tiệm mở bán.</p>}
       </section>
 
       <section className={styles.experiences} aria-labelledby="experience-title">

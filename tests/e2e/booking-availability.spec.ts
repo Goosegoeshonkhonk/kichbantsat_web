@@ -49,3 +49,32 @@ test("a group smaller than the script's minimum can still book and is told the s
   await size.selectOption(min);
   await expect(hint).toHaveCount(0);
 });
+
+const GATHERING = /chưa có nhóm|đang gom \d+(\/\d+)?|đã đủ người/;
+
+test("each slot in the booking form says how far its group has gathered", async ({ page }) => {
+  await page.goto("/dat-lich");
+  const selects = page.locator("form select");
+  test.skip(!(await selects.first().isVisible().catch(() => false)), "No location open for booking");
+
+  await selects.nth(0).selectOption({ index: 1 });
+  await page.locator('select[name="locationId"]').selectOption({ index: 1 });
+  await page.locator('select[name="scenarioId"]').selectOption({ index: 1 });
+  await page.locator('select[name="playerCount"]').selectOption("1");
+  const slotOptions = page.locator('select[name="slotId"] option:not([value=""])');
+  test.skip(!(await slotOptions.count()), "No open slot for this script");
+
+  for (const label of await slotOptions.allTextContents()) expect(label).toMatch(new RegExp(` · (${GATHERING.source}) · còn \\d+ chỗ$`));
+});
+
+test("the location schedule says how far each slot's group has gathered", async ({ page }) => {
+  await page.goto("/co-so");
+  const firstLocation = await page.locator('a[href^="/co-so/"]').first().getAttribute("href").catch(() => null);
+  test.skip(!firstLocation, "No location listed");
+  await page.goto(firstLocation!);
+  await expect(page.getByRole("heading", { name: "Ca sắp tới" })).toBeVisible();
+  const pickLinks = page.getByRole("link", { name: "Chọn ca →" });
+  test.skip(!(await pickLinks.count()), "No open slot at this location");
+
+  for (const item of await page.locator("li", { has: pickLinks }).all()) await expect(item).toContainText(GATHERING);
+});

@@ -3,7 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withService } from "@/db/client";
 import { bookingSubmitLimits, bookings, locations, outboxEvents, scenarioLocations, scenarios, slots } from "@/db/schema";
-import { createPublicBooking } from "@/modules/booking";
+import { createPublicBooking, listPublicLocationSchedule } from "@/modules/booking";
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 const fixture = {
@@ -59,6 +59,12 @@ describe.skipIf(!hasDb)("party size on public bookings (dev database)", () => {
     expect(result.ok).toBe(true);
     const [slot] = await withService((tx) => tx.select({ seatsHeld: slots.seatsHeld }).from(slots).where(eq(slots.id, fixture.slotId)));
     expect(slot?.seatsHeld).toBe(2);
+  });
+
+  it("tells guests on the location schedule how many have gathered against the script's minimum", async () => {
+    const schedule = await listPublicLocationSchedule(`party-size-${fixture.tag}`);
+
+    expect(schedule.find((slot) => slot.id === fixture.slotId)).toMatchObject({ seatsHeld: 2, scenarioPlayersMin: 5 });
   });
 
   it("still refuses a group larger than the script's maximum", async () => {
