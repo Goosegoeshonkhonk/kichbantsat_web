@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
 import { withService } from "@/db/client";
 import { enqueue } from "@/modules/system";
 import { enqueueSheetsSync } from "@/modules/exports";
@@ -60,6 +60,15 @@ export async function listBookingsNeedingContact(locationId?: string) {
   return withService(async (tx) => tx.select({ id: bookings.id, code: bookings.code, name: bookings.name, phone: bookings.phone, playerCount: bookings.playerCount, npcRequested: bookings.npcRequested, costumeRequested: bookings.costumeRequested, createdAt: bookings.createdAt, startAt: slots.startAt, locationName: locations.name, city: locations.city, scenarioName: scenarios.name })
     .from(bookings).innerJoin(slots, eq(slots.id, bookings.slotId)).innerJoin(locations, eq(locations.id, slots.locationId)).innerJoin(scenarios, eq(scenarios.id, bookings.scenarioId))
     .where(and(eq(bookings.status, "awaiting_contact"), locationId ? eq(slots.locationId, locationId) : undefined)).orderBy(asc(bookings.createdAt)).limit(100));
+}
+
+/** How many bookings wait for the shop to call: the portal navigation shows it next to "Cần xử lý". */
+export async function countBookingsNeedingContact(locationId?: string): Promise<number> {
+  return withService(async (tx) => {
+    const [row] = await tx.select({ total: count() }).from(bookings).innerJoin(slots, eq(slots.id, bookings.slotId))
+      .where(and(eq(bookings.status, "awaiting_contact"), locationId ? eq(slots.locationId, locationId) : undefined));
+    return row?.total ?? 0;
+  });
 }
 
 export async function resolveBookingContact(bookingId: string, actorStaffId: string, decision: "confirm" | "cancel") {
@@ -195,10 +204,10 @@ export async function createPublicBooking(input: PublicBookingInput, clientKey: 
 
     const [location] = await tx.select({ id: locations.id, active: locations.active, npcAvailable: locations.npcAvailable, costumeAvailable: locations.costumeAvailable })
       .from(locations).where(eq(locations.id, input.locationId));
-    const [scenario] = await tx.select({ id: scenarios.id, playersMin: scenarios.playersMin, playersMax: scenarios.playersMax, durationMax: scenarios.durationMax, status: scenarios.status })
+    const [scenario] = await tx.select({ id: scenarios.id, playersMax: scenarios.playersMax, durationMax: scenarios.durationMax, status: scenarios.status })
       .from(scenarios).where(eq(scenarios.id, input.scenarioId));
     if (!location?.active || !scenario || scenario.status !== "published") return { ok: false, reason: "unavailable" };
-    if (!isPlayerCountSupported(input.playerCount, scenario.playersMin, scenario.playersMax)) return { ok: false, reason: "invalid" };
+    if (!isPlayerCountSupported(input.playerCount, scenario.playersMax)) return { ok: false, reason: "invalid" };
     if ((input.npcRequested && !location.npcAvailable) || (input.costumeRequested && !location.costumeAvailable)) return { ok: false, reason: "invalid" };
 
     const [compatible] = await tx.select({ scenarioId: scenarioLocations.scenarioId }).from(scenarioLocations)

@@ -17,7 +17,7 @@ async function SlotManager({ slotId }: { slotId: string }) {
   const startAt = new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }).format(data.slot.startAt);
   return <main className={styles.main}>
     <p className={styles.kicker}>VẬN HÀNH · {data.slot.city} · {data.slot.locationName}</p><h1>Điều kiện xuất ca</h1>
-    <p className={styles.copy}>{startAt} · {data.slot.seatsHeld}/{data.slot.seatsMax} người</p><p><Link href="/admin">← Cần xử lý</Link></p>
+    <p className={styles.copy}>{startAt} · {data.slot.seatsHeld}/{data.slot.seatsMax} người</p><p><Link href="/admin/lich-mo-ban">← Lịch mở bán</Link></p>
     <SlotOperations slotId={slotId} data={data} />
   </main>;
 }

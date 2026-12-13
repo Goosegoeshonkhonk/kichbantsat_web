@@ -47,6 +47,8 @@ test.describe("portal authorization per page", () => {
     await page.getByLabel("Mật khẩu").fill(password);
     await page.getByRole("button", { name: "Đăng nhập" }).click();
     await expect(page).toHaveURL(/\/nhan-vien$/);
+    // A guide's portal bar offers their own shifts and nothing from the admin side.
+    await expect(page.getByRole("navigation", { name: "Điều hướng nội bộ" }).getByRole("link")).toHaveText(["Ca của tôi"]);
 
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/nhan-vien\?loi=khong-co-quyen$/);

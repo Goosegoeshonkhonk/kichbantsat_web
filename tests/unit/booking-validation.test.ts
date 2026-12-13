@@ -10,10 +10,13 @@ describe("public booking validation", () => {
     expect(normalizeVnPhone("1234567890")).toBeNull();
   });
 
-  it("checks party size against the script's published range", () => {
-    expect(isPlayerCountSupported(4, 4, 6)).toBe(true);
-    expect(isPlayerCountSupported(3, 4, 6)).toBe(false);
-    expect(isPlayerCountSupported(6.5, 4, 8)).toBe(false);
+  it("lets a group smaller than the script's minimum join a shared session, up to the script's maximum", () => {
+    expect(isPlayerCountSupported(1, 6)).toBe(true);
+    expect(isPlayerCountSupported(2, 6)).toBe(true);
+    expect(isPlayerCountSupported(6, 6)).toBe(true);
+    expect(isPlayerCountSupported(7, 6)).toBe(false);
+    expect(isPlayerCountSupported(0, 6)).toBe(false);
+    expect(isPlayerCountSupported(2.5, 6)).toBe(false);
   });
 
   it("requires a slot long enough for the full scenario duration", () => {
