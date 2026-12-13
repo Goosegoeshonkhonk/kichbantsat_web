@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireRole } from "@/lib/auth/require-role";
 import { listStaffLocations } from "@/modules/identity";
 import { listRecentSheetsSyncLogs, parseSheetsSyncConfig } from "@/modules/exports";
@@ -27,7 +26,6 @@ export default async function AdminExportsPage() {
     <p className={styles.kicker}>QUẢN TRỊ · DỮ LIỆU</p>
     <h1>Xuất dữ liệu</h1>
     <p className={styles.copy}>Tệp CSV có thông tin khách, chỉ admin tải được. Mỗi lần xuất được ghi vào nhật ký.</p>
-    <p><Link href="/admin">← Cần xử lý</Link></p>
     <section className={styles.staffCreate}>
       <h2>Đồng bộ Google Sheets</h2>
       <p className={styles.copy}>Trạng thái: <strong>{sheetsEnabled ? "Đang bật" : "Đang tắt"}</strong>. Dữ liệu cá nhân chỉ được gửi tới Sheet đã được quán chọn và phê duyệt.</p>

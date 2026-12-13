@@ -36,6 +36,15 @@ test.describe("staff portal login", () => {
     await expect(visibleH1(page)).toHaveText("Cần xử lý");
     await expect(page.getByTestId("session-badge")).toContainText("Admin");
 
+    // The portal bar marks the section the admin is in, and follows them to the next one.
+    const nav = page.getByRole("navigation", { name: "Điều hướng nội bộ" });
+    await expect(nav.getByRole("link", { name: /^Cần xử lý/ })).toHaveAttribute("aria-current", "page");
+    await nav.getByRole("link", { name: "Nội dung web" }).click();
+    await expect(page).toHaveURL(/\/admin\/noi-dung$/);
+    await expect(visibleH1(page)).toHaveText("Nội dung website");
+    await expect(nav.getByRole("link", { name: "Nội dung web" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: /^Cần xử lý/ })).not.toHaveAttribute("aria-current", "page");
+
     await page.getByRole("button", { name: "Đăng xuất" }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/admin");

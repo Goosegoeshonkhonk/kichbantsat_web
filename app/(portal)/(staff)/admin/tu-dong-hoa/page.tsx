@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth/require-role";
 import { getAdminNotifications, getNotificationChannelStatus } from "@/modules/notifications";
@@ -15,7 +14,6 @@ async function AutomationManager() {
   return <main className={styles.main}>
     <p className={styles.kicker}>QUẢN TRỊ · THÔNG BÁO</p><h1>Tự động hoá</h1>
     <p className={styles.copy}>Tin chỉ được gửi khi automation được bật và kênh đã cấu hình. Mọi mẫu mới mặc định tắt.</p>
-    <p><Link href="/admin">← Cần xử lý</Link></p>
     <section className={styles.scheduleList} aria-label="Trạng thái kênh">
       {providers.map((provider) => <article className={styles.scheduleItem} key={provider.key}><div><strong>{provider.key === "sms" ? "SMS · eSMS CSKH" : "Telegram nội bộ"}</strong><p>{provider.configured ? "Đã có cấu hình kết nối" : "Chưa cấu hình đầy đủ credentials"}</p></div></article>)}
     </section>

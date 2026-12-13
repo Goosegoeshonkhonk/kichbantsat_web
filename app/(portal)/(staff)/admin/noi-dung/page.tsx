@@ -14,7 +14,6 @@ async function ContentList() {
   return <main className={styles.main}>
     <p className={styles.kicker}>QUẢN TRỊ · CMS</p><h1>Nội dung website</h1>
     <p className={styles.copy}>Sửa bản nháp, xem lại rồi đăng. Trang khách chỉ đổi sau khi bấm “Đăng thay đổi”.</p>
-    <p><Link href="/admin">← Cần xử lý</Link></p>
     <section className={styles.actions} aria-label="Tạo nội dung">
       {[{ type: "scenario", label: "Tạo hồ sơ" }, { type: "news", label: "Tạo bản tin" }, { type: "page", label: "Tạo trang thông tin" }, { type: "faq", label: "Tạo câu hỏi" }, { type: "location", label: "Tạo cơ sở" }].map((option) => <form action={createContentAction} key={option.type}><input type="hidden" name="entityType" value={option.type} /><button className={styles.button}>{option.label} +</button></form>)}
     </section>

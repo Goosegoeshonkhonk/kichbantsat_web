@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth/require-role";
 import styles from "@/ui/ops.module.css";
-import Link from "next/link";
 import { listAdminLocations, listBookingsNeedingContact } from "@/modules/booking";
 import { resolveBookingAction } from "./actions";
 
@@ -18,11 +17,6 @@ async function NeedsAction({ searchParams }: { searchParams: Promise<{ locationI
     <main className={styles.main}>
       <p className={styles.kicker}>QUẢN TRỊ · VẬN HÀNH</p><h1>Cần xử lý</h1>
       <p className={styles.copy}>Các yêu cầu giữ chỗ mới cần tiệm liên hệ và xác nhận lịch.</p>
-      <p><Link href="/admin/lich-mo-ban">Quản lý lịch mở bán →</Link></p>
-      <p><Link href="/admin/nhan-vien">Quản lý tài khoản nhân viên →</Link></p>
-      <p><Link href="/admin/tu-dong-hoa">Cấu hình thông báo →</Link></p>
-      <p><Link href="/admin/noi-dung">Quản lý nội dung website →</Link></p>
-      <p><Link href="/admin/xuat-du-lieu">Xuất dữ liệu CSV →</Link></p>
       <form method="get" className={styles.fields}>
         <label className={styles.field}>Lọc theo cơ sở<select name="locationId" defaultValue={selectedLocationId ?? ""}><option value="">Tất cả cơ sở</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.city} · {location.name}</option>)}</select></label>
         <button className={styles.button}>Lọc yêu cầu</button>
