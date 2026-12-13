@@ -30,7 +30,7 @@ export async function listPublicBookingOptions() {
 }
 
 export async function listPublicLocationSchedule(locationSlug: string) {
-  return withService(async (tx) => tx.select({ id: slots.id, startAt: slots.startAt, endAt: slots.endAt, seatsMax: slots.seatsMax, seatsHeld: slots.seatsHeld, scenarioName: scenarios.name, scenarioSlug: scenarios.slug })
+  return withService(async (tx) => tx.select({ id: slots.id, startAt: slots.startAt, endAt: slots.endAt, seatsMax: slots.seatsMax, seatsHeld: slots.seatsHeld, scenarioName: scenarios.name, scenarioSlug: scenarios.slug, scenarioPlayersMin: scenarios.playersMin })
     .from(slots).innerJoin(locations, eq(locations.id, slots.locationId)).leftJoin(scenarios, eq(scenarios.id, slots.scenarioId))
     .where(and(eq(locations.slug, locationSlug), eq(locations.active, true), eq(slots.status, "open"), gt(slots.startAt, sql`now()`), lte(slots.startAt, sql`now() + interval '14 days'`), sql`${slots.seatsHeld} < ${slots.seatsMax}`, or(isNull(slots.scenarioId), eq(scenarios.status, "published"))))
     .orderBy(asc(slots.startAt)));

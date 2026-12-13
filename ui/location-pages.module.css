@@ -35,8 +35,9 @@
 .scheduleList li { display: grid; grid-template-columns: minmax(140px, 1fr) auto auto; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--color-border); }
 .scheduleList li span:first-child { color: var(--color-text); font-weight: 600; }
 .scheduleList li span:nth-child(2),.scheduleList small { color: var(--color-text-muted); font-size: 13px; }
-.scheduleList a { color: var(--color-accent); text-decoration: none; white-space: nowrap; }
-.scheduleList small { grid-column: 1 / -1; }
+/* "Chọn ca →" stays at the right of the time and the group line instead of dropping to a row of its own. */
+.scheduleList a { grid-column: 3; grid-row: 1 / span 2; color: var(--color-accent); text-decoration: none; white-space: nowrap; }
+.scheduleList small { grid-column: 1 / 3; }
 
 @media(max-width:760px) {
   .page { padding: 30px 16px 58px; }
@@ -44,5 +45,6 @@
   .addons { grid-template-columns: 1fr; }
   .sectionHead { align-items: start; flex-direction: column; }
   .scheduleList li { grid-template-columns: 1fr auto; }
-  .scheduleList a { grid-column: 2; grid-row: 1 / span 2; }
+  .scheduleList li > span:nth-child(2),.scheduleList small { grid-column: 1; }
+  .scheduleList a { grid-column: 2; grid-row: 1 / span 3; }
 }

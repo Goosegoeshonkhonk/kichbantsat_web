@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Script from "next/script";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
-import { formatPlayers } from "@/ui/format";
+import { formatGathering, formatPlayers } from "@/ui/format";
 import { submitBooking, type BookingActionState } from "./actions";
 import styles from "@/ui/booking.module.css";
 
@@ -119,7 +119,7 @@ export function BookingForm({ locations, scenarios, scenarioLocationLinks, slots
     </section>
     <section className={styles.step}>
       <span className={styles.number}>03</span><div className={styles.stepBody}><h2>Chọn ca còn chỗ</h2>
-        <label>Ngày và giờ<select name="slotId" value={slotId} onChange={(event) => setSlotId(event.target.value)} required disabled={!locationId || !scenarioId || !playerCount}><option value="">{filteredSlots.length ? "Chọn ca" : "Chưa có ca phù hợp trong 14 ngày tới"}</option>{filteredSlots.map((slot) => <option key={slot.id} value={slot.id}>{new Intl.DateTimeFormat("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(slot.startAt))} · còn {slot.seatsMax - slot.seatsHeld} chỗ</option>)}</select></label>
+        <label>Ngày và giờ<select name="slotId" value={slotId} onChange={(event) => setSlotId(event.target.value)} required disabled={!locationId || !scenarioId || !playerCount}><option value="">{filteredSlots.length ? "Chọn ca" : "Chưa có ca phù hợp trong 14 ngày tới"}</option>{filteredSlots.map((slot) => <option key={slot.id} value={slot.id}>{new Intl.DateTimeFormat("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(slot.startAt))} · {formatGathering(slot.seatsHeld, slot.scenarioId ? selectedScenario?.playersMin ?? null : null)} · còn {slot.seatsMax - slot.seatsHeld} chỗ</option>)}</select></label>
         {locationId && !filteredSlots.length && <p className={styles.note}>Lịch mới sẽ xuất hiện tại đây khi tiệm mở ca. Bạn có thể xem <Link href={selectedLocation ? `/co-so/${selectedLocation.slug}` : "/co-so"}>thông tin cơ sở</Link>.</p>}
       </div>
     </section>
