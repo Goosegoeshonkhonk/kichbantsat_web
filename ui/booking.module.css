@@ -11,6 +11,8 @@
 .check small { flex: 0 0 100%; margin-left: 27px; color: var(--color-text-muted); }
 .check a,.note a { color: var(--color-accent); }
 .note { grid-column: 1 / -1; margin: 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.6; }
+/* An empty live note stays in the accessibility tree but leaves the grid, so it adds no gap. */
+.note:empty { position: absolute; }
 .error { grid-column: 1 / -1; min-height: 1.4em; margin: 0; color: #f1988d; }
 .submit { grid-column: 1 / -1; justify-self: start; min-height: 50px; padding: 0 20px; border: 0; background: var(--color-primary); color: #fff; font: 600 15px var(--font-body); cursor: pointer; }
 .verifyRetry { margin-top: 8px; border: 0; padding: 0; color: var(--color-accent); background: transparent; font: inherit; text-decoration: underline; cursor: pointer; }

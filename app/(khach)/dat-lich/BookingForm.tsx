@@ -113,7 +113,8 @@ export function BookingForm({ locations, scenarios, scenarioLocationLinks, slots
     <section className={styles.step}>
       <span className={styles.number}>02</span><div className={styles.stepBody}><h2>Chọn hồ sơ và số người</h2>
         <label>Hồ sơ<select name="scenarioId" value={scenarioId} onChange={(event) => { setScenarioId(event.target.value); setSlotId(""); }} required><option value="">Chọn hồ sơ</option>{visibleScenarios.map((scenario) => <option key={scenario.id} value={scenario.id}>{scenario.name} · {formatPlayers(scenario.playersMin, scenario.playersMax)}</option>)}</select></label>
-        <label>Số người<select name="playerCount" value={playerCount} onChange={(event) => { setPlayerCount(event.target.value); setSlotId(""); }} required><option value="">Chọn số người</option>{selectedScenario && Array.from({ length: selectedScenario.playersMax - selectedScenario.playersMin + 1 }, (_, index) => selectedScenario.playersMin + index).map((count) => <option key={count} value={count}>{count} người</option>)}</select></label>
+        <label>Số người<select name="playerCount" value={playerCount} onChange={(event) => { setPlayerCount(event.target.value); setSlotId(""); }} required><option value="">Chọn số người</option>{selectedScenario && Array.from({ length: selectedScenario.playersMax }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count} người</option>)}</select></label>
+        <p className={styles.note} aria-live="polite">{selectedScenario && playerCount && Number(playerCount) < selectedScenario.playersMin && <><b>Ghép lẻ.</b> Quán ghép bạn với khách khác tới đủ {selectedScenario.playersMin} người và báo trong nhóm chat của ca. Chưa đủ trước 24 giờ thì quán dời ca hoặc hoàn cọc.</>}</p>
       </div>
     </section>
     <section className={styles.step}>

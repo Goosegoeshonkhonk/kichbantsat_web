@@ -25,3 +25,27 @@ test("booking starts from the city the guest already chose in the header", async
   await expect(citySelect).toHaveValue("Hà Nội");
   await expect(page.locator('select[name="locationId"] option', { hasText: "Nguyễn Huệ" })).toHaveCount(0);
 });
+
+test("a group smaller than the script's minimum can still book and is told the shop matches them with others", async ({ page }) => {
+  await page.goto("/dat-lich");
+  const selects = page.locator("form select");
+  test.skip(!(await selects.first().isVisible().catch(() => false)), "No location open for booking");
+
+  await selects.nth(0).selectOption({ index: 1 });
+  await page.locator('select[name="locationId"]').selectOption({ index: 1 });
+  const scenario = page.locator('select[name="scenarioId"]');
+  const range = /· (\d+)(?:–(\d+))? người$/;
+  const labels = await scenario.locator("option").allTextContents();
+  const index = labels.findIndex((label) => Number(label.match(range)?.[1] ?? 0) > 1);
+  test.skip(index < 0, "No script with a minimum above one at this location");
+  const [, min, max = min] = labels[index].match(range) ?? [];
+  await scenario.selectOption({ index });
+
+  const size = page.locator('select[name="playerCount"]');
+  await expect(size.locator("option")).toHaveText(["Chọn số người", ...Array.from({ length: Number(max) }, (_, i) => `${i + 1} người`)]);
+  const hint = page.getByText(`Quán ghép bạn với khách khác tới đủ ${min} người`);
+  await size.selectOption("1");
+  await expect(hint).toBeVisible();
+  await size.selectOption(min);
+  await expect(hint).toHaveCount(0);
+});

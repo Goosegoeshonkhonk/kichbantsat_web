@@ -204,10 +204,10 @@ export async function createPublicBooking(input: PublicBookingInput, clientKey: 
 
     const [location] = await tx.select({ id: locations.id, active: locations.active, npcAvailable: locations.npcAvailable, costumeAvailable: locations.costumeAvailable })
       .from(locations).where(eq(locations.id, input.locationId));
-    const [scenario] = await tx.select({ id: scenarios.id, playersMin: scenarios.playersMin, playersMax: scenarios.playersMax, durationMax: scenarios.durationMax, status: scenarios.status })
+    const [scenario] = await tx.select({ id: scenarios.id, playersMax: scenarios.playersMax, durationMax: scenarios.durationMax, status: scenarios.status })
       .from(scenarios).where(eq(scenarios.id, input.scenarioId));
     if (!location?.active || !scenario || scenario.status !== "published") return { ok: false, reason: "unavailable" };
-    if (!isPlayerCountSupported(input.playerCount, scenario.playersMin, scenario.playersMax)) return { ok: false, reason: "invalid" };
+    if (!isPlayerCountSupported(input.playerCount, scenario.playersMax)) return { ok: false, reason: "invalid" };
     if ((input.npcRequested && !location.npcAvailable) || (input.costumeRequested && !location.costumeAvailable)) return { ok: false, reason: "invalid" };
 
     const [compatible] = await tx.select({ scenarioId: scenarioLocations.scenarioId }).from(scenarioLocations)
