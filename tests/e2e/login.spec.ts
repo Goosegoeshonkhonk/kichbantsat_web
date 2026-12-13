@@ -45,6 +45,13 @@ test.describe("staff portal login", () => {
     await expect(nav.getByRole("link", { name: "Nội dung web" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: /^Cần xử lý/ })).not.toHaveAttribute("aria-current", "page");
 
+    // On a phone each "Tạo … +" button keeps its label on one line instead of squeezing into a narrow column.
+    await page.setViewportSize({ width: 390, height: 900 });
+    const createButtons = page.getByRole("region", { name: "Tạo nội dung" }).getByRole("button");
+    await expect(createButtons).toHaveCount(5);
+    for (const button of await createButtons.all()) expect((await button.boundingBox())?.height).toBeLessThanOrEqual(48);
+    await page.setViewportSize({ width: 1280, height: 720 });
+
     await page.getByRole("button", { name: "Đăng xuất" }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/admin");

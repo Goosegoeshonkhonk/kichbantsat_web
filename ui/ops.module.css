@@ -76,11 +76,26 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: var(--space-sm);
   margin-top: 14px;
 }
 
+/* A label that wraps inside a button reads as broken text: the row wraps instead. */
+.actions .button { white-space: nowrap; }
+
+/* On a phone the "Tạo … +" buttons fill each row so the wrapped rows line up. */
+@media (max-width: 600px) {
+  .createActions { justify-content: stretch; }
+  .createActions > form { flex: 1 1 auto; }
+  .createActions .button { width: 100%; }
+}
+
 .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px;
   padding: 0 var(--space-md);
   border: 1px solid var(--color-border);
