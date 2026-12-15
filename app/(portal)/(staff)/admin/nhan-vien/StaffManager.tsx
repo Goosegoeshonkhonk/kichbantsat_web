@@ -18,7 +18,7 @@ export function StaffManager({ locations, staff, selectedLocationId }: { locatio
         <label className={styles.field}>Tên hiển thị<input name="name" minLength={2} maxLength={120} required /></label>
         <label className={styles.field}>Mật khẩu ban đầu<input name="password" type="password" minLength={10} maxLength={128} autoComplete="new-password" required /></label>
         <label className={styles.field}>Vai trò<select name="role" defaultValue="page_duty"><option value="page_duty">Trực page</option><option value="gm">Người dẫn</option><option value="admin">Admin</option></select></label>
-        <label className={styles.field}>Cơ sở<select name="locationId" defaultValue=""><option value="">Không gắn cơ sở (chỉ admin)</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.city} · {location.name}</option>)}</select></label>
+        <label className={styles.field}>Cơ sở<select name="locationId" defaultValue={selectedLocationId}><option value="">Không gắn cơ sở (chỉ admin)</option>{locations.map((location) => <option key={location.id} value={location.id}>{location.city} · {location.name}</option>)}</select></label>
         <p className={styles.error} aria-live="polite">{state.error ?? state.message}</p>
         <div className={styles.actions}><button className={`${styles.button} ${styles.primary}`} disabled={pending}>{pending ? "Đang tạo…" : "Tạo username và mật khẩu"}</button></div>
         <p className={styles.copy}>Nhân viên đăng nhập bằng username này. Mật khẩu được lưu trong Supabase Auth; sau khi tạo, chỉ admin còn có thể đặt mật khẩu mới.</p>

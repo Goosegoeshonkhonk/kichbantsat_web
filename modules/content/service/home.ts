@@ -1,3 +1,4 @@
+import { fontSettings } from "./fonts";
 import type { HomeData, ScenarioCard } from "@/contracts/content";
 import { withService } from "@/db/client";
 import {
@@ -54,6 +55,7 @@ export async function getHomeData(): Promise<HomeData> {
     const site = await getSiteSettings(tx);
     return {
       ...selectHome(rows, site?.featuredScenarioId ?? null),
+      fonts: await fontSettings(tx),
       venue: { hotline: site?.hotline ?? "", openingHours: site?.openingHours ?? "" },
     };
   });

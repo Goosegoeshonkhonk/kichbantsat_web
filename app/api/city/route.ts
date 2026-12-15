@@ -17,6 +17,7 @@ export async function POST(request: Request) {
       const parsed = new URL(referer);
       const returnPath = parsed.pathname;
       if (returnPath.startsWith("/") && !returnPath.startsWith("//")) {
+        for (const key of ["co-so","slot","dm","mode"]) parsed.searchParams.delete(key);
         destination = `${returnPath}${parsed.search}`;
       }
     } catch {

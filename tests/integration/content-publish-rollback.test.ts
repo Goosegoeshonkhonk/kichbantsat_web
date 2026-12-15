@@ -60,7 +60,7 @@ describe.skipIf(!hasDb)("admin content publishing on the dev database", () => {
       priceDay: 150_000,
       priceNight: 170_000,
       gmRate: 0,
-      coverUrl: "",
+      coverUrl: "/covers/nyc.jpg",
       coverAlt: "",
       metaTitle: "",
       metaDescription: "",
@@ -71,8 +71,8 @@ describe.skipIf(!hasDb)("admin content publishing on the dev database", () => {
 
     expect(await saveContentDraft("scenario", fixture.scenarioId, draft, fixture.staffId)).toBe(true);
     expect(await publishContentDraft("scenario", fixture.scenarioId, fixture.staffId)).toBe(true);
-    const [published] = await withService((tx) => tx.select({ status: scenarios.status, priceDay: scenarios.priceDay }).from(scenarios).where(eq(scenarios.id, fixture.scenarioId)));
-    expect(published).toEqual({ status: "published", priceDay: 150_000 });
+    const [published] = await withService((tx) => tx.select({ cover: scenarios.coverUrl, status: scenarios.status, priceDay: scenarios.priceDay }).from(scenarios).where(eq(scenarios.id, fixture.scenarioId)));
+    expect(published).toEqual({ cover: "/covers/nyc.jpg", status: "published", priceDay: 150_000 });
 
     expect(await undoLastContentPublish("scenario", fixture.scenarioId, fixture.staffId)).toBe(true);
     const [restored] = await withService((tx) => tx.select({ status: scenarios.status, priceDay: scenarios.priceDay }).from(scenarios).where(eq(scenarios.id, fixture.scenarioId)));

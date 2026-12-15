@@ -1,12 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, asc, count, eq, gt, isNull, lte, or, sql } from "drizzle-orm";
-import { withService } from "@/db/client";
+import { type Db, withService } from "@/db/client";
 import { enqueue } from "@/modules/system";
 import { enqueueSheetsSync } from "@/modules/exports";
-import { auditLog, bookingAccessTokens, bookingLookupLimits, bookingSubmitLimits, bookings, locations, rooms, scenarioLocations, scenarios, slotTemplates, slots } from "@/db/schema";
+import { guidesQuery } from "./community";
+import { staff, staffRoles, sessions, dmProfiles, auditLog, bookingAccessTokens, bookingLookupLimits, bookingSubmitLimits, bookings, locations, messengerReferralLinks, rooms, scenarioLocations, scenarios, siteSettings, slotTemplates, slots } from "@/db/schema";
 import type { PublicBookingInput } from "@/contracts/booking";
 import { isDurationSupported, isPlayerCountSupported, parseVietnamLocalDateTime } from "../domain/validation";
 import { BOOKING_SUBMIT_WINDOW_MINUTES, isBookingSubmitLimitExceeded } from "../domain/submit-rate-limit";
+import { createMessengerReferralToken, createMessengerReferralUrl, isMessengerReferralReady } from "@/modules/notifications";
 
 const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 function makeCode() {
@@ -14,25 +16,50 @@ function makeCode() {
   return `KBS-${Array.from(bytes, (byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join("")}`;
 }
 
+const notExported = sql`not exists (select 1 from ${sessions} where ${sessions.slotId} = ${slots.id})`;
+// Use the same guide lock as staff scheduling. Reject conflicting imported assignments too.
+async function guideConflict(tx: Db, slotId: string, staffId: string, duration: number) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${"guide:" + staffId}, 0))`);
+  const [conflict] = await tx.execute(sql`
+    select 1 from slots target
+    join slots other on other.assigned_staff_id = target.assigned_staff_id
+      and other.id <> target.id and other.status = 'open'
+    left join scenarios story on story.id = other.scenario_id
+    where target.id = ${slotId}
+      and target.start_at < coalesce(other.start_at + story.duration_max * interval '1 minute', other.end_at)
+      and other.start_at < target.start_at + ${duration} * interval '1 minute'
+    limit 1`);
+  return Boolean(conflict);
+}
+
+const recruiting = sql<boolean>`exists (select 1 from ${bookings} where ${bookings.slotId} = ${slots.id} and ${bookings.isMatch} and ${bookings.status} <> 'cancelled')`;
+const beforeDeadline = sql<boolean>`${slots.startAt} > clock_timestamp() + interval '30 minutes'`;
+
 export async function listPublicBookingOptions() {
   return withService(async (tx) => {
     const activeLocations = await tx.select({ id: locations.id, slug: locations.slug, city: locations.city, name: locations.name, npcAvailable: locations.npcAvailable, costumeAvailable: locations.costumeAvailable })
       .from(locations).where(eq(locations.active, true)).orderBy(locations.city, locations.name);
     const publishedScenarios = await tx.select({ id: scenarios.id, slug: scenarios.slug, name: scenarios.name, playersMin: scenarios.playersMin, playersMax: scenarios.playersMax, durationMin: scenarios.durationMin, durationMax: scenarios.durationMax })
       .from(scenarios).where(eq(scenarios.status, "published")).orderBy(scenarios.name);
-    const scenarioLocationLinks = await tx.select({ scenarioId: scenarioLocations.scenarioId, locationId: scenarioLocations.locationId }).from(scenarioLocations);
-    const upcomingSlots = await tx.select({ id: slots.id, locationId: slots.locationId, scenarioId: slots.scenarioId, startAt: slots.startAt, endAt: slots.endAt, seatsMax: slots.seatsMax, seatsHeld: slots.seatsHeld })
+    const scenarioLocationLinks = await tx.select({ scenarioId: scenarioLocations.scenarioId, locationId: scenarioLocations.locationId }).from(scenarioLocations)
+      .innerJoin(scenarios,eq(scenarios.id,scenarioLocations.scenarioId)).innerJoin(locations,eq(locations.id,scenarioLocations.locationId))
+      .where(and(eq(scenarios.status,"published"),eq(locations.active,true)));
+    const guides = await guidesQuery(tx);
+    const upcomingSlots = await tx.select({ staffId:slots.assignedStaffId, isMatch: recruiting, acceptsMatch: beforeDeadline, id: slots.id, locationId: slots.locationId, scenarioId: slots.scenarioId, startAt: slots.startAt, endAt: slots.endAt, seatsMax: slots.seatsMax, seatsHeld: slots.seatsHeld })
       .from(slots).innerJoin(locations, eq(locations.id, slots.locationId)).leftJoin(scenarios, eq(scenarios.id, slots.scenarioId))
-      .where(and(eq(slots.status, "open"), eq(locations.active, true), gt(slots.startAt, sql`now()`), lte(slots.startAt, sql`now() + interval '14 days'`), sql`${slots.seatsHeld} < ${slots.seatsMax}`, or(isNull(slots.scenarioId), eq(scenarios.status, "published"))))
+      .where(and(notExported, eq(slots.status, "open"), eq(locations.active, true), gt(slots.startAt, sql`now()`), lte(slots.startAt, sql`now() + interval '14 days'`), sql`${slots.seatsHeld} < least(${slots.seatsMax},${scenarios.playersMax})`, or(isNull(slots.scenarioId), eq(scenarios.status, "published"))))
       .orderBy(slots.startAt);
-    return { locations: activeLocations, scenarios: publishedScenarios, scenarioLocationLinks, slots: upcomingSlots };
+    return { locations: activeLocations, scenarios: publishedScenarios, scenarioLocationLinks, slots: upcomingSlots.map(({staffId,...slot}) => ({
+      ...slot, guides: staffId ? guides.filter(g => g.staffId === staffId && g.locationId === slot.locationId && (!slot.scenarioId || g.scenarioId === slot.scenarioId))
+        .map(g => ({ id:g.id, alias:g.alias, scenarioId:g.scenarioId })) : [],
+    })) };
   });
 }
 
 export async function listPublicLocationSchedule(locationSlug: string) {
-  return withService(async (tx) => tx.select({ id: slots.id, startAt: slots.startAt, endAt: slots.endAt, seatsMax: slots.seatsMax, seatsHeld: slots.seatsHeld, scenarioName: scenarios.name, scenarioSlug: scenarios.slug, scenarioPlayersMin: scenarios.playersMin })
+  return withService(async (tx) => tx.select({ isMatch: recruiting, id: slots.id, startAt: slots.startAt, endAt: slots.endAt, seatsMax: sql<number>`least(${slots.seatsMax},${scenarios.playersMax})`, seatsHeld: slots.seatsHeld, scenarioName: scenarios.name, scenarioSlug: scenarios.slug, scenarioPlayersMin: scenarios.playersMin })
     .from(slots).innerJoin(locations, eq(locations.id, slots.locationId)).leftJoin(scenarios, eq(scenarios.id, slots.scenarioId))
-    .where(and(eq(locations.slug, locationSlug), eq(locations.active, true), eq(slots.status, "open"), gt(slots.startAt, sql`now()`), lte(slots.startAt, sql`now() + interval '14 days'`), sql`${slots.seatsHeld} < ${slots.seatsMax}`, or(isNull(slots.scenarioId), eq(scenarios.status, "published"))))
+    .where(and(notExported, sql`(not ${recruiting} or ${beforeDeadline})`,eq(locations.slug, locationSlug), eq(locations.active, true), eq(slots.status, "open"), gt(slots.startAt, sql`now()`), lte(slots.startAt, sql`now() + interval '14 days'`), sql`${slots.seatsHeld} < least(${slots.seatsMax},${scenarios.playersMax})`, or(isNull(slots.scenarioId), eq(scenarios.status, "published"))))
     .orderBy(asc(slots.startAt)));
 }
 
@@ -57,8 +84,8 @@ export async function listAdminSchedule(locationId?: string) {
 }
 
 export async function listBookingsNeedingContact(locationId?: string) {
-  return withService(async (tx) => tx.select({ id: bookings.id, code: bookings.code, name: bookings.name, phone: bookings.phone, playerCount: bookings.playerCount, npcRequested: bookings.npcRequested, costumeRequested: bookings.costumeRequested, createdAt: bookings.createdAt, startAt: slots.startAt, locationName: locations.name, city: locations.city, scenarioName: scenarios.name })
-    .from(bookings).innerJoin(slots, eq(slots.id, bookings.slotId)).innerJoin(locations, eq(locations.id, slots.locationId)).innerJoin(scenarios, eq(scenarios.id, bookings.scenarioId))
+  return withService(async (tx) => tx.select({ isMatch:bookings.isMatch, firstTime:bookings.firstTime, dm:dmProfiles.alias, slotId:slots.id, held:slots.seatsHeld, minimum:scenarios.playersMin, id: bookings.id, code: bookings.code, name: bookings.name, phone: bookings.phone, playerCount: bookings.playerCount, npcRequested: bookings.npcRequested, costumeRequested: bookings.costumeRequested, createdAt: bookings.createdAt, startAt: slots.startAt, locationName: locations.name, city: locations.city, scenarioName: scenarios.name })
+    .from(bookings).leftJoin(dmProfiles,eq(dmProfiles.staffId,bookings.requestedDmId)).innerJoin(slots, eq(slots.id, bookings.slotId)).innerJoin(locations, eq(locations.id, slots.locationId)).innerJoin(scenarios, eq(scenarios.id, bookings.scenarioId))
     .where(and(eq(bookings.status, "awaiting_contact"), locationId ? eq(slots.locationId, locationId) : undefined)).orderBy(asc(bookings.createdAt)).limit(100));
 }
 
@@ -71,18 +98,38 @@ export async function countBookingsNeedingContact(locationId?: string): Promise<
   });
 }
 
-export async function resolveBookingContact(bookingId: string, actorStaffId: string, decision: "confirm" | "cancel") {
+export async function resolveBookingContact(bookingId: string, actorStaffId: string, decision: "confirm" | "cancel", dutyOnly = false) {
   return withService(async (tx) => {
-    const [booking] = await tx.select({ slotId: bookings.slotId }).from(bookings).where(eq(bookings.id, bookingId));
+    const [booking] = await tx.select({ version: bookings.consentTextVersion, slotId: bookings.slotId, isMatch: bookings.isMatch, scenarioId: bookings.scenarioId, dm:bookings.requestedDmId }).from(bookings).where(eq(bookings.id, bookingId));
     if (!booking) return false;
+    const trial = booking.version.startsWith("demo-v2:");
     // Serialize readiness-changing booking updates with exportSession on the parent slot.
-    const [lockedSlot] = await tx.select({ id: slots.id }).from(slots).where(eq(slots.id, booking.slotId)).for("update");
+    const [lockedSlot] = await tx.select({ id: slots.id, held: slots.seatsHeld, status: slots.status, guide:slots.assignedStaffId, locationId:slots.locationId }).from(slots).where(eq(slots.id, booking.slotId)).for("update");
     if (!lockedSlot) return false;
+    if (dutyOnly) {
+      const [scope] = await tx.select({id:staffRoles.id}).from(staffRoles)
+        .innerJoin(staff,eq(staff.id,staffRoles.staffId)).innerJoin(locations,eq(locations.id,staffRoles.locationId))
+        .where(and(eq(staff.id,actorStaffId),eq(staff.active,true),eq(staffRoles.role,"page_duty"),
+          eq(locations.id,lockedSlot.locationId),eq(locations.active,true))).for("share");
+      if (!scope || lockedSlot.status !== "open") return false;
+    }
 
     if (decision === "confirm") {
+      if (lockedSlot.status !== "open") return false;
+      if(booking.dm){
+        const approved=await guidesQuery(tx);
+        const [story] = await tx.select({duration:scenarios.durationMax}).from(scenarios).where(eq(scenarios.id,booking.scenarioId));
+        if (!story || await guideConflict(tx, booking.slotId, booking.dm, story.duration)) return false;
+        if(lockedSlot.guide!==booking.dm||!approved.some(g=>g.staffId===booking.dm&&g.scenarioId===booking.scenarioId&&g.locationId===lockedSlot.locationId)) return false;
+      }
+      if (booking.isMatch) {
+        const [s] = await tx.select({ min:scenarios.playersMin }).from(scenarios).where(eq(scenarios.id,booking.scenarioId));
+        if (!s || lockedSlot.held < s.min) return false;
+      }
       const rows = await tx.update(bookings).set({ status: "confirmed" }).where(and(eq(bookings.id, bookingId), eq(bookings.status, "awaiting_contact"))).returning({ id: bookings.id, code: bookings.code });
       if (rows[0]) {
         await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "bookings", rowId: bookingId, action: "confirm_contact", after: { status: "confirmed" } });
+        if (trial) return true;
         await enqueue(tx, "notification.dispatch", { automationKey: "booking_confirmed", targetType: "booking", targetId: rows[0].id }, `booking_confirmed:${rows[0].id}`);
         await enqueueSheetsSync(tx, "booking", rows[0].id);
       }
@@ -92,7 +139,8 @@ export async function resolveBookingContact(bookingId: string, actorStaffId: str
     if (!rows[0]) return false;
     await tx.update(slots).set({ seatsHeld: sql`greatest(0, ${slots.seatsHeld} - ${rows[0].playerCount})` }).where(eq(slots.id, rows[0].slotId));
     await tx.insert(auditLog).values({ actorStaffId, source: "portal", tableName: "bookings", rowId: bookingId, action: "cancel_contact", after: { status: "cancelled" } });
-    await enqueueSheetsSync(tx, "booking", bookingId);
+    if (trial) await releaseDemoScenario(tx, booking.slotId);
+    else await enqueueSheetsSync(tx, "booking", bookingId);
     return true;
   });
 }
@@ -188,9 +236,9 @@ export async function closeOpenSlot(slotId: string, actorStaffId: string) {
   });
 }
 
-export type CreatePublicBookingResult = { ok: true; code: string; token: string } | { ok: false; reason: "invalid" | "unavailable" | "full" | "rate_limited" };
+export type CreatePublicBookingResult = { ok: true; code: string; token: string; messengerUrl?: string } | { ok: false; reason: "invalid" | "unavailable" | "full" | "rate_limited" };
 
-export async function createPublicBooking(input: PublicBookingInput, clientKey: string): Promise<CreatePublicBookingResult> {
+export async function createPublicBooking(input: PublicBookingInput, clientKey: string, demoKey?: string): Promise<CreatePublicBookingResult> {
   return withService(async (tx) => {
     const [limit] = await tx.insert(bookingSubmitLimits).values({ key: clientKey, attempts: 1 })
       .onConflictDoUpdate({
@@ -202,17 +250,47 @@ export async function createPublicBooking(input: PublicBookingInput, clientKey: 
       }).returning({ attempts: bookingSubmitLimits.attempts });
     if (isBookingSubmitLimitExceeded(limit.attempts)) return { ok: false, reason: "rate_limited" };
 
-    const [location] = await tx.select({ id: locations.id, active: locations.active, npcAvailable: locations.npcAvailable, costumeAvailable: locations.costumeAvailable })
+    const demoToken = demoKey && createHash("sha256").update("demo-receipt:"+demoKey).digest("base64url");
+    if (demoToken) {
+      const digest = createHash("sha256").update(demoToken).digest("hex");
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${digest},0))`);
+      const [prior] = await tx.select({code: bookings.code}).from(bookingAccessTokens)
+        .innerJoin(bookings, eq(bookings.id, bookingAccessTokens.bookingId))
+        .where(and(eq(bookingAccessTokens.tokenHash,digest),gt(bookingAccessTokens.expiresAt,sql`now()`)));
+      if (prior) return {ok:true, code:prior.code, token:demoToken};
+    }
+    const [location] = await tx.select({ id: locations.id, slug: locations.slug, active: locations.active, npcAvailable: locations.npcAvailable, costumeAvailable: locations.costumeAvailable })
       .from(locations).where(eq(locations.id, input.locationId));
-    const [scenario] = await tx.select({ id: scenarios.id, playersMax: scenarios.playersMax, durationMax: scenarios.durationMax, status: scenarios.status })
+    const [scenario] = await tx.select({ id: scenarios.id, playersMin: scenarios.playersMin, playersMax: scenarios.playersMax, durationMax: scenarios.durationMax, status: scenarios.status })
       .from(scenarios).where(eq(scenarios.id, input.scenarioId));
-    if (!location?.active || !scenario || scenario.status !== "published") return { ok: false, reason: "unavailable" };
-    if (!isPlayerCountSupported(input.playerCount, scenario.playersMax)) return { ok: false, reason: "invalid" };
+    if (!location?.active || (demoKey && !location.slug.startsWith("demo-")) || !scenario || scenario.status !== "published") return { ok: false, reason: "unavailable" };
+    if (!isPlayerCountSupported(input.playerCount, input.mode ? 1 : scenario.playersMin, scenario.playersMax)) return { ok: false, reason: "invalid" };
     if ((input.npcRequested && !location.npcAvailable) || (input.costumeRequested && !location.costumeAvailable)) return { ok: false, reason: "invalid" };
 
     const [compatible] = await tx.select({ scenarioId: scenarioLocations.scenarioId }).from(scenarioLocations)
       .where(and(eq(scenarioLocations.locationId, location.id), eq(scenarioLocations.scenarioId, scenario.id)));
     if (!compatible) return { ok: false, reason: "unavailable" };
+
+    // Lock the parent before checking membership, assignments and available capacity.
+    const [slot] = await tx.select({ original: slots.scenarioId, held: slots.seatsHeld, max: slots.seatsMax, staffId: slots.assignedStaffId, acceptsMatch: beforeDeadline })
+      .from(slots).where(eq(slots.id,input.slotId)).for("update");
+    if (!slot) return {ok:false,reason:"unavailable"};
+    const [exported] = await tx.select({id:sessions.id}).from(sessions).where(eq(sessions.slotId,input.slotId));
+    if (exported) return {ok:false,reason:"unavailable"};
+    const members = await tx.select({ version:bookings.consentTextVersion, match:bookings.isMatch, phone: bookings.phone }).from(bookings)
+      .where(and(eq(bookings.slotId,input.slotId),sql`${bookings.status} <> 'cancelled'`));
+    if (demoKey && members.some(m=>!m.version.startsWith("demo-v2:"))) return {ok:false,reason:"unavailable"};
+    const matching = members.some(m => m.match);
+    const capacity = Math.min(slot.max,scenario.playersMax);
+    if ((input.mode === "join") !== matching || input.playerCount + slot.held > capacity ||
+        members.some(m => m.phone === input.phone) || (input.mode && (!slot.acceptsMatch || capacity < scenario.playersMin)) ||
+        (input.mode === "open" && (slot.held !== 0 || input.playerCount >= capacity))) return {ok:false,reason:"full"};
+    if (input.dm) {
+      if (!slot.staffId || await guideConflict(tx,input.slotId,slot.staffId,scenario.durationMax)) return {ok:false,reason:"unavailable"};
+      const guides = await guidesQuery(tx,input.dm);
+      if (!guides.some(g => g.staffId === slot.staffId && g.locationId === location.id && g.scenarioId === scenario.id))
+        return {ok:false,reason:"unavailable"};
+    }
 
     // Conditional UPDATE is the capacity lock: concurrent requests for the last seat cannot both win.
     const reserved = await tx.update(slots)
@@ -222,25 +300,39 @@ export async function createPublicBooking(input: PublicBookingInput, clientKey: 
     if (!reserved.length) return { ok: false, reason: "full" };
 
     const code = makeCode();
-    const token = randomBytes(32).toString("base64url");
+    const token = demoToken || randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
+    const [settings] = await tx.select({ messengerUrl: siteSettings.messengerUrl }).from(siteSettings).where(eq(siteSettings.id, 1));
+    const messengerReferral = createMessengerReferralToken();
+    const messengerUrl = !demoKey && isMessengerReferralReady()
+      ? createMessengerReferralUrl(settings?.messengerUrl, messengerReferral.token)
+      : null;
     const [booking] = await tx.insert(bookings).values({
+      isMatch: !!input.mode, firstTime: input.firstTime ?? false, requestedDmId: input.dm ? slot.staffId : null,
       code, slotId: input.slotId, scenarioId: scenario.id, name: input.name, phone: input.phone,
       playerCount: input.playerCount, npcRequested: input.npcRequested, costumeRequested: input.costumeRequested,
-      status: "awaiting_contact", consentAt: new Date(), consentTextVersion: "booking-consent-v1",
+      status: "awaiting_contact", consentAt: new Date(), consentTextVersion: demoKey ? (slot.original ? "demo-v2:assigned" : "demo-v2:flex") : "booking-consent-v1",
     }).returning({ id: bookings.id });
     await tx.insert(bookingAccessTokens).values({ bookingId: booking.id, tokenHash, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) });
+    if (demoKey) return {ok:true,code,token};
+    if (messengerUrl) {
+      await tx.insert(messengerReferralLinks).values({
+        bookingId: booking.id,
+        tokenHash: messengerReferral.tokenHash,
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      });
+    }
     await enqueueSheetsSync(tx, "booking", booking.id);
     await enqueue(tx, "notification.dispatch", { automationKey: "booking_received", targetType: "booking", targetId: booking.id }, `booking_received:${booking.id}`);
-    return { ok: true, code, token };
+    return { ok: true, code, token, messengerUrl: messengerUrl ?? undefined };
   });
 }
 
 export async function getPublicBookingRecap(code: string, token: string) {
   const tokenHash = createHash("sha256").update(token).digest("hex");
   return withService(async (tx) => {
-    const [booking] = await tx.select({ code: bookings.code, name: bookings.name, playerCount: bookings.playerCount, status: bookings.status, npcRequested: bookings.npcRequested, costumeRequested: bookings.costumeRequested, scenarioName: scenarios.name, locationName: locations.name, city: locations.city, startAt: slots.startAt })
-      .from(bookings).innerJoin(slots, eq(slots.id, bookings.slotId)).innerJoin(locations, eq(locations.id, slots.locationId)).innerJoin(scenarios, eq(scenarios.id, bookings.scenarioId)).innerJoin(bookingAccessTokens, eq(bookingAccessTokens.bookingId, bookings.id))
+    const [booking] = await tx.select({ trial: sql<boolean>`${bookings.consentTextVersion} like 'demo-v2:%'`, isMatch: bookings.isMatch, dm: dmProfiles.alias, code: bookings.code, name: bookings.name, playerCount: bookings.playerCount, status: bookings.status, npcRequested: bookings.npcRequested, costumeRequested: bookings.costumeRequested, scenarioName: scenarios.name, locationName: locations.name, city: locations.city, startAt: slots.startAt })
+      .from(bookings).leftJoin(dmProfiles,and(eq(dmProfiles.staffId,bookings.requestedDmId),eq(dmProfiles.published,true))).innerJoin(slots, eq(slots.id, bookings.slotId)).innerJoin(locations, eq(locations.id, slots.locationId)).innerJoin(scenarios, eq(scenarios.id, bookings.scenarioId)).innerJoin(bookingAccessTokens, eq(bookingAccessTokens.bookingId, bookings.id))
       .where(and(eq(bookings.code, code), eq(bookingAccessTokens.tokenHash, tokenHash), gt(bookingAccessTokens.expiresAt, sql`now()`)));
     return booking ?? null;
   });
@@ -259,7 +351,7 @@ export async function issueBookingAccessToken(code: string, phone: string, clien
       }).returning({ attempts: bookingLookupLimits.attempts });
     if (limit.attempts > 5) return null;
 
-    const [booking] = await tx.select({ id: bookings.id }).from(bookings).where(and(eq(bookings.code, code), eq(bookings.phone, phone)));
+    const [booking] = await tx.select({ id: bookings.id }).from(bookings).where(and(eq(bookings.code, code), eq(bookings.phone, phone), sql`${bookings.consentTextVersion} not like 'demo-v2:%'`));
     if (!booking) return null;
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
@@ -273,6 +365,34 @@ export async function pruneBookingLookupLimits() {
     const rows = await tx.delete(bookingLookupLimits).where(sql`${bookingLookupLimits.windowStart} < now() - interval '24 hours'`).returning({ key: bookingLookupLimits.key });
     await tx.delete(bookingSubmitLimits).where(sql`${bookingSubmitLimits.windowStart} < now() - interval '24 hours'`);
     await tx.delete(bookingAccessTokens).where(sql`${bookingAccessTokens.expiresAt} < now()`);
+    await tx.delete(messengerReferralLinks).where(sql`${messengerReferralLinks.expiresAt} < now()`);
     return rows.length;
+  });
+}
+
+async function releaseDemoScenario(tx: Db, slotId: string) {
+  await tx.execute(sql`update slots s set scenario_id=null
+    where s.id=${slotId} and s.seats_held=0 and not s.scenario_confirmed and s.status='open'
+    and not exists(select 1 from sessions where slot_id=s.id)
+    and exists(select 1 from bookings where slot_id=s.id and scenario_id=s.scenario_id
+      and consent_text_version='demo-v2:flex' and status='cancelled')
+    and not exists(select 1 from bookings where slot_id=s.id and status<>'cancelled')`);
+}
+
+export async function cancelDemoBooking(code:string, token:string) {
+  const digest = createHash("sha256").update(token).digest("hex");
+  return withService(async tx=>{
+    const [row] = await tx.select({id:bookings.id, slot:bookings.slotId, count:bookings.playerCount})
+      .from(bookings).innerJoin(bookingAccessTokens,eq(bookingAccessTokens.bookingId,bookings.id))
+      .where(and(eq(bookings.code,code),eq(bookingAccessTokens.tokenHash,digest),
+        gt(bookingAccessTokens.expiresAt,sql`now()`),sql`${bookings.consentTextVersion} like 'demo-v2:%'`));
+    if (!row) return false;
+    await tx.select({id:slots.id}).from(slots).where(eq(slots.id,row.slot)).for("update");
+    const changed = await tx.update(bookings).set({status:"cancelled"})
+      .where(and(eq(bookings.id,row.id),eq(bookings.status,"awaiting_contact"))).returning({id:bookings.id});
+    if (!changed.length) return false;
+    await tx.update(slots).set({seatsHeld:sql`${slots.seatsHeld} - ${row.count}`}).where(eq(slots.id,row.slot));
+    await releaseDemoScenario(tx,row.slot);
+    return true;
   });
 }

@@ -1,67 +1,91 @@
+import { currentOffer } from "@/modules/booking";
+import { Promotion } from "@/ui/Promotion";
 import { io } from "next/cache";
 import Link from "next/link";
 import { ScriptCard } from "@/ui/ScriptCard";
-import { OptimizedImage } from "@/ui/OptimizedImage";
-import styles from "@/ui/home.module.css";
-import { getCachedHomeData } from "./home-data";
+import { Scene } from "@/ui/Scene";
+import { Spotlight } from "@/ui/Spotlight";
+import { RankingTabs, rankLabel, rankingMetric, ranked } from "@/ui/RankingTabs";
+import { About } from "./About";
+import { MatchBoard } from "./Boards";
+import { discover } from "./discovery";
+import { publicPage, siteSchema } from "@/lib/seo";
 
-export default async function HomePage() {
+export const metadata = publicPage(
+  "/",
+  "Khám phá kịch bản nhập vai",
+  "Chọn kịch bản sát theo gu, số người và thời lượng. Xem hồ sơ, cơ sở và lịch chơi tại X Kịch Bản Sát.",
+);
+
+export default async function HomePage({ searchParams }: PageProps<"/">) {
   await io();
-  const { featured, scenarios } = await getCachedHomeData();
-  // The featured scenario leads the list (spec-v0.1 mục 4.3, site_settings.featured_scenario).
-  const ordered = featured ? [featured, ...scenarios.filter((s) => s.slug !== featured.slug)] : scenarios;
-
+  const { city, collections, cards, ranking, rankingSample, figures, featured, shelvesBySlug } = await discover();
+  const metric = rankingMetric((await searchParams).theo);
+  const leaders = ranked(ranking, metric).slice(0, 3);
+  const schema = siteSchema();
   return (
-    <main className={styles.page}>
-      <section className={styles.theatre} aria-labelledby="theatre-title">
-        <div className={styles.art}>
-          <OptimizedImage
-            src="/illustrations/story-theatre.webp"
-            alt="Sân khấu giấy mở ra từ một cuốn sách, nối những thế giới cổ trang, bí ẩn và tình cảm bằng sợi chỉ đỏ."
-            width={1536}
-            height={1024}
-            sizes="(max-width: 720px) 100vw, 83vw"
-            preload
-          />
-        </div>
-        <div className={`${styles.letter} surface-paper`}>
-          <h1 id="theatre-title">
-            Tối nay,
-            <br />
-            bạn <em>là ai?</em>
-          </h1>
-          <p>
-            Rời cuộc sống thường ngày.
-            <br />
-            Bước vào một câu chuyện, sống một vai diễn, mang về những cảm xúc rất thật.
-          </p>
-          <div className={styles.actions}>
-            <Link href="/kich-ban" className={styles.primary}>
-              Chọn câu chuyện của bạn <span aria-hidden="true">→</span>
-            </Link>
-            <Link href="/dat-lich" className={styles.secondary}>
-              Tìm lịch chơi <span aria-hidden="true">↗</span>
-            </Link>
+    <main>
+      {schema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
+        />
+      )}
+      <Spotlight shelves={collections} featured={featured} />
+      <div className="nightPage homeFlow">
+        <Promotion offer={await currentOffer(city)} />
+        <Link className="helpMe" href="/tu-van">
+          Lần đầu chơi? <em>Chọn giúp mình</em> <span>→</span>
+        </Link>
+        <MatchBoard compact />
+        <section className="board" id="xep-hang">
+          <div className="boardHead">
+            <h2>Bảng xếp hạng</h2>
+            {!leaders.length && <RankingTabs metric={metric} period="month" />}
+            <Link href={"/bang-xep-hang?theo=" + metric}>Xem theo kỳ →</Link>
           </div>
-          <div className={styles.signoff}>
-            <span>Mỗi kịch bản, một cuộc đời.</span>
-            <strong aria-hidden="true">X KỊCH BẢN SÁT</strong>
+          {leaders.length > 0 && <RankingTabs metric={metric} />}
+          {rankingSample && <p className="sampleNote">Số liệu minh hoạ · bảng xếp hạng thật hiện khi có ca chơi đã kết thúc.</p>}
+          <ol className="podium">
+            {leaders.map((r, i) => (
+              <li key={r.slug}>
+                <Link href={"/kich-ban/" + r.slug}>
+                  <Scene card={r} />
+                  <strong>#{i + 1}</strong>
+                  <h3>{r.name}</h3>
+                  <p>{rankLabel(r[metric], metric)} · Tháng này</p>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section className="board">
+          <div className="boardHead">
+            <h2>Kho hồ sơ</h2>
+            <Link href="/kich-ban">Lọc hồ sơ →</Link>
           </div>
-        </div>
-      </section>
-
-      <section className={styles.section} aria-labelledby="scripts-title">
-        <h2 id="scripts-title">Một vai diễn đang chờ bạn</h2>
-        {ordered.length > 0 ? (
-          <div className={styles.grid}>
-            {ordered.map((s) => (
-              <ScriptCard key={s.slug} scenario={s} />
+          <div className="tickets">
+            {cards.map((card) => (
+              <ScriptCard key={card.slug} scenario={card} shelves={shelvesBySlug[card.slug]} />
             ))}
           </div>
-        ) : (
-          <p>Quán đang cập nhật kịch bản. Bạn quay lại sau nhé.</p>
+        </section>
+        {figures && (
+          <dl className="figures">
+            {[
+              [figures.plays.toLocaleString("vi-VN") + "+", "ca chơi"],
+              [figures.visits.toLocaleString("vi-VN") + "+", "lượt khách"],
+              [figures.years, "hoạt động"],
+            ].map(([n, label]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{n}</dd>
+              </div>
+            ))}
+          </dl>
         )}
-      </section>
+        <About city={city} />
+      </div>
     </main>
   );
 }

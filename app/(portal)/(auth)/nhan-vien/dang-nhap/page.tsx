@@ -1,3 +1,4 @@
+import { InstallStaffApp } from "../../../PortalStatus";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import styles from "@/ui/ops.module.css";
@@ -32,7 +33,7 @@ export default function LoginPage(props: PageProps<"/nhan-vien/dang-nhap">) {
         <Suspense fallback={null}>
           <LoginBody {...props} />
         </Suspense>
-      </section>
+      <InstallStaffApp /></section>
     </main>
   );
 }

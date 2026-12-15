@@ -4,6 +4,9 @@ import { normalizeVnPhone } from "./phone";
 export const publicBookingSchema = z.object({
   locationId: z.uuid(),
   scenarioId: z.uuid(),
+  mode: z.enum(["open", "join"]).optional(),
+  dm: z.uuid().optional(),
+  firstTime: z.boolean().optional(),
   slotId: z.uuid(),
   name: z.string().trim().min(2).max(120),
   phone: z.string().trim().min(8).max(24).transform(normalizeVnPhone).pipe(z.string().regex(/^0\d{9}$/)),

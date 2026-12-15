@@ -225,6 +225,48 @@
       "when": 1796981814111,
       "tag": "0031_m7_sheet_sync_log",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797045598271,
+      "tag": "0032_m5_messenger_referrals",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797232557489,
+      "tag": "0033_community",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797233418082,
+      "tag": "0034_curation",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797255265242,
+      "tag": "0035_editorial",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797338867462,
+      "tag": "0036_staff_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797342037160,
+      "tag": "0037_web_fonts",
+      "breakpoints": true
     }
   ]
 }
