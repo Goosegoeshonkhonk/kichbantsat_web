@@ -24,6 +24,7 @@ export default async function ScenarioLibraryPage({ searchParams }: PageProps<"/
     cards: scenarios,
     branches,
     selected,
+    shelvesBySlug,
   } = await discover(typeof params["co-so"] === "string" ? params["co-so"] : undefined);
   const shelf = collections.find((c) => c.key === params.bo);
   if (shelf) return <CollectionGrid shelf={shelf} collections={collections} scenarios={scenarios} branch={selected} />;
@@ -44,7 +45,7 @@ export default async function ScenarioLibraryPage({ searchParams }: PageProps<"/
           </Link>
         ))}
       </nav>
-      <ScenarioLibrary scenarios={scenarios} searchParams={params} />
+      <ScenarioLibrary scenarios={scenarios} searchParams={params} shelvesBySlug={shelvesBySlug} />
     </main>
   );
 }

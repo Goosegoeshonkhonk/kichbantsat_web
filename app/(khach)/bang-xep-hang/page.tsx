@@ -5,6 +5,8 @@ import { discoveryData, chinaRanking } from "@/modules/booking";
 import { Scene } from "@/ui/Scene";
 import Link from "next/link";
 import { communityIndex } from "@/modules/booking";
+import { getCachedHomeData } from "../home-data";
+import { rankingOrPreview } from "../preview-ranking";
 export async function generateMetadata() {
   await io();
   const metadata = publicPage(
@@ -21,7 +23,10 @@ export default async function Page({ searchParams }: PageProps<"/bang-xep-hang">
   const china = q.nuoc === "cn";
   const issue = china ? await chinaRanking(period) : null;
   const metric = rankingMetric(q.theo);
-  const rows = china ? (issue?.rows ?? []) : ranked((await discoveryData(null, period)).ranking, metric);
+  const local = china
+    ? null
+    : rankingOrPreview((await discoveryData(null, period)).ranking, (await getCachedHomeData()).scenarios);
+  const rows = china ? (issue?.rows ?? []) : ranked(local!.rows, metric);
   const format = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Shanghai" });
   return (
     <main className="nightPage">
@@ -56,6 +61,7 @@ export default async function Page({ searchParams }: PageProps<"/bang-xep-hang">
               </a>
           </p>
       )}
+      {local?.sample && <p className="sampleNote">Số liệu minh hoạ · bảng xếp hạng thật hiện khi có ca chơi đã kết thúc.</p>}
       {!rows.length && <p role="status">Chưa có xếp hạng.</p>}
       <ol className="podium">
         {rows.map((r, i) => (

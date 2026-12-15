@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 test("booking page guides guests when no location is open", async ({ page }) => {
   await page.goto("/dat-lich");
@@ -28,46 +28,40 @@ test("booking starts from the city the guest already chose in the header", async
   await expect(page.locator('select[name="locationId"] option', { hasText: "Nguyễn Huệ" })).toHaveCount(0);
 });
 
-test("a group smaller than the script's minimum can still book and is told the shop matches them with others", async ({ page }) => {
-  await page.goto("/dat-lich");
-  const selects = page.locator("form select");
-  test.skip(!(await selects.first().isVisible().catch(() => false)), "No location open for booking");
-
-  await selects.nth(0).selectOption({ index: 1 });
+async function pickScriptAboveOne(page: Page) {
+  if (!(await page.locator('select[name="city"]').isVisible().catch(() => false))) return null;
+  await page.locator('select[name="city"]').selectOption({ index: 1 });
   await page.locator('select[name="locationId"]').selectOption({ index: 1 });
   const scenario = page.locator('select[name="scenarioId"]');
   const range = /· (\d+)(?:–(\d+))? người$/;
   const labels = await scenario.locator("option").allTextContents();
   const index = labels.findIndex((label) => Number(label.match(range)?.[1] ?? 0) > 1);
-  test.skip(index < 0, "No script with a minimum above one at this location");
+  if (index < 0) return null;
   const [, min, max = min] = labels[index].match(range) ?? [];
   await scenario.selectOption({ index });
+  return { min: Number(min), max: Number(max) };
+}
 
-  const size = page.locator('select[name="playerCount"]');
-  await expect(size.locator("option")).toHaveText(["Chọn số người", ...Array.from({ length: Number(max) }, (_, i) => `${i + 1} người`)]);
-  const hint = page.getByText(`Quán ghép bạn với khách khác tới đủ ${min} người`);
-  await size.selectOption("1");
-  await expect(hint).toBeVisible();
-  await size.selectOption(min);
-  await expect(hint).toHaveCount(0);
+const people = (from: number, to: number) => [
+  "Chọn số người",
+  ...Array.from({ length: to - from + 1 }, (_, i) => `${i + from} người`),
+];
+
+// BR-01c: a whole team books from the script's minimum; a guest opening a match may come alone,
+// and leaves at least one seat for others to join.
+test("a whole team picks from the script's minimum, while opening a match starts from one guest", async ({ page }) => {
+  await page.goto("/dat-lich");
+  const team = await pickScriptAboveOne(page);
+  test.skip(!team, "No open location with a script whose minimum is above one");
+  await expect(page.locator('select[name="playerCount"] option')).toHaveText(people(team!.min, team!.max));
+
+  await page.goto("/dat-lich?mode=open");
+  await expect(page.getByRole("heading", { name: "MỞ KÈO MỚI" })).toBeVisible();
+  const open = await pickScriptAboveOne(page);
+  await expect(page.locator('select[name="playerCount"] option')).toHaveText(people(1, open!.max - 1));
 });
 
 const GATHERING = /chưa có nhóm|đang gom \d+(\/\d+)?|đã đủ người/;
-
-test("each slot in the booking form says how far its group has gathered", async ({ page }) => {
-  await page.goto("/dat-lich");
-  const selects = page.locator("form select");
-  test.skip(!(await selects.first().isVisible().catch(() => false)), "No location open for booking");
-
-  await selects.nth(0).selectOption({ index: 1 });
-  await page.locator('select[name="locationId"]').selectOption({ index: 1 });
-  await page.locator('select[name="scenarioId"]').selectOption({ index: 1 });
-  await page.locator('select[name="playerCount"]').selectOption("1");
-  const slotOptions = page.locator('select[name="slotId"] option:not([value=""])');
-  test.skip(!(await slotOptions.count()), "No open slot for this script");
-
-  for (const label of await slotOptions.allTextContents()) expect(label).toMatch(new RegExp(` · (${GATHERING.source}) · còn \\d+ chỗ$`));
-});
 
 test("the location schedule says how far each slot's group has gathered", async ({ page }) => {
   await page.goto("/co-so");

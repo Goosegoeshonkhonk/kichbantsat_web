@@ -23,7 +23,15 @@ function parseFilters(params: SearchParams): ScenarioFilters {
   };
 }
 
-export function ScenarioLibrary({ scenarios, searchParams }: { scenarios: ScenarioCard[]; searchParams: SearchParams }) {
+export function ScenarioLibrary({
+  scenarios,
+  searchParams,
+  shelvesBySlug = {},
+}: {
+  scenarios: ScenarioCard[];
+  searchParams: SearchParams;
+  shelvesBySlug?: Record<string, { key: string; name: string }[]>;
+}) {
   const filters = parseFilters(searchParams);
   const groups=Array.from({length:20},(_,i)=>i+1).filter(n=>scenarios.some(s=>n>=s.playersMin&&n<=s.playersMax));
   const results = filterScenarios(scenarios, filters);
@@ -79,7 +87,7 @@ export function ScenarioLibrary({ scenarios, searchParams }: { scenarios: Scenar
       </div>
 
       {results.length ? (
-        <div className={styles.grid}>{results.map((scenario) => <ScriptCard key={scenario.slug} scenario={scenario} />)}</div>
+        <div className={styles.grid}>{results.map((scenario) => <ScriptCard key={scenario.slug} scenario={scenario} shelves={shelvesBySlug[scenario.slug]} />)}</div>
       ) : (
         <div className={styles.empty}><span className={styles.stamp}>HỒ SƠ TRỐNG</span><h2>Chưa tìm thấy câu chuyện phù hợp</h2><p>Thử đổi chủ đề hoặc nới các bộ lọc để mở thêm hồ sơ.</p></div>
       )}

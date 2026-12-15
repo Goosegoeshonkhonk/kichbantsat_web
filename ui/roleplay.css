@@ -152,14 +152,10 @@
   margin-bottom: 24px;
   text-wrap: balance;
 }
-.heroTitle span {
-  display: inline-block;
-  transform: rotate(-4deg);
-  font: 600 19px/1 var(--font-display);
-  text-transform: uppercase;
-  padding: 6px 10px;
-  border: 1px solid #ffffff99;
+.heroTitle .collectionTag {
   margin-right: 20px;
+  vertical-align: middle;
+  font-size: 14px;
 }
 .backdropArt::before {
   content: "";
@@ -1003,4 +999,60 @@
   .podium li:only-child {grid-column:1/-1}
   .podium li:only-child h3 {font-size:28px}
   .figures dd {font-size:clamp(13px,3.85vw,22px)}
+}
+
+/* Collection tags: one hue per collection. Mới ra is blue (fresh), Dễ nhập môn green (go),
+   Đang hot a brushed-metal glass capsule with a glowing red dot. */
+.collectionTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.collectionTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: #0e1115;
+  font: 600 12px/1.2 var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.collectionTag[data-shelf="moi"] {
+  background: #7cc8ff;
+}
+.collectionTag[data-shelf="de"] {
+  background: #9be0a8;
+}
+.collectionTag[data-shelf="hot"] {
+  color: #1d1d1f;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 55%),
+    linear-gradient(115deg, rgb(217 218 223 / 0.92) 0%, rgb(247 247 249 / 0.92) 22%, rgb(185 188 196 / 0.92) 45%, rgb(236 238 242 / 0.92) 68%, rgb(167 170 179 / 0.92) 100%);
+  border-color: rgb(255 255 255 / 0.8);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 1px rgb(0 0 0 / 0.22),
+    0 1px 2px rgb(0 0 0 / 0.45),
+    0 8px 22px -6px rgb(255 69 58 / 0.55);
+  backdrop-filter: blur(10px) saturate(1.8);
+  -webkit-backdrop-filter: blur(10px) saturate(1.8);
+}
+.collectionTag[data-shelf="hot"]::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffb3a8, #ff3b30 60%, #b3150c);
+  box-shadow: 0 0 6px 1px rgb(255 59 48 / 0.75);
+}
+.sampleNote {
+  margin: 4px 0 12px;
+  color: #c3c3c4;
+  font-size: 13px;
 }

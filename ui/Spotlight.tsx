@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CollectionTag } from "./CollectionTag";
 import { Scene } from "./Scene";
 
 type Card = { name: string; slug: string; coverUrl: string | null };
@@ -37,7 +38,7 @@ export function Spotlight({ shelves: all, featured }: { shelves: Shelf[]; featur
                   </div>
                   <Link className="heroTitle" href={"/kich-ban/" + item.slug}>
                     <strong>{item.name}</strong>
-                    <span>{s.name}</span> Đọc hồ sơ →
+                    <CollectionTag shelf={s.key}>{s.name}</CollectionTag> Đọc hồ sơ →
                   </Link>
                 </div>
               ))}

@@ -19,7 +19,7 @@ export const metadata = publicPage(
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   await io();
-  const { city, collections, cards, ranking, figures, featured } = await discover();
+  const { city, collections, cards, ranking, rankingSample, figures, featured, shelvesBySlug } = await discover();
   const metric = rankingMetric((await searchParams).theo);
   const leaders = ranked(ranking, metric).slice(0, 3);
   const schema = siteSchema();
@@ -45,6 +45,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             <Link href={"/bang-xep-hang?theo=" + metric}>Xem theo kỳ →</Link>
           </div>
           {leaders.length > 0 && <RankingTabs metric={metric} />}
+          {rankingSample && <p className="sampleNote">Số liệu minh hoạ · bảng xếp hạng thật hiện khi có ca chơi đã kết thúc.</p>}
           <ol className="podium">
             {leaders.map((r, i) => (
               <li key={r.slug}>
@@ -65,7 +66,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           </div>
           <div className="tickets">
             {cards.map((card) => (
-              <ScriptCard key={card.slug} scenario={card} />
+              <ScriptCard key={card.slug} scenario={card} shelves={shelvesBySlug[card.slug]} />
             ))}
           </div>
         </section>
