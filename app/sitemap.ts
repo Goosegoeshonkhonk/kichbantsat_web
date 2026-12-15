@@ -1,20 +1,59 @@
 import type { MetadataRoute } from "next";
 import { io } from "next/cache";
-import { getPublicContentPages, getPublicLocations, getPublicNews, getPublicScenarios } from "@/modules/content";
+import { communityIndex } from "@/modules/booking";
+import { siteOrigin } from "@/lib/seo";
+import {
+  getPublicContentPages,
+  getPublicFaq,
+  getPublicLocations,
+  getPublicNews,
+  getPublicScenarios,
+} from "@/modules/content";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Domain is a deployment decision; never publish localhost or a guessed canonical domain.
   await io();
-  const base = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!base) return [];
-  const origin = new URL(base).origin;
-  const [scenarios, locations, news, pages] = await Promise.all([getPublicScenarios(), getPublicLocations(), getPublicNews(), getPublicContentPages()]);
-  const paths = ["/", "/kich-ban", "/co-so", "/tin-tuc", "/ve-chung-toi", "/hoi-dap", "/coc-va-huy"];
-  return [
-    ...paths.map((path) => ({ url: new URL(path, origin).toString(), changeFrequency: "weekly" as const })),
-    ...scenarios.map((scenario) => ({ url: new URL(`/kich-ban/${scenario.slug}`, origin).toString(), changeFrequency: "monthly" as const })),
-    ...locations.map((location) => ({ url: new URL(`/co-so/${location.slug}`, origin).toString(), changeFrequency: "monthly" as const })),
-    ...news.map((post) => ({ url: new URL(`/tin-tuc/${post.slug}`, origin).toString(), changeFrequency: "monthly" as const, lastModified: post.publishedAt ?? undefined })),
-    ...pages.filter((page) => !paths.includes(`/${page.slug}`)).map((page) => ({ url: new URL(`/${page.slug}`, origin).toString(), changeFrequency: "monthly" as const, lastModified: page.updatedAt })),
-  ];
+  const origin = siteOrigin();
+  if (!origin) return [];
+  const [scenarios, locations, news, pages, faq, community] = await Promise.all([
+    getPublicScenarios(),
+    getPublicLocations(),
+    getPublicNews(),
+    getPublicContentPages(),
+    getPublicFaq(),
+    communityIndex(),
+  ]);
+  const entries: MetadataRoute.Sitemap = [{ url: origin + "/" }];
+  const reserved = new Set([
+    "tu-van",
+    "admin",
+    "nhan-vien",
+    "api",
+    "dat-cho",
+    "dat-lich",
+    "tra-cuu",
+    "chinh-sach-bao-mat",
+    "hoi-dap",
+  ]);
+  for (const path of ["huong-dan-tan-thu", "ghep-keo", "doi-ngu-dm", "bang-xep-hang"] as const) {
+    reserved.add(path);
+    if (path === "huong-dan-tan-thu" || community[path]) entries.push({ url: origin + "/" + path });
+  }
+  if (community["doi-ngu-dm"])
+    for (const id of community.profileIds) entries.push({ url: origin + "/doi-ngu-dm/" + id });
+  for (const [path, items] of [
+    ["kich-ban", scenarios],
+    ["co-so", locations],
+    ["tin-tuc", news],
+  ] as const) {
+    reserved.add(path);
+    if (items.length) entries.push({ url: origin + "/" + path });
+    for (const item of items) entries.push({ url: origin + "/" + path + "/" + item.slug });
+  }
+  if (faq.length) entries.push({ url: origin + "/hoi-dap" });
+  for (const page of pages) {
+    if (!reserved.has(page.slug) && /^[a-z0-9-]+$/.test(page.slug)) {
+      entries.push({ url: origin + "/" + page.slug, lastModified: page.updatedAt });
+    }
+  }
+  return entries;
 }

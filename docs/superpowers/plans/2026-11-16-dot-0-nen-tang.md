@@ -414,10 +414,12 @@
 - Produces: header trên mọi response: `Strict-Transport-Security: max-age=63072000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `X-Frame-Options: DENY`. CSP để plan module content (spec 7.3) vì phụ thuộc cách nhúng ảnh/Turnstile. Sentry chỉ browser (`@sentry/nextjs` phần client, DSN qua `NEXT_PUBLIC_SENTRY_DSN`, `tracesSampleRate 0`).
 
 - [ ] **Step 1:** `tests/e2e/headers.spec.ts`: GET `/` có đủ 5 header trên với giá trị đúng.
-- [ ] **Step 2:** Chạy → FAIL. Thêm `headers()` vào `next.config.ts`; thêm Sentry client.
+- [x] **Step 2:** Thêm `headers()` vào `next.config.ts`; thêm Sentry client trong `instrumentation-client.ts`, chỉ khởi tạo khi có `NEXT_PUBLIC_SENTRY_DSN`.
 - [ ] **Step 3:** Chạy → PASS. Ném lỗi thử ở một nút tạm trên `/nhan-vien` → thấy trong Sentry; gỡ nút.
 - [ ] **Step 4:** Viết `docs/notes/dot-0-ket-qua.md`: URL prod, số Lighthouse, thời gian response `/api/health` từ VN (dùng `curl -w '%{time_total}'` 5 lần), các giới hạn OpenNext gặp phải, mục nào của spec 9 đợt 0 chưa làm.
 - [ ] **Step 5:** Commit `feat: security headers, client Sentry, phase 0 report`.
+
+**Cập nhật 12/12/2026:** Sentry 11.27.0 chỉ chạy phía trình duyệt; tắt thu thập user info, cookie, HTTP headers/body, query params và stack variables. Các error boundary khách/portal/site gọi `captureException`. SDK chưa gửi sự kiện vì chưa có Sentry project/DSN. Unit test, TypeScript, ESLint các file liên quan và `drizzle-kit check` đã qua ở lượt trước. Follow-up: OAuth MCP và Wrangler CLI xác thực được; `pnpm cf:build` cùng Wrangler dry-run qua, và Worker preview hiện có trả 200 cho `/`, `/kich-ban`, `/co-so`, `/dat-lich`, `/tin-tuc`, `/api/health` (`db: ok`). Supabase dev hiện truy cập được nhưng schema thiếu migration 0030–0032; chưa chạy lại integration/E2E. R2 chưa bật, D1/Hyperdrive chưa tạo; chưa deploy hoặc đổi dịch vụ từ lượt này.
 
 ---
 

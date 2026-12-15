@@ -92,3 +92,23 @@ export const faqEntries = pgTable(
     index("faq_entries_status_order_idx").on(t.status, t.sortOrder),
   ],
 ).enableRLS();
+
+// Keep font binaries out of the guest layout and CMS index queries.
+export const webFonts = pgTable("web_fonts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  label: text("label").notNull(),
+  format: text("format", { enum: ["woff2", "woff", "ttf", "otf"] }).notNull(),
+  digest: text("digest").notNull().unique(),
+  encoded: text("encoded").notNull(),
+  createdBy: uuid("created_by").references(() => staff.id, { onDelete: "set null" }),
+}, (t) => [
+  check("web_fonts_size", sql`length(${t.encoded}) between 16 and 1048576`),
+  check("web_fonts_format", sql`${t.format} in ('woff2','woff','ttf','otf')`),
+]).enableRLS();
+
+export const typography = pgTable("typography", {
+  id: integer("id").primaryKey().default(1),
+  heading: text("heading").notNull(),
+  body: text("body").notNull(),
+  revision: integer("revision").notNull().default(0),
+}, (t) => [check("typography_singleton", sql`${t.id} = 1`)]).enableRLS();

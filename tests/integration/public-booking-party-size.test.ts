@@ -54,7 +54,7 @@ describe.skipIf(!hasDb)("party size on public bookings (dev database)", () => {
   });
 
   it("holds seats for a pair on a five-to-seven player script so the shop can match them with others", async () => {
-    const result = await createPublicBooking({ ...baseInput(), playerCount: 2, name: "Party size pair", phone: "0900000001" }, fixture.clientKeys[0]);
+    const result = await createPublicBooking({ ...baseInput(), mode: "open", playerCount: 2, name: "Party size pair", phone: "0900000001" }, fixture.clientKeys[0]);
 
     expect(result.ok).toBe(true);
     const [slot] = await withService((tx) => tx.select({ seatsHeld: slots.seatsHeld }).from(slots).where(eq(slots.id, fixture.slotId)));

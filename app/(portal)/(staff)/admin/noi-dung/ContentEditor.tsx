@@ -1,3 +1,5 @@
+import { validImage } from "@/contracts/covers";
+import { Scene } from "@/ui/Scene";
 import Link from "next/link";
 import Image from "next/image";
 import { saveDraftAction } from "./actions";
@@ -9,6 +11,7 @@ import { ContentPublishControls } from "./ContentPublishControls";
 
 type Entity = "scenario" | "news" | "page" | "faq" | "location" | "site_settings";
 type Props = {
+  liveCover?: string; liveSlug?: string;
   entityType: Entity;
   entityId: string;
   label: string;
@@ -56,12 +59,13 @@ const diffLabels: Record<string, string> = {
 function DraftPreview({ entityType, payload }: Pick<Props, "entityType" | "payload">) {
   const title = String(payload.name ?? payload.title ?? payload.question ?? "Bản xem trước");
   const description = String(payload.lede ?? payload.summary ?? payload.description ?? payload.answer ?? "");
-  const imageUrl = typeof payload.coverUrl === "string" && payload.coverUrl.startsWith("https://") ? payload.coverUrl : "";
+  const imageUrl = typeof payload.coverUrl === "string" && validImage(payload.coverUrl) ? payload.coverUrl : "";
   const imageAlt = String(payload.coverAlt ?? "");
   const body = typeof payload.bodyText === "string" ? payload.bodyText : "";
   return <section className={styles.preview} aria-label="Bản xem trước nội dung nháp">
     <p className={styles.kicker}>BẢN XEM TRƯỚC · CHỈ ADMIN</p>
-    {imageUrl && <Image className={styles.previewImage} src={imageUrl} alt={imageAlt} width={960} height={540} unoptimized />}
+    {entityType==="scenario" && <div className={styles.heroPreview}><Scene card={{slug:String(payload.slug),coverUrl:imageUrl,name:title}}/></div>}
+    {imageUrl && entityType!=="scenario" && <Image className={styles.previewImage} src={imageUrl} alt={imageAlt} width={960} height={540} unoptimized />}
     <h2>{title}</h2>
     {description && <p>{description}</p>}
     {entityType === "scenario" && <dl className={styles.previewFacts}>
@@ -76,8 +80,9 @@ function DraftPreview({ entityType, payload }: Pick<Props, "entityType" | "paylo
 
 export function ContentEditor(props: Props) {
   const { entityType, entityId, label, payload, draftAt, latestRevision, result, preview, priceImpactCount = 0 } = props;
+  const scenarioSlug=entityType==="scenario"?String(payload.slug):undefined;
   return <main className={styles.main}>
-    <p className={styles.kicker}>QUẢN TRỊ · NỘI DUNG</p><h1>{label}</h1><p><Link href="/admin/noi-dung">← Danh sách nội dung</Link></p>
+    <p className={styles.kicker}>QUẢN TRỊ · NỘI DUNG</p><h1>{String(payload.name||payload.title||label)}</h1>{props.liveSlug && entityType==="scenario" && <a href={"/kich-ban/"+props.liveSlug} target="_blank" rel="noreferrer">Xem trên website ↗</a>}<p><Link href="/admin/noi-dung">← Danh sách nội dung</Link></p>
     {result && <p className={styles.notice} role="status">{{ "draft-created": "Đã tạo mục mới ở trạng thái nháp, chưa hiển thị cho khách.", "draft-saved": "Đã lưu nháp. Nội dung công khai chưa thay đổi.", published: "Đã đăng bản nháp.", undone: "Đã hoàn tác lần đăng gần nhất.", "publish-failed": "Không đăng được. Kiểm tra dữ liệu và slug có thể bị trùng.", "undo-failed": "Không có lần đăng gần nhất để hoàn tác.", "not-found": "Không tìm thấy nội dung.", invalid: "Thông tin không hợp lệ." }[result] ?? result}</p>}
     {draftAt && <p className={styles.copy}>Có bản nháp đã lưu lúc {new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(draftAt)}.</p>}
     {draftAt && <section className={styles.staffCreate}><h2>Thay đổi trong bản nháp</h2>{props.diff.length ? <ul className={styles.diffList}>{props.diff.map((change) => <li key={change.field}><strong>{diffLabels[change.field] ?? change.field}</strong><span><del>{diffValue(change.before)}</del><b aria-hidden="true">→</b><ins>{diffValue(change.after)}</ins></span></li>)}</ul> : <p className={styles.copy}>Chưa có thay đổi so với nội dung đang lưu.</p>}
@@ -86,17 +91,18 @@ export function ContentEditor(props: Props) {
     </section>}
     {preview && draftAt && <DraftPreview entityType={entityType} payload={payload} />}
     {latestRevision && <p className={styles.copy}>Phiên bản {latestRevision.version} · {latestRevision.action === "publish" ? "đã đăng" : "đã hoàn tác"}.</p>}
-    <form action={saveDraftAction} className={styles.staffCreate}>
+    <form action={saveDraftAction} className={styles.editor}>
       <input type="hidden" name="entityType" value={entityType} /><input type="hidden" name="entityId" value={entityId} />
       {entityType === "scenario" && <>
         <TextField name="slug" label="Đường dẫn (slug)" value={payload.slug} /><TextField name="name" label="Tên hồ sơ" value={payload.name} />
+        <MediaUploadField key={String(payload.coverUrl)} liveCover={props.liveCover} slug={scenarioSlug} name="coverUrl" altName="coverAlt" label="Ảnh bìa" initialUrl={payload.coverUrl} initialAlt={payload.coverAlt} projectUrl={props.supabaseUrl} publishableKey={props.publishableKey} canUpload={Boolean(process.env.MEDIA_PROCESSOR_URL && process.env.MEDIA_PROCESSOR_SECRET)} library={props.mediaOptions} />
         <TextField name="lede" label="Mô tả ngắn" value={payload.lede} multiline /><TextField name="description" label="Giới thiệu" value={payload.description} multiline />
         <TextField name="badge" label="Nhãn" value={payload.badge} /><TextField name="ageMin" label="Độ tuổi tối thiểu" value={payload.ageMin} type="number" />
         <TextField name="difficulty" label="Độ khó (1–5)" value={payload.difficulty} type="number" /><TextField name="horror" label="Mức kinh dị (0–5)" value={payload.horror} type="number" />
         <TextField name="playersMin" label="Số người tối thiểu" value={payload.playersMin} type="number" /><TextField name="playersMax" label="Số người tối đa" value={payload.playersMax} type="number" />
         <TextField name="durationMin" label="Thời lượng ngắn nhất (phút)" value={payload.durationMin} type="number" /><TextField name="durationMax" label="Thời lượng dài nhất (phút)" value={payload.durationMax} type="number" />
         <TextField name="priceDay" label="Giá ban ngày (đồng)" value={payload.priceDay} type="number" /><TextField name="priceNight" label="Giá buổi tối (đồng)" value={payload.priceNight} type="number" />
-        <TextField name="gmRate" label="Đơn giá người dẫn (đồng)" value={payload.gmRate} type="number" /><MediaUploadField name="coverUrl" altName="coverAlt" label="Ảnh bìa" initialUrl={payload.coverUrl} initialAlt={payload.coverAlt} projectUrl={props.supabaseUrl} publishableKey={props.publishableKey} library={props.mediaOptions} />
+        <TextField name="gmRate" label="Đơn giá người dẫn (đồng)" value={payload.gmRate} type="number" />
         <TextField name="metaTitle" label="Tiêu đề SEO" value={payload.metaTitle} /><TextField name="metaDescription" label="Mô tả SEO" value={payload.metaDescription} multiline />
         <label className={styles.field}>Thể loại<select name="genreIds" multiple size={Math.min(8, Math.max(3, props.genreOptions?.length ?? 3))} defaultValue={Array.isArray(payload.genreIds) ? payload.genreIds.map(String) : []}>{props.genreOptions?.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}</select><small>Giữ Ctrl/Cmd để chọn nhiều thể loại.</small></label>
         <label className={styles.field}>Cơ sở có kịch bản<select name="locationIds" multiple size={Math.min(8, Math.max(3, props.locationOptions?.length ?? 3))} defaultValue={Array.isArray(payload.locationIds) ? payload.locationIds.map(String) : []}>{props.locationOptions?.map((option) => <option key={option.id} value={option.id}>{option.city} · {option.name}{option.active ? "" : " · đang ẩn"}</option>)}</select><small>Giữ Ctrl/Cmd để chọn nhiều cơ sở.</small></label>
@@ -104,7 +110,7 @@ export function ContentEditor(props: Props) {
       </>}
       {entityType === "news" && <>
         <TextField name="slug" label="Đường dẫn (slug)" value={payload.slug} /><TextField name="title" label="Tiêu đề" value={payload.title} /><TextField name="summary" label="Tóm tắt" value={payload.summary} multiline /><TextField name="bodyText" label="Nội dung · mỗi đoạn cách nhau một dòng trống" value={payload.bodyText} multiline />
-        <MediaUploadField name="coverUrl" altName="coverAlt" label="Ảnh bìa" initialUrl={payload.coverUrl} initialAlt={payload.coverAlt} projectUrl={props.supabaseUrl} publishableKey={props.publishableKey} library={props.mediaOptions} /><TextField name="metaTitle" label="Tiêu đề SEO" value={payload.metaTitle} /><TextField name="metaDescription" label="Mô tả SEO" value={payload.metaDescription} multiline /><StatusField value={payload.status} />
+        <MediaUploadField key={String(payload.coverUrl)} liveCover={props.liveCover} slug={scenarioSlug} name="coverUrl" altName="coverAlt" label="Ảnh bìa" initialUrl={payload.coverUrl} initialAlt={payload.coverAlt} projectUrl={props.supabaseUrl} publishableKey={props.publishableKey} canUpload={Boolean(process.env.MEDIA_PROCESSOR_URL && process.env.MEDIA_PROCESSOR_SECRET)} library={props.mediaOptions} /><TextField name="metaTitle" label="Tiêu đề SEO" value={payload.metaTitle} /><TextField name="metaDescription" label="Mô tả SEO" value={payload.metaDescription} multiline /><StatusField value={payload.status} />
       </>}
       {entityType === "page" && <>
         <TextField name="slug" label="Đường dẫn (slug)" value={payload.slug} /><TextField name="title" label="Tiêu đề" value={payload.title} /><TextField name="description" label="Mô tả ngắn" value={payload.description} multiline /><TextField name="bodyText" label="Nội dung · mỗi đoạn cách nhau một dòng trống" value={payload.bodyText} multiline /><TextField name="metaTitle" label="Tiêu đề SEO" value={payload.metaTitle} /><TextField name="metaDescription" label="Mô tả SEO" value={payload.metaDescription} multiline /><StatusField value={payload.status} />

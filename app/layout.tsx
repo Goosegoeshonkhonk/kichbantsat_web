@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { body, display, mono } from "./fonts";
+import { siteOrigin } from "@/lib/seo";
 import "./globals.css";
 import { RouteErrorBoundary } from "@/ui/RouteErrorBoundary";
 
+const origin = siteOrigin();
 export const metadata: Metadata = {
+  ...(origin ? { metadataBase: new URL(origin) } : { robots: { index: false } }),
   title: {
     default: "X Kịch Bản Sát",
     template: "%s · X Kịch Bản Sát",
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="vi" className={`${display.variable} ${body.variable} ${mono.variable} antialiased`}>
+    <html lang="vi" className="antialiased">
       <body><RouteErrorBoundary>{children}</RouteErrorBoundary></body>
     </html>
   );

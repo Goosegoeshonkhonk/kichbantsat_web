@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
+  robots: { index: false },
   title: "Chính sách bảo mật",
   description: "X Kịch Bản Sát thu những dữ liệu nào khi bạn giữ chỗ, dùng để làm gì, lưu ở đâu và bao lâu.",
 };
@@ -24,12 +25,15 @@ export default async function PrivacyPage() {
         <ul>
           <li>Tên và số điện thoại bạn để lại khi giữ chỗ.</li>
           <li>Số người, kịch bản, ngày giờ chơi và ghi chú bạn gửi người dẫn.</li>
+          <li>Lựa chọn ghép nhóm, DM, dịch vụ thêm và nhu cầu hướng dẫn lần đầu.</li>
+          <li>Điểm và nhận xét bạn tự nguyện gửi sau buổi chơi, gắn với mã giữ chỗ để kiểm tra.</li>
           <li>Mã cuộc trò chuyện Messenger hoặc Zalo, nếu bạn nhắn quán qua kênh đó.</li>
         </ul>
 
         <h2>Dùng để làm gì</h2>
         <ul>
-          <li>Giữ chỗ và xác nhận ca chơi của bạn.</li>
+          <li>Giữ chỗ và xác nhận ca chơi của bạn. Kèo công khai chỉ hiện kịch bản, cơ sở, thời gian và số người.</li>
+          <li>Đăng nhận xét ẩn danh sau khi bạn đồng ý và tiệm duyệt. Bạn có thể yêu cầu gỡ qua tiệm.</li>
           <li>Nhắn lịch nhắc, xin cọc và báo khi lịch thay đổi.</li>
           <li>Liên hệ lại khi quán cần đổi giờ hoặc phòng.</li>
           <li>Giới hạn số lần tra cứu yêu cầu để bảo vệ thông tin đặt chỗ.</li>

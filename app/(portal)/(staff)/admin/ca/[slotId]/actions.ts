@@ -18,6 +18,9 @@ export async function saveAssignments(_previous: OpsActionState, formData: FormD
   if (!result.ok && result.reason === "short_guide_gap_confirmation_required") return { warning: { slotId, scenarioId, guideId, roomId } };
   if (!result.ok) return { error: result.reason === "overlap" ? "Không thể gán: ca này chồng giờ với lịch người dẫn hoặc phòng khác." : "Không lưu được. Kiểm tra hồ sơ, thời lượng, sức chứa hoặc trạng thái ca." };
   revalidatePath(`/admin/ca/${slotId}`);
+  revalidatePath("/admin/xep-ca");
+  revalidatePath("/nhan-vien/dang-ky-ca");
+  revalidatePath("/nhan-vien");
   return { message: "Đã lưu phân công." };
 }
 

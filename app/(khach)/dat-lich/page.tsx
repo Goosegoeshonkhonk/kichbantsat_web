@@ -1,39 +1,60 @@
+import Link from "next/link";
+import { getSelectedCity } from "@/lib/city";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { notFound } from "next/navigation";
-import { getSelectedCity } from "@/lib/city";
 import { listPublicBookingOptions } from "@/modules/booking";
 import { BookingForm } from "./BookingForm";
-import styles from "@/ui/publication.module.css";
 
-export const metadata: Metadata = { title: "Đặt lịch", description: "Chọn hồ sơ và ca đang mở tại cơ sở Kịch Bản Sát." };
+export const metadata: Metadata = {
+  title: "Đặt lịch",
+  description: "Chọn hồ sơ và ca đang mở tại cơ sở Kịch Bản Sát.",
+  robots: { index: false },
+};
 type Props = PageProps<"/dat-lich">;
 
 export default async function BookingPage({ searchParams }: Props) {
   await io();
   const query = await searchParams;
-  const [options, selectedCity] = await Promise.all([listPublicBookingOptions(), getSelectedCity()]);
-  const defaultLocation = options.locations.find((location) => location.slug === query["co-so"])?.slug;
-  const defaultScenario = options.scenarios.find((scenario) => scenario.slug === query["kich-ban"])?.slug;
-  const defaultSlot = typeof query.slot === "string" && options.slots.some((slot) => slot.id === query.slot) ? query.slot : undefined;
-  // Start from the city chosen in the header, but only if it has a location open for booking.
-  const defaultCity = options.locations.some((location) => location.city === selectedCity) ? selectedCity ?? undefined : undefined;
+  const options = await listPublicBookingOptions();
+  const slot = options.slots.find((s) => s.id === query.slot);
+  const joining = query.mode === "join" || slot?.isMatch;
+  const defaultLocation = joining
+    ? options.locations.find((l) => l.id === slot?.locationId)?.slug
+    : options.locations.find((location) => location.slug === query["co-so"])?.slug;
+  const defaultScenario = joining
+    ? options.scenarios.find((s) => s.id === slot?.scenarioId)?.slug
+    : options.scenarios.find((scenario) => scenario.slug === query["kich-ban"])?.slug;
+  const defaultSlot =
+    typeof query.slot === "string" && options.slots.some((slot) => slot.id === query.slot) ? query.slot : undefined;
+  if (joining && (!defaultLocation || !defaultScenario || !slot?.acceptsMatch || !slot.isMatch ||
+    !options.scenarioLocationLinks.some(l => l.scenarioId === slot.scenarioId && l.locationId === slot.locationId)))
+    return (
+      <p>
+        Kèo này đã đóng. <Link href="/ghep-keo">Xem các kèo khác →</Link>
+      </p>
+    );
   if (query["co-so"] && !defaultLocation) notFound();
   if (query["kich-ban"] && !defaultScenario) notFound();
 
-  return <main className={styles.page}>
-    <p className={styles.eyebrow}>CHỌN CUỘC CHƠI</p>
-    <h1>Đặt lịch vào vai</h1>
-    <p className={styles.intro}>Chọn thành phố, cơ sở, hồ sơ và ca đang mở. Tiệm sẽ liên hệ để xác nhận yêu cầu trước khi lịch được chốt.</p>
+  const mode = joining ? "join" : query.mode === "open" ? "open" : undefined;
+  return (
     <BookingForm
+      key={[mode, defaultSlot, defaultScenario, defaultLocation, query.dm].join("-")}
+      mode={mode}
+      defaultCity={await getSelectedCity()}
+      defaultDm={typeof query.dm === "string" ? query.dm : ""}
       locations={options.locations}
       scenarios={options.scenarios}
       scenarioLocationLinks={options.scenarioLocationLinks}
-      slots={options.slots.map((slot) => ({ ...slot, startAt: slot.startAt.toISOString(), endAt: slot.endAt.toISOString() }))}
-      defaultCity={defaultCity}
+      slots={options.slots.map((slot) => ({
+        ...slot,
+        startAt: slot.startAt.toISOString(),
+        endAt: slot.endAt.toISOString(),
+      }))}
       defaultLocation={defaultLocation}
       defaultScenario={defaultScenario}
       defaultSlot={defaultSlot}
     />
-  </main>;
+  );
 }

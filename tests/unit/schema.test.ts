@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 
 const TABLES = [
+  "promotions", "ranking_issues",
+  "dm_profiles", "dm_scripts", "guest_reviews", "shelf_entries", "venue_figures",
   "locations",
   "rooms",
   "genres",
@@ -13,6 +15,7 @@ const TABLES = [
   "site_settings",
   "staff",
   "staff_roles",
+  "staff_calendar",
   "audit_log",
   "outbox_events",
   "login_attempts",
@@ -30,9 +33,12 @@ const TABLES = [
   "sessions",
   "automations",
   "notifications_log",
+  "messenger_referral_links",
   "content_drafts",
   "content_revisions",
   "media",
+  "typography",
+  "web_fonts",
   "export_log",
   "sheet_sync_log",
 ];

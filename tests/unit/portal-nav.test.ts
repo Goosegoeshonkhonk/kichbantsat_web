@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { activeNavHref, portalNavItems } from "@/app/(portal)/(staff)/portal-nav";
 
 const labels = (roles: Parameters<typeof portalNavItems>[0]) => portalNavItems(roles).map((item) => item.label);
-const ADMIN_LABELS = ["Cần xử lý", "Lịch mở bán", "Nội dung web", "Tự động", "Nhân sự", "Xuất dữ liệu"];
+const ADMIN_LABELS = ["Cần xử lý", "Xếp ca", "Lịch mở bán", "Nội dung web", "Bộ sưu tập & DM", "Chiến dịch", "Tự động", "Nhân sự", "Xuất dữ liệu"];
+const SHIFT_LABELS = ["Ca của tôi", "Đăng ký ca"];
 
 describe("portal navigation items", () => {
   it("gives an admin every admin page, in the prototype's order, and no empty 'Ca của tôi'", () => {
@@ -10,12 +11,12 @@ describe("portal navigation items", () => {
   });
 
   it("adds 'Ca của tôi' after the admin pages when the admin also leads games", () => {
-    expect(labels(["admin", "gm"])).toEqual([...ADMIN_LABELS, "Ca của tôi"]);
+    expect(labels(["admin", "gm"])).toEqual([...ADMIN_LABELS, ...SHIFT_LABELS]);
   });
 
   it("never shows admin pages to a guide or to page duty", () => {
-    expect(labels(["gm"])).toEqual(["Ca của tôi"]);
-    expect(labels(["page_duty"])).toEqual(["Ca của tôi"]);
+    expect(labels(["gm"])).toEqual(SHIFT_LABELS);
+    expect(labels(["page_duty"])).toEqual(SHIFT_LABELS);
   });
 
   it("puts the waiting-request count on 'Cần xử lý' only", () => {
@@ -37,6 +38,10 @@ describe("active portal item", () => {
     ["/admin/nhan-vien", "/admin/nhan-vien"],
     ["/admin/xuat-du-lieu", "/admin/xuat-du-lieu"],
     ["/nhan-vien", "/nhan-vien"],
+    ["/admin/xep-ca", "/admin/xep-ca"],
+    ["/admin/cong-dong", "/admin/cong-dong"],
+    ["/admin/chien-dich", "/admin/chien-dich"],
+    ["/nhan-vien/dang-ky-ca", "/nhan-vien/dang-ky-ca"],
   ])("marks %s as %s", (pathname, href) => {
     expect(activeNavHref(pathname, items)).toBe(href);
   });

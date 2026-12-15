@@ -3,7 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { withService, type Db } from "@/db/client";
 import { enqueue } from "@/modules/system";
 import { enqueueSheetsSync } from "@/modules/exports";
-import { auditLog, bookingPayments, bookings, locations, rooms, scenarioLocations, scenarios, sessions, staff, staffRoles, slots } from "@/db/schema";
+import { staffCalendar, auditLog, bookingPayments, bookings, locations, rooms, scenarioLocations, scenarios, sessions, staff, staffRoles, slots } from "@/db/schema";
 import { getSessionReadiness } from "../domain/session-readiness";
 import { classifyAssignmentConflict } from "../domain/assignment-conflict";
 
@@ -29,7 +29,7 @@ export async function getAdminSlotOperations(slotId: string) {
     const availableRooms = await tx.select({ id: rooms.id, name: rooms.name, capacity: rooms.capacity }).from(rooms).where(eq(rooms.locationId, slot.locationId)).orderBy(asc(rooms.name));
     const guides = await tx.select({ id: staff.id, name: staff.name }).from(staff).innerJoin(staffRoles, eq(staffRoles.staffId, staff.id))
       .where(and(eq(staff.active, true), eq(staffRoles.role, "gm"), eq(staffRoles.locationId, slot.locationId))).orderBy(asc(staff.name));
-    const bookingRows = await tx.select({ id: bookings.id, code: bookings.code, name: bookings.name, phone: bookings.phone, playerCount: bookings.playerCount, status: bookings.status, depositExempt: bookings.depositExempt, npcRequested: bookings.npcRequested, costumeRequested: bookings.costumeRequested, receivedAmount: sql<number>`coalesce(sum(${bookingPayments.amount}), 0)::int` })
+    const bookingRows = await tx.select({ isMatch:bookings.isMatch, firstTime:bookings.firstTime, requestedDmId:bookings.requestedDmId, id: bookings.id, code: bookings.code, name: bookings.name, phone: bookings.phone, playerCount: bookings.playerCount, status: bookings.status, depositExempt: bookings.depositExempt, npcRequested: bookings.npcRequested, costumeRequested: bookings.costumeRequested, receivedAmount: sql<number>`coalesce(sum(${bookingPayments.amount}), 0)::int` })
       .from(bookings).leftJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id)).where(eq(bookings.slotId, slotId)).groupBy(bookings.id).orderBy(asc(bookings.createdAt));
     const readiness = await readinessForSlot(tx, slotId);
     return { slot, scenarios: supportedScenarios, rooms: availableRooms, guides, bookings: bookingRows, readiness };
@@ -40,10 +40,13 @@ export type SlotAssignmentResult = { ok: true } | { ok: false; reason: "invalid"
 
 export async function updateSlotAssignments(input: { slotId: string; scenarioId: string; guideId: string; roomId: string; confirmShortGuideGap?: boolean }, actorStaffId: string): Promise<SlotAssignmentResult> {
   return withService(async (tx) => {
-    const [slot] = await tx.select({ id: slots.id, locationId: slots.locationId, endAt: slots.endAt, startAt: slots.startAt, seatsMax: slots.seatsMax, assignedStaffId: slots.assignedStaffId, roomId: slots.roomId }).from(slots).where(eq(slots.id, input.slotId)).for("update");
-    if (!slot) return { ok: false, reason: "invalid" };
+    const [slot] = await tx.select({ id: slots.id, status:slots.status, locationId: slots.locationId, endAt: slots.endAt, startAt: slots.startAt, seatsMax: slots.seatsMax, assignedStaffId: slots.assignedStaffId, roomId: slots.roomId }).from(slots).where(eq(slots.id, input.slotId)).for("update");
+    if (!slot || slot.status!=="open") return { ok: false, reason: "invalid" };
     const [exported] = await tx.select({ id: sessions.id }).from(sessions).where(eq(sessions.slotId, slot.id));
     if (exported) return { ok: false, reason: "exported" };
+    const commitments = await tx.select({ scenarioId: bookings.scenarioId, dm: bookings.requestedDmId }).from(bookings)
+      .where(and(eq(bookings.slotId, slot.id), sql`${bookings.status} <> 'cancelled'`));
+    if (commitments.some(b => b.scenarioId !== input.scenarioId || (b.dm && b.dm !== input.guideId))) return { ok: false, reason: "invalid" };
     const [scenario] = await tx.select({ id: scenarios.id, durationMax: scenarios.durationMax }).from(scenarios).innerJoin(scenarioLocations, eq(scenarioLocations.scenarioId, scenarios.id))
       .where(and(eq(scenarios.id, input.scenarioId), eq(scenarios.status, "published"), eq(scenarioLocations.locationId, slot.locationId)));
     const [guide] = await tx.select({ id: staff.id }).from(staff).innerJoin(staffRoles, eq(staffRoles.staffId, staff.id))
@@ -61,6 +64,13 @@ export async function updateSlotAssignments(input: { slotId: string; scenarioId:
     for (const resource of resourceLocks) await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${resource}, 0))`);
 
     const candidateEnd = new Date(slot.startAt.getTime() + scenario.durationMax * 60_000);
+    const [duty] = await tx.select({id:staffCalendar.id}).from(staffCalendar).innerJoin(staffRoles,eq(staffCalendar.roleId,staffRoles.id))
+      .where(and(eq(staffRoles.staffId,input.guideId),eq(staffCalendar.kind,"duty"),sql`exists (
+        select 1 from jsonb_array_elements(${staffCalendar.windows}) as w
+        where (${staffCalendar.day} + (w->>'from')::time) at time zone 'Asia/Ho_Chi_Minh' < ${candidateEnd.toISOString()}::timestamptz
+        and (${staffCalendar.day} + (w->>'to')::time) at time zone 'Asia/Ho_Chi_Minh' > ${slot.startAt.toISOString()}::timestamptz
+      )`)).limit(1);
+    if(duty)return {ok:false,reason:"overlap"};
     const otherSlots = await tx.select({
       id: slots.id,
       startAt: slots.startAt,
@@ -183,5 +193,7 @@ export async function exportSession(slotId: string, actorStaffId: string) {
 export async function listMyExportedSessions(staffId: string) {
   return withService(async (tx) => tx.select({ code: sessions.code, startAt: slots.startAt, endAt: slots.endAt, locationName: locations.name, city: locations.city, groupChatUrl: slots.groupChatUrl, roomName: rooms.name, scenarioName: scenarios.name, bookingId: bookings.id, customerName: bookings.name, phoneLast4: sql<string>`right(${bookings.phone}, 4)`, playerCount: bookings.playerCount, npcRequested: bookings.npcRequested, costumeRequested: bookings.costumeRequested })
     .from(sessions).innerJoin(slots, eq(slots.id, sessions.slotId)).innerJoin(locations, eq(locations.id, slots.locationId)).innerJoin(scenarios, eq(scenarios.id, slots.scenarioId)).leftJoin(rooms, eq(rooms.id, slots.roomId)).innerJoin(bookings, and(eq(bookings.slotId, slots.id), sql`${bookings.status} <> 'cancelled'`))
-    .where(eq(slots.assignedStaffId, staffId)).orderBy(asc(slots.startAt)));
+    .innerJoin(staff,eq(staff.id,slots.assignedStaffId))
+    .innerJoin(staffRoles,and(eq(staffRoles.staffId,staff.id),eq(staffRoles.role,"gm"),eq(staffRoles.locationId,slots.locationId)))
+    .where(and(eq(staff.id,staffId),eq(staff.active,true),eq(locations.active,true),sql`${slots.endAt} <= now()`)).orderBy(sql`${slots.startAt} desc`).limit(100));
 }

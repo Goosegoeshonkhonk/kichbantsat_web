@@ -78,6 +78,7 @@ export function SlotOperations({ slotId, data }: { slotId: string; data: NonNull
       <h2>Người đã giữ chỗ</h2>
       {data.bookings.length ? data.bookings.map((booking) => <article className={styles.scheduleItem} key={booking.id}>
         <div><strong>{booking.name} · {booking.phone}</strong><p>{booking.code} · {booking.playerCount} người · {booking.status === "confirmed" ? "Đã xác nhận lịch" : booking.status === "cancelled" ? "Đã huỷ" : "Chưa xác nhận lịch"}</p>
+          <p>{[booking.isMatch&&"Ghép kèo",booking.firstTime&&"Lần đầu chơi",booking.requestedDmId&&"Khách đã chọn DM"].filter(Boolean).join(" · ")}</p>
           {(booking.npcRequested || booking.costumeRequested) && <small>{[booking.npcRequested && "NPC", booking.costumeRequested && "Trang phục cổ trang"].filter(Boolean).join(" · ")} · xác nhận chi phí với khách</small>}
           <p>Đã nhận cọc: {money(booking.receivedAmount)}đ {booking.depositExempt ? "· Được miễn cọc" : ""}</p>
         </div>
