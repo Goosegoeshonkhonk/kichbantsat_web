@@ -1,5 +1,7 @@
 # X Kịch Bản Sát · web và hệ vận hành
 
+**Mục tiêu hiện hành · 13/12/2026** — [Sẵn sàng lên production, ưu tiên UI trên điện thoại](docs/superpowers/plans/2026-12-13-san-sang-production.md). Khách thấy Mới ra, Đang hot và Dễ nhập môn trước. Admin quản lý tiêu điểm, banner và popup theo lịch. Nhân viên ghim “Ca của tôi” trên điện thoại. Kế hoạch này bổ sung các tiêu chí ra mắt M2–M8.
+
 Web cho quán board game nhập vai kịch bản: web khách (khám phá kịch bản, đặt lịch, giữ chỗ qua Messenger/Zalo), portal nhân viên và admin (hàng đợi, xuất ca, lịch rảnh, sửa nội dung trực tiếp trên web).
 
 Repo gồm hai phần:
@@ -10,7 +12,7 @@ Repo gồm hai phần:
 
 **Đọc trước:** [`docs/notes/dot-0-kien-thuc.md`](docs/notes/dot-0-kien-thuc.md): trạng thái, bản đồ code, cách cài và chạy, biến môi trường, quy ước bắt buộc, kiến thức Next 16 / Supabase, việc để lại.
 
-Trạng thái 29/11/2026: Đợt 0 xong Task 1–10 (PR #1). Task 11–15 (cron, deploy Cloudflare Workers, CI, backup) chờ tài khoản Cloudflare.
+Xem [tiến độ kỹ thuật và các phụ thuộc](docs/superpowers/plans/2026-11-29-lo-trinh-hoan-thien-website.md) và [bảng kiểm nội dung thật](docs/notes/noi-dung-ra-mat.md). Chưa mở bán thật.
 
 Cần Node 20 trở lên, pnpm, và `.env.local` (chép từ `.env.example`, trỏ tới Supabase dev). Để thư mục dự án ngoài `~/Documents` và `~/Desktop` nếu hai thư mục đó đồng bộ iCloud.
 

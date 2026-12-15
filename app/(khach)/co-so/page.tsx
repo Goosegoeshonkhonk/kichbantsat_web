@@ -1,3 +1,4 @@
+import { publicPage } from "@/lib/seo";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { getCachedPublicLocations } from "../content-data";
@@ -5,10 +6,13 @@ import { LocationDirectory } from "@/ui/LocationDirectory";
 import { getSelectedCity } from "@/lib/city";
 import styles from "@/ui/location-pages.module.css";
 
-export const metadata: Metadata = {
-  title: "Các cơ sở",
-  description: "Thông tin các cơ sở X Kịch Bản Sát đã xác minh.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  await io();
+  const title = "Các cơ sở";
+  return (await getCachedPublicLocations()).length
+    ? publicPage("/co-so", title, "Thông tin các cơ sở X Kịch Bản Sát đã xác minh.")
+    : { title, robots: { index: false } };
+}
 
 export default async function LocationsPage() {
   await io();

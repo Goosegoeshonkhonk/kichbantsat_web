@@ -1,0 +1,61 @@
+import seed from "./seed.json";
+export {experience,recommend} from "@/modules/content/domain/recommend";
+const {cards,locations}=seed;
+const people=[
+ ["DM An","Suy luận · Án phòng kín","Đừng vội tin người đầu tiên đưa ra chứng cứ."],
+ ["DM Vy","Kinh dị · Tâm lý","Đôi khi một khoảng lặng nói nhiều hơn cả lời khai."],
+ ["DM Lâm","Nhập vai · Tranh luận","Hãy thử bảo vệ cả người mà bạn nghi ngờ nhất."],
+] as const;
+const guides=locations.flatMap((l,j)=>cards.map((s,i)=>{
+ const k=(i+j)%3;
+ const [alias,style,comment]=people[k];
+ return {id:"00000000-0000-4000-8000-00000000000"+k,alias,style,comment,portrait:null,title:s.name,slug:s.slug,branch:l.slug,location:l.name,city:l.city,favorite:i<2};
+}));
+const entries=[
+ {key:"moi",slug:"vu-nha-quan",reason:"Bí mật sau một cánh cửa khóa kín."},
+ {key:"moi",slug:"thong-bao-tim-nguoi",reason:"Một tờ thông báo, hai ký ức đối nghịch."},
+ {key:"hot",slug:"nien-luan",reason:"Lần theo những dấu vết của thời gian."},
+ {key:"hot",slug:"thuoc-duoc-den",reason:"Một bông hoa đen giữa những lời khai."},
+ {key:"de",slug:"100-cach-chet-cua-nguoi-yeu-cu",reason:"Thử sức với một bàn chơi thiên về tranh luận."}
+];
+export async function getHomeData(){return {scenarios:cards,featured:cards[3],venue:{hotline:"",openingHours:""}}}
+export async function getPublicScenarios(){return cards}
+export async function getPublicScenario(slug:string){const card=cards.find(c=>c.slug===slug);return card?{...card,locations,description:null}:null}
+export async function getPublicLocations(){return locations}
+export async function getPublicLocation(slug:string){const l=locations.find(l=>l.slug===slug);return l?{...l,scenarios:cards}:null}
+const stories=[
+ {slug:"lan-dau-nhan-vai",title:"Lần đầu nhận vai",summary:"Bạn vừa mở hồ sơ. Điều gì nên kể với cả bàn, điều gì nên giữ lại?",coverUrl:"/illustrations/story-theatre-768.webp",text:"Đọc mục tiêu của nhân vật trước. Chọn một chi tiết bạn muốn hỏi người đối diện, rồi để câu chuyện bắt đầu từ đó. Khi chưa rõ luật, hãy hỏi người dẫn."},
+ {slug:"so-tay-dieu-tra",title:"Sổ tay điều tra",summary:"Ba dòng ghi chép giúp bạn theo kịp những lời khai.",coverUrl:"/illustrations/story-archive.webp",text:"Ghi thời điểm, địa điểm và người chứng kiến. Khi hai lời kể khác nhau, thử hỏi mỗi nhân vật đã nhìn thấy gì, thay vì vội hỏi ai đang nói dối."}
+].map(p=>({...p,publishedAt:null,coverAlt:p.title,metaTitle:null,metaDescription:null,body:[{type:"paragraph",text:p.text}]}));
+export async function getPublicNews(){return stories}
+export async function getPublicNewsPost(slug:string){return stories.find(s=>s.slug===slug)}
+export async function getPublicContentPage(slug:string){return slug==="ve-chung-toi"?{slug,title:"Về X Kịch Bản Sát",description:"Bạn là một nhân vật trong câu chuyện.",metaTitle:null,metaDescription:null,body:[{type:"paragraph",text:"Mỗi người nhận một hồ sơ với ký ức và động cơ riêng. DM dẫn dắt cả nhóm qua từng hồi để các bạn tự khám phá câu chuyện, từ những màn tranh luận vui nhộn đến những bí ẩn cổ trang."}]}:null}
+export async function getPublicContentPages(){return [{slug:"ve-chung-toi",updatedAt:new Date("2026-12-15T00:00:00+07:00")}]}
+export async function getPublicFaq(){return [{category:"Nhập môn",question:"Chưa từng chơi có tham gia được không?",answer:"Được. Bạn có thể bắt đầu từ bộ Dễ nhập môn và nhờ DM hướng dẫn từng bước."},{category:"Ghép kèo",question:"Đi một mình thì sao?",answer:"Chọn Ghép kèo để tìm nhóm còn thiếu người ở cơ sở gần bạn."}]}
+export async function communityIndex(){return {"doi-ngu-dm":true,"ghep-keo":true,"bang-xep-hang":true,profileIds:[...new Set(guides.map(g=>g.id))]}}
+export async function publicCommunity(slug?:string,id?:string){
+ const local=guides.filter(g=>(!id||id===g.id)&&(!slug||slug===g.slug));
+ const reviews=local.slice(0,1).map(g=>({slug:g.slug,title:g.title,stars:5,body:"Đánh giá mẫu · Cả nhóm vẫn còn tranh luận trên đường về.",dm:g.id,dmStars:5,dmBody:"Đánh giá mẫu · Gợi ý vừa đủ để nhóm tự tìm ra lời giải."}));
+ return {guides:local,reviews};
+}
+export async function discoveryData(city:string|null,period="month"){
+ const branches=locations.filter(l=>!city||l.city===city);
+ const k=["day","month","quarter","year"].indexOf(period);
+ const ranking=cards.map((_,i)=>({...cards[(i+k)%cards.length],count:(6-i)*[1,7,21,65][k]}));
+ return {branches,links:branches.flatMap(b=>cards.map(c=>({branch:b.slug,slug:c.slug}))),scripts:cards,ranking,entries,figures:{plays:10000,visits:1000000,years:"Gần 10 năm"}};
+}
+export async function chinaRanking(_period:string):Promise<null|{rows:{slug:string;name:string;rank:number;original:string;coverUrl:string}[];source:string;method:string;startsAt:Date;endsAt:Date}>{return null}
+export async function currentOffer(_city:string|null,_slug?:string){return undefined}
+export async function listPublicBookingOptions(){
+ const scenarios=cards.map(c=>({...c,id:c.slug}));
+ const today=Math.floor((Date.now()+7*3600000)/86400000)*86400000-7*3600000;
+ const slots=locations.filter(l=>['hn-tran-dai-nghia','hn-nguyen-chi-thanh','hcm-nguyen-hue'].includes(l.slug)).flatMap((l,j)=>cards.flatMap((s,i)=>[true,false].map(isMatch=>{
+ const g=guides.find(g=>g.branch===l.slug&&g.slug===s.slug)!;
+ const startAt=new Date(today+(1+i+(isMatch?0:6))*86400000+((i+j)%2?14:19)*3600000);
+ return {locationId:l.id,scenarioId:s.slug,id:[l.slug,s.slug,isMatch?"join":"new"].join("-"),isMatch,acceptsMatch:true,startAt,endAt:new Date(+startAt+s.durationMax*60000),seatsMax:s.playersMax,seatsHeld:isMatch?Math.max(1,s.playersMax-1-(i+j)%3):0,guides:[{id:g.id,alias:g.alias,scenarioId:s.slug}]};
+ }))).sort((a,b)=>+a.startAt- +b.startAt);
+ return {locations,scenarios,slots,scenarioLocationLinks:locations.flatMap(l=>scenarios.map(s=>({scenarioId:s.id,locationId:l.id})))}
+}
+export async function listPublicLocationSchedule(slug:string){
+ return (await listPublicBookingOptions()).slots.filter(s=>s.locationId===slug).map(s=>({...s,scenarioName:cards.find(c=>c.slug===s.scenarioId)!.name,scenarioSlug:s.scenarioId}));
+}

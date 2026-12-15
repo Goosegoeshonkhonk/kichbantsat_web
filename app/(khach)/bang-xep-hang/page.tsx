@@ -1,0 +1,74 @@
+import { RankingTabs, rankLabel, rankingMetric, ranked } from "@/ui/RankingTabs";
+import { io } from "next/cache";
+import { publicPage } from "@/lib/seo";
+import { discoveryData, chinaRanking } from "@/modules/booking";
+import { Scene } from "@/ui/Scene";
+import Link from "next/link";
+import { communityIndex } from "@/modules/booking";
+export async function generateMetadata() {
+  await io();
+  const metadata = publicPage(
+    "/bang-xep-hang",
+    "Bảng xếp hạng kịch bản",
+    "Các kịch bản được chơi nhiều tại X theo ngày, tháng, quý và năm.",
+  );
+  return (await communityIndex())["bang-xep-hang"] ? metadata : { ...metadata, robots: { index: false } };
+}
+export default async function Page({ searchParams }: PageProps<"/bang-xep-hang">) {
+  await io();
+  const q = await searchParams;
+  const period = q.ky === "day" || q.ky === "quarter" || q.ky === "year" ? q.ky : "month";
+  const china = q.nuoc === "cn";
+  const issue = china ? await chinaRanking(period) : null;
+  const metric = rankingMetric(q.theo);
+  const rows = china ? (issue?.rows ?? []) : ranked((await discoveryData(null, period)).ranking, metric);
+  const format = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Shanghai" });
+  return (
+    <main className="nightPage">
+      <h1>Bảng xếp hạng</h1>
+      <nav className="indexTabs">
+        <Link href={"?ky=" + period + "&theo=" + metric} aria-current={!china}>
+          X Việt Nam
+        </Link>
+        <Link href={"?nuoc=cn&ky=" + period + "&theo=" + metric} aria-current={china}>
+          Trung Quốc
+        </Link>
+      </nav>
+      <nav className="indexTabs">
+        {[
+          ["day", "Ngày"],
+          ["month", "Tháng"],
+          ["quarter", "Quý"],
+          ["year", "Năm"],
+        ].map(([key, label]) => (
+          <Link key={key} aria-current={period === key} href={"?ky=" + key + "&theo=" + metric + (china ? "&nuoc=cn" : "")}>
+            {label}
+          </Link>
+        ))}
+      </nav>
+      {!china && <RankingTabs metric={metric} period={period} />}
+      {china && issue && (
+          <p>
+              {format.format(issue.startsAt)} – {format.format(new Date(+issue.endsAt - 1))} · Giờ Trung Quốc ·{" "}
+              {issue.method} ·{" "}
+              <a href={issue.source} target="_blank" rel="noreferrer">
+                Xem nguồn ↗
+              </a>
+          </p>
+      )}
+      {!rows.length && <p role="status">Chưa có xếp hạng.</p>}
+      <ol className="podium">
+        {rows.map((r, i) => (
+          <li key={r.slug}>
+            <Link href={"/kich-ban/" + r.slug}>
+              <Scene card={r} />
+              <strong>#{"rank" in r ? r.rank : i + 1}</strong>
+              <h3>{r.name}</h3>
+              <p>{"original" in r ? r.original : rankLabel(r[metric], metric)}</p>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </main>
+  );
+}

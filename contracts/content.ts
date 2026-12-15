@@ -47,4 +47,5 @@ export type HomeData = {
   featured: ScenarioCard | null;
   scenarios: ScenarioCard[];
   venue: Venue;
+  fonts?: import("./fonts").FontPair;
 };

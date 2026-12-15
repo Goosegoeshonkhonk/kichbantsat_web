@@ -21,7 +21,7 @@ export function ScriptCard({ scenario: s }: { scenario: ScenarioCard }) {
         <div className={styles.facts}>
           <span>{formatPlayers(s.playersMin, s.playersMax)}</span>
           <span>{formatDuration(s.durationMin, s.durationMax)}</span>
-          <span className={styles.price}>Từ {formatVnd(s.priceDay)}</span>
+          <span className={styles.price}>Từ {formatVnd(Math.min(s.priceDay,s.priceNight))}</span>
         </div>
         <Link href={href} className={styles.read} aria-label={`Đọc hồ sơ ${s.name}`}>
           Đọc hồ sơ <span aria-hidden="true">→</span>

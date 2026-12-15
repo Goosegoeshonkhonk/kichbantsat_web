@@ -1,3 +1,4 @@
+import { PortalNav } from "./PortalNav";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth/require-role";
 import styles from "@/ui/ops.module.css";
@@ -12,7 +13,7 @@ async function StaffGate({ children }: { children: React.ReactNode }) {
   return (
     <div className={styles.shell}>
       <header className={styles.topbar}>
-        <span className={styles.brand}>X Kịch Bản Sát · Nội bộ</span>
+        <span className={styles.brand}><b>✕</b> Kịch Bản Sát · Nội bộ</span>
         <div className={styles.session}>
           <span data-testid="session-badge">
             {principal.name} · {roles}
@@ -24,6 +25,7 @@ async function StaffGate({ children }: { children: React.ReactNode }) {
           </form>
         </div>
       </header>
+      <PortalNav admin={principal.roles.some(r=>r.role==="admin")}/>
       {children}
     </div>
   );

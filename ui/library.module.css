@@ -103,7 +103,7 @@
   border: 1px solid var(--color-border);
   border-top: 0;
   background: #201d1e;
-  animation: appear 200ms var(--ease-out) both;
+  animation: appear .18s ease-out both;
 }
 .applyFilters { min-height: 46px; padding: 0 16px; border: 1px solid var(--color-accent); border-radius: var(--radius-control); background: var(--color-accent); color: #171313; font: 600 14px/1 var(--font-body); cursor: pointer; }
 .applyFilters span { margin-left: 8px; }
@@ -164,5 +164,4 @@
   .empty h2 { font-size: 29px; }
 }
 
-@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .moreFilterGrid { animation-name: fade; } }
+@media (prefers-reduced-motion: reduce) { .moreFilterGrid { animation: none; } }

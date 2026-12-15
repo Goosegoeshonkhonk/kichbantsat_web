@@ -1,17 +1,32 @@
+import { discover } from "../discovery";
+import { CollectionGrid } from "./CollectionGrid";
+import Link from "next/link";
+import { publicPage } from "@/lib/seo";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { getCachedPublicScenarios } from "../content-data";
 import { ScenarioLibrary } from "@/ui/ScenarioLibrary";
 import styles from "@/ui/library.module.css";
 
-export const metadata: Metadata = {
-  title: "Thư viện hồ sơ",
-  description: "Tìm câu chuyện nhập vai theo chủ đề, thời lượng, giá và số người chơi.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  await io();
+  const title = "Thư viện hồ sơ";
+  return (await getCachedPublicScenarios()).length
+    ? publicPage("/kich-ban", title, "Tìm câu chuyện nhập vai theo chủ đề, thời lượng, giá và số người chơi.")
+    : { title, robots: { index: false } };
+}
 
 export default async function ScenarioLibraryPage({ searchParams }: PageProps<"/kich-ban">) {
   await io();
-  const [scenarios, params] = await Promise.all([getCachedPublicScenarios(), searchParams]);
+  const params = await searchParams;
+  const {
+    collections,
+    cards: scenarios,
+    branches,
+    selected,
+  } = await discover(typeof params["co-so"] === "string" ? params["co-so"] : undefined);
+  const shelf = collections.find((c) => c.key === params.bo);
+  if (shelf) return <CollectionGrid shelf={shelf} collections={collections} scenarios={scenarios} branch={selected} />;
   return (
     <main className={styles.page}>
       <header className={styles.heading}>
@@ -19,6 +34,16 @@ export default async function ScenarioLibraryPage({ searchParams }: PageProps<"/
         <h1>Thư viện hồ sơ</h1>
         <p>Chọn một thế giới để bước vào. Mỗi hồ sơ ghi rõ số người, thời lượng và giá tham khảo.</p>
       </header>
+      <nav className="indexTabs" id="tim-kiem">
+        <Link href="/kich-ban" aria-current={!selected}>
+          Tất cả cơ sở
+        </Link>
+        {branches.map((b) => (
+          <Link key={b.slug} href={"?co-so=" + b.slug} aria-current={selected === b.slug}>
+            {b.name}
+          </Link>
+        ))}
+      </nav>
       <ScenarioLibrary scenarios={scenarios} searchParams={params} />
     </main>
   );

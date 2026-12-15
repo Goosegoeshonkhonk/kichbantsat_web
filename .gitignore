@@ -20,6 +20,7 @@ quantity-*
 # Next.js app
 /node_modules
 /.next/
+/.lighthouseci/
 /out/
 /build
 /coverage
