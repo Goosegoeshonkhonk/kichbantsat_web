@@ -107,6 +107,17 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
+      - name: Check both Worker bundles against the Free budget
+        shell: bash
+        run: |
+          check_bundle() {
+            local report
+            report="$(pnpm exec wrangler deploy --dry-run --env production "$@")" || return 1
+            printf '%s\n' "$report" | awk '/Total Upload:/ && /gzip:/ { print; for(i=1;i<=NF;i++) if($i=="gzip:" && $(i+2)=="KiB" && $(i+1) ~ /^[0-9]+([.][0-9]+)?$/ && $(i+1)+0 < 3072) ok=1 } END { exit !ok }'
+          }
+          check_bundle --config workers/media-processor/wrangler.jsonc
+          check_bundle --config wrangler.jsonc
+
       - name: Deploy the image worker
         run: pnpm exec wrangler deploy --config workers/media-processor/wrangler.jsonc --env production
         env:
