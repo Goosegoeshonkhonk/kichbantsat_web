@@ -28,7 +28,7 @@ it("keeps preview builds out of search results", async () => {
 });
 
 it("uses one HTTPS origin for every published path and omits placeholders", async () => {
-  const base = "https://kichbansat.com";
+  const base = "https://kichbansat.vn";
   vi.stubEnv("APP_ENV", "production");
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", base + "/");
   expect(robots().sitemap).toBe(base + "/sitemap.xml");
@@ -52,13 +52,28 @@ it("uses one HTTPS origin for every published path and omits placeholders", asyn
 });
 
 it("omits empty community pages and private advisor results", async () => {
+  vi.stubEnv("APP_ENV", "production");
   vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://kbs.example.org");
   const saved = { ...available };
   try {
     Object.assign(available, { "ghep-keo": false, "doi-ngu-dm": false, "bang-xep-hang": false });
     const urls = (await sitemap()).map((item) => item.url);
+    expect(urls).toContain("https://kbs.example.org/kich-ban");
     expect(urls.some((url) => /ghep-keo|doi-ngu-dm|bang-xep-hang|tu-van/.test(url))).toBe(false);
   } finally {
     Object.assign(available, saved);
   }
+});
+
+it("does not publish a sitemap for a preview served on a custom domain", async () => {
+  vi.stubEnv("APP_ENV","preview");
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL","https://beta.kichbansat.vn");
+  expect(await sitemap()).toEqual([]);
+  expect(robots().rules).toEqual([{userAgent:"*",disallow:"/"}]);
+});
+
+it("fails closed if a production build lacks its canonical domain", () => {
+  vi.stubEnv("APP_ENV","production");
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL","https://example.workers.dev");
+  expect(robots().rules).toEqual([{userAgent:"*",disallow:"/"}]);
 });

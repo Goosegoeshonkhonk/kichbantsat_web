@@ -91,7 +91,8 @@ Settings → Environments → New environment `production`:
 | Secret | `MIGRATION_DATABASE_URL` | Session pooler của `kbs-prod` |
 | Secret | `CLOUDFLARE_API_TOKEN` | Token ở bước 4 |
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | Account ID |
-| Variable | `SITE_URL` | `https://kichbansat.vn`, hoặc địa chỉ workers.dev khi chưa có tên miền |
+| Variable | `SITE_URL` | `https://kichbansat.vn` (dùng preview để thử trước khi có tên miền) |
+| Variable | `PROD_PROJECT_REF` | Mã dự án Supabase `kbs-prod`, khác dự án trong secret CI `NEXT_PUBLIC_SUPABASE_URL` |
 | Variable | `SUPABASE_URL` | URL project `kbs-prod` |
 | Variable | `SUPABASE_ANON_KEY` | Publishable key của `kbs-prod` (công khai, RLS bảo vệ dữ liệu) |
 | Variable | `TURNSTILE_SITE_KEY` | Site key của widget ở bước 2 (workflow từ chối khoá thử của Cloudflare) |

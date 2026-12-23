@@ -1,3 +1,4 @@
+import { isDemoEnvironment } from "@/lib/demo";
 import type { MetadataRoute } from "next";
 import { io } from "next/cache";
 import { communityIndex } from "@/modules/booking";
@@ -13,7 +14,7 @@ import {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await io();
   const origin = siteOrigin();
-  if (!origin) return [];
+  if (isDemoEnvironment(process.env.APP_ENV) || !origin) return [];
   const [scenarios, locations, news, pages, faq, community] = await Promise.all([
     getPublicScenarios(),
     getPublicLocations(),

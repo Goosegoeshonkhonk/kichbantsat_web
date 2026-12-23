@@ -279,7 +279,7 @@ export async function createPublicBooking(input: PublicBookingInput, clientKey: 
     if (exported) return {ok:false,reason:"unavailable"};
     const members = await tx.select({ version:bookings.consentTextVersion, match:bookings.isMatch, phone: bookings.phone }).from(bookings)
       .where(and(eq(bookings.slotId,input.slotId),sql`${bookings.status} <> 'cancelled'`));
-    if (demoKey && members.some(m=>!m.version.startsWith("demo-v2:"))) return {ok:false,reason:"unavailable"};
+    if (members.some(m => m.version.startsWith("demo-v2:") !== Boolean(demoKey))) return {ok:false,reason:"unavailable"};
     const matching = members.some(m => m.match);
     const capacity = Math.min(slot.max,scenario.playersMax);
     if ((input.mode === "join") !== matching || input.playerCount + slot.held > capacity ||
@@ -295,7 +295,10 @@ export async function createPublicBooking(input: PublicBookingInput, clientKey: 
     // Conditional UPDATE is the capacity lock: concurrent requests for the last seat cannot both win.
     const reserved = await tx.update(slots)
       .set({ seatsHeld: sql`${slots.seatsHeld} + ${input.playerCount}`, scenarioId: scenario.id })
-      .where(and(eq(slots.id, input.slotId), eq(slots.locationId, location.id), eq(slots.status, "open"), gt(slots.startAt, sql`now()`), lte(slots.startAt, sql`now() + interval '14 days'`), or(isNull(slots.scenarioId), eq(slots.scenarioId, scenario.id)), sql`${slots.endAt} - ${slots.startAt} >= ${scenario.durationMax} * interval '1 minute'`, sql`${slots.seatsHeld} + ${input.playerCount} <= ${slots.seatsMax}`))
+      .where(and(eq(slots.id, input.slotId), eq(slots.locationId, location.id), eq(slots.status, "open"),
+        // A wait for the row lock can cross the cutoff. now() is frozen at transaction start.
+        input.mode ? beforeDeadline : gt(slots.startAt, sql`clock_timestamp()`),
+        lte(slots.startAt, sql`now() + interval '14 days'`), or(isNull(slots.scenarioId), eq(slots.scenarioId, scenario.id)), sql`${slots.endAt} - ${slots.startAt} >= ${scenario.durationMax} * interval '1 minute'`, sql`${slots.seatsHeld} + ${input.playerCount} <= ${slots.seatsMax}`))
       .returning({ id: slots.id });
     if (!reserved.length) return { ok: false, reason: "full" };
 

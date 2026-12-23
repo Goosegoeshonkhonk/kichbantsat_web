@@ -21,6 +21,8 @@ it.skipIf(!process.env.DATABASE_URL)("reserves only demo seats, deduplicates ret
     const [a,b]=await Promise.all([createPublicBooking(input,client,nonce),createPublicBooking(input,client,nonce)]);
     if(!a.ok)throw Error(a.reason);
     expect(b).toEqual(a);
+    // A real request must never join a trial group on a shared database.
+    expect(await createPublicBooking({...input, mode:"join", phone:"0912345678"},client)).toMatchObject({ok:false,reason:"unavailable"});
     const queue=await listBookingsNeedingContact(locationId);
     expect(queue).toHaveLength(1);
     expect(queue[0]).toMatchObject({code:a.code,held:2});
