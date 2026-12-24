@@ -117,7 +117,7 @@
         {
           // kbs-prod: Supabase session pooler (5432), query caching disabled.
           "binding": "HYPERDRIVE",
-          "id": "00000000000000000000000000000000"
+          "id": "86d0fc8348d1409a94f47500b5fe5a44"
         }
       ],
       "kv_namespaces": [
