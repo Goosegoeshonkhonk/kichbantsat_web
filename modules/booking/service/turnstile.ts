@@ -21,8 +21,8 @@ export async function verifyBookingTurnstile(input: {
     if (!response.ok) return false;
     const result = await response.json() as SiteverifyResult;
     return result.success === true
-      && (result.action === undefined || result.action === "booking")
-      && (result.hostname === undefined || result.hostname === input.expectedHostname);
+      && result.action === "booking"
+      && result.hostname === input.expectedHostname;
   } catch {
     return false;
   }

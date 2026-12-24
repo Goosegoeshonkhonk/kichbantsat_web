@@ -1,0 +1,15 @@
+const paths={logo:'M1 2L12 13 3 25 10 22 15 16 24 26 22 20 18 14 27 1 21 4 15 10 9 4Z M3 5L8 3 13 9 10 9ZM20 15L28 23 25 23Z',pin:'M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0ZM14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',down:'m6 9 6 6 6-6',search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 5.5 5 5',next:'m9 5 7 7-7 7',back:'m15 5-7 7 7 7',arrow:'M3 12h18m-7-7 7 7-7 7',out:'M5 19 19 5M6 5h13v13',users:'M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM2 20a7 6 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 2a6 6 0 0 1 4 6',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2',save:'M5.5 4a1 1 0 0 1 1-1h11a1 1 0 0 1 1 1v17L12 16l-6.5 5Z',compass:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 0 1 19 0Zm-6-3.5-2 5-5 2 2-5Z',book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14',ticket:'M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4ZM15 5v2m0 4v2m0 4v2',close:'M5 5l14 14M5 19 19 5',done:'m4 12 5 5L20 6',swap:'M4 8h16l-4-4m4 12H4l4 4',grid:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z'};
+const ic=k=>'<svg viewBox="0 0 '+(k==='logo'?'29 28':'24 24')+'" aria-hidden="true" fill="'+(k==='logo'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(k==='logo'?'.6':'1.7')+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>';
+const btn=(k,label,act,cls='')=>'<button class="icon '+cls+'" data-do="'+act+'" aria-label="'+label+'" title="'+label+'">'+ic(k)+'</button>';
+const info=[
+['nhaquan','Vụ Nha Quán','Án phòng kín',6,'4–4,5',219,'Một quán trọ phố đèn neon. Một căn phòng khoá trái từ bên trong. Sáu người có mặt. Ai là người có thể ra ngoài?',16,5,1],
+['nienluan','Niên Luân','Suy luận · Siêu nhiên',5,'4–4,5',229,'Thời gian quay vòng như kim đồng hồ. Mỗi vòng lặp hé lộ một mảnh sự thật.',16,5,1],
+['nyc','100 cách chết của người yêu cũ','Giả tưởng · Tranh luận',5,'3–3,5',159,'Người yêu cũ của tất cả mọi người chết trong một đêm. Mỗi người có một lý do, và một cách.',16,3,0],
+['thuocduoc','Thược Dược Đen','Kinh dị · Siêu nhiên',5,'3,5–4',199,'Một bông hoa đen để lại ở mỗi hiện trường. Lần theo những cánh hoa, bạn sẽ gặp ai?',17,4,4],
+['yandere','Yandere 3','Suy luận',6,'4,5–5',239,'Chúng ta không hề gần như bình thường. Ghép lại những mảnh ký ức của sáu người.',17,4,1],
+['timnguoi','Thông báo tìm người','Tâm linh nhẹ',5,'4',209,'Một tờ thông báo trên tường cũ. Người mất tích đã về, nhưng không ai nhận ra.',17,4,1]];
+const names=['Mới ra','Đang hot','Dễ nhập môn'],sets=[[0,3,5],[1,4,0],[2,5]],digits=n=>String(n).padStart(2,'0'),img=n=>'<img alt="" draggable="false" src="'+images[info[n][0]+'.jpg']+'">',facts=n=>'<div class="facts"><span>'+ic('users')+info[n][3]+' người</span><span>'+ic('clock')+info[n][4]+' giờ</span><i>·</i><span>Từ '+info[n][5]+'k</span></div>';
+let city='Hà Nội',motion=matchMedia('(prefers-reduced-motion: reduce)');
+const $=(p,s)=>p.querySelector(s),all=(p,s)=>[...p.querySelectorAll(s)],wrap=document.body;
+const cities=['Hà Nội','TP.HCM','Hải Phòng','Bắc Ninh'];
+function sync(){for(const c of all(wrap,'.city span'))c.textContent=city}

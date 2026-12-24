@@ -40,6 +40,12 @@ components:
 
 # X Kịch Bản Sát
 
+## Ưu tiên giao diện production · 13/12/2026
+
+Trên điện thoại, **Mới ra · Đang hot · Dễ nhập môn** cùng xuất hiện trước tranh sân khấu, hồ sơ tiêu điểm và chiến dịch. Đây là thứ tự đã chọn cho bản thật, thay cho bố cục mở đầu của prototype mô tả bên dưới. Giữ bản sắc tờ chương trình, dùng chuyển động lật mép giấy khi đổi tuyển tập và giữ trạng thái chọn rõ khi giảm chuyển động. Portal lấy khả năng đọc nhanh ca và thao tác một tay làm ưu tiên.
+
+Xem [bố cục đề xuất và tiêu chí kiểm tra](docs/superpowers/plans/2026-12-13-san-sang-production.md). Các phương án cụ thể cần được đánh giá trên màn hình nhỏ trước khi triển khai.
+
 ## Overview
 
 Creative direction: **Tấm vé bước vào một cuộc đời khác.** The venue is a host for many kinds of stories: fun mechanics, deduction, horror, emotional roleplay, Japanese and Chinese historical settings, supernatural stories and romance. Never reduce the whole brand to crime investigation.
@@ -63,7 +69,7 @@ The venue frame uses ink, ivory and red; posters keep their own colors. Red is a
 
 ## Typography
 
-Barlow Condensed is the authored programme display voice and supports Vietnamese. Be Vietnam Pro carries reading and controls. JetBrains Mono is reserved for codes and times. Font requests use Google Fonts; fallback must remain readable when the network fails. Never compress body text or hide price information to force a single line.
+Barlow Condensed is the authored programme display voice and supports Vietnamese. Be Vietnam Pro carries reading and controls. JetBrains Mono is reserved for codes and times. The website bundles these fonts locally with Vietnamese-aware subsets; production builds and page visits must not fetch fonts from Google. Never compress body text or hide price information to force a single line.
 
 ## Layout
 

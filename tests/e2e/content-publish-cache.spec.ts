@@ -57,7 +57,7 @@ test.describe("admin content publishing invalidates guest pages", () => {
     await expect(page).toHaveURL(/\/nhan-vien$/);
 
     await page.goto(`/admin/noi-dung/scenario/${scenarioId}`);
-    await expect(page.getByRole("heading", { name: "Hồ sơ" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: initialName })).toBeVisible();
     await page.waitForLoadState("networkidle");
     await page.getByLabel("Tên hồ sơ").fill(updatedName);
     await page.getByRole("button", { name: "Lưu bản nháp" }).click();

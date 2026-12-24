@@ -10,13 +10,19 @@ describe("public booking validation", () => {
     expect(normalizeVnPhone("1234567890")).toBeNull();
   });
 
-  it("lets a group smaller than the script's minimum join a shared session, up to the script's maximum", () => {
-    expect(isPlayerCountSupported(1, 6)).toBe(true);
-    expect(isPlayerCountSupported(2, 6)).toBe(true);
-    expect(isPlayerCountSupported(6, 6)).toBe(true);
-    expect(isPlayerCountSupported(7, 6)).toBe(false);
-    expect(isPlayerCountSupported(0, 6)).toBe(false);
-    expect(isPlayerCountSupported(2.5, 6)).toBe(false);
+  it("lets a group smaller than the script's minimum join a shared session (ghép lẻ), up to the script's maximum", () => {
+    expect(isPlayerCountSupported(1, 1, 6)).toBe(true);
+    expect(isPlayerCountSupported(2, 1, 6)).toBe(true);
+    expect(isPlayerCountSupported(6, 1, 6)).toBe(true);
+    expect(isPlayerCountSupported(7, 1, 6)).toBe(false);
+    expect(isPlayerCountSupported(0, 1, 6)).toBe(false);
+    expect(isPlayerCountSupported(2.5, 1, 6)).toBe(false);
+  });
+
+  it("asks a whole team (nguyên team) to bring at least the script's minimum", () => {
+    expect(isPlayerCountSupported(4, 4, 6)).toBe(true);
+    expect(isPlayerCountSupported(3, 4, 6)).toBe(false);
+    expect(isPlayerCountSupported(6.5, 4, 8)).toBe(false);
   });
 
   it("requires a slot long enough for the full scenario duration", () => {

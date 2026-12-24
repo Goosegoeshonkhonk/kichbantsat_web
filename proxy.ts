@@ -1,11 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { refreshSession } from "@/lib/supabase/proxy";
-import { isProtectedPath, loginRedirect } from "@/modules/identity";
+import { isProtectedPath, loginRedirect } from "@/modules/identity/edge";
 
 /**
  * Optimistic gate for the staff portal (Next 16 proxy): refresh the Supabase session and send
  * signed-out visitors to the login page. Authorization itself happens in requireRole on the server.
- * Root files sit outside the linted layers; by convention this one only imports lib/ and module indexes.
+ * Keep this entrypoint on the session adapter and the pure identity edge API; the identity barrel also
+ * exports server services and would pull the PostgreSQL client into the middleware bundle.
  */
 export async function proxy(request: NextRequest) {
   if (!isProtectedPath(request.nextUrl.pathname)) return NextResponse.next();

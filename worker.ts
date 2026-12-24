@@ -24,13 +24,21 @@ const SCRIPTLESS_GUEST_ROUTES = new Set([
   "/",
   "/chinh-sach-bao-mat",
   "/hoi-dap",
+  "/ghep-keo",
+  "/tu-van",
+  "/dat-lich",
+  "/doi-ngu-dm",
+  "/huong-dan-tan-thu",
+  "/bang-xep-hang",
   "/ve-chung-toi",
 ]);
-const SCRIPTLESS_GUEST_PREFIXES = ["/kich-ban", "/co-so", "/tin-tuc"];
+const SCRIPTLESS_GUEST_PREFIXES = ["/kich-ban", "/co-so", "/tin-tuc", "/doi-ngu-dm"];
 
 function shouldServeGuestWithoutClientBundle(pathname: string): boolean {
-  return SCRIPTLESS_GUEST_ROUTES.has(pathname)
-    || SCRIPTLESS_GUEST_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  return (
+    SCRIPTLESS_GUEST_ROUTES.has(pathname) ||
+    SCRIPTLESS_GUEST_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  );
 }
 
 function stripGuestClientBundles(response: Response): Response {
@@ -47,8 +55,16 @@ function stripGuestClientBundles(response: Response): Response {
 
 const worker = {
   async fetch(...args: Parameters<typeof handler.fetch>) {
-    const [request] = args;
-    const response = await handler.fetch(...args);
+    const [request, env] = args;
+    const preview = env.APP_ENV === "preview";
+    if (preview && new URL(request.url).pathname === "/robots.txt")
+      return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
+    const raw = await handler.fetch(...args);
+    const response = preview ? new Response(raw.body, raw) : raw;
+    if (preview) {
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+      response.headers.set("Cache-Control", "private, no-store");
+    }
     if (shouldServeGuestWithoutClientBundle(new URL(request.url).pathname)) {
       return stripGuestClientBundles(response);
     }
