@@ -3,12 +3,14 @@ import { currentOffer } from "@/modules/booking";
 import { Promotion } from "@/ui/Promotion";
 import { io } from "next/cache";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ScriptCard } from "@/ui/ScriptCard";
 import { Scene } from "@/ui/Scene";
 import { Spotlight } from "@/ui/Spotlight";
 import { RankingTabs, rankLabel, rankingMetric, ranked } from "@/ui/RankingTabs";
 import { About } from "./About";
 import { MatchBoard } from "./Boards";
+import GuestLoading from "./GuestLoading";
 import { discover } from "./discovery";
 import { publicPage, siteSchema } from "@/lib/seo";
 
@@ -18,7 +20,15 @@ export const metadata = publicPage(
   "Chọn kịch bản sát theo gu, số người và thời lượng. Xem hồ sơ, cơ sở và lịch chơi tại X Kịch Bản Sát.",
 );
 
-export default async function HomePage({ searchParams }: PageProps<"/">) {
+export default function HomePage(props: PageProps<"/">) {
+  return (
+    <Suspense fallback={<GuestLoading />}>
+      <Home {...props} />
+    </Suspense>
+  );
+}
+
+async function Home({ searchParams }: PageProps<"/">) {
   await io();
   const { city, collections, cards, ranking, rankingSample, figures, featured, shelvesBySlug } = await discover();
   const metric = rankingMetric((await searchParams).theo);
