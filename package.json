@@ -18,6 +18,7 @@
     "cf:build": "node scripts/build-cloudflare.mjs",
     "cf:preview": "node scripts/run-cloudflare-local.mjs preview",
     "deploy:preview": "node scripts/deploy-preview.mjs",
+    "deploy:production": "node scripts/deploy-production.mjs",
     "cf:types": "wrangler types --env-interface CloudflareEnv --include-runtime=false worker-configuration.d.ts",
     "db:check-schema": "tsx db/scripts/check-schema.ts"
   },

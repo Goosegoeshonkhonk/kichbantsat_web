@@ -12,7 +12,7 @@ Repo gồm hai phần:
 
 **Đọc trước:** [`docs/notes/dot-0-kien-thuc.md`](docs/notes/dot-0-kien-thuc.md): trạng thái, bản đồ code, cách cài và chạy, biến môi trường, quy ước bắt buộc, kiến thức Next 16 / Supabase, việc để lại.
 
-Trạng thái 31/12/2026: code M2–M7 và bản nhập vai đã vào `main`. Production chạy tại [kichbansat.vn](https://kichbansat.vn), deploy bằng tay; bản demo vẫn chạy trên Workers Free (`pnpm deploy:preview`). Workflow deploy và backup hằng đêm trên GitHub chưa bật: làm theo [`docs/runbooks/trien-khai-production.md`](docs/runbooks/trien-khai-production.md) (tài khoản, secret, tên miền, rollback) và [`docs/runbooks/khoi-phuc-backup.md`](docs/runbooks/khoi-phuc-backup.md) (backup hằng đêm, khôi phục).
+Trạng thái 31/12/2026: code M2–M7 và bản nhập vai đã vào `main`. Production chạy tại [kichbansat.vn](https://kichbansat.vn), deploy từ máy Nova bằng `pnpm deploy:production`; bản demo vẫn chạy trên Workers Free (`pnpm deploy:preview`). Workflow deploy và backup hằng đêm trên GitHub chưa bật: làm theo [`docs/runbooks/trien-khai-production.md`](docs/runbooks/trien-khai-production.md) (tài khoản, secret, tên miền, rollback) và [`docs/runbooks/khoi-phuc-backup.md`](docs/runbooks/khoi-phuc-backup.md) (backup hằng đêm, khôi phục).
 
 Xem [tiến độ kỹ thuật và các phụ thuộc](docs/superpowers/plans/2026-11-29-lo-trinh-hoan-thien-website.md) và [bảng kiểm nội dung thật](docs/notes/noi-dung-ra-mat.md). Chưa mở bán thật: web chưa có ca nào để khách đặt.
 
