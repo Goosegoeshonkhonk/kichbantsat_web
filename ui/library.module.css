@@ -165,7 +165,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .moreFilterGrid { animation: none; } }
-.grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
-@media(min-width:901px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 16px}}
+.grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 20px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px}}
+@media(min-width:901px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:36px clamp(16px,1.8vw,30px)}}
 @media(min-width:1200px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}

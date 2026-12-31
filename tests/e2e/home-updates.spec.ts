@@ -34,3 +34,25 @@ test("about, straight poster and ranking criteria on mobile",async ({page})=>{
   await page.getByRole("link",{name:"Trung Quốc",exact:true}).click();
   await expect(tabs).toHaveCount(0);
 });
+
+test("script tickets stay readable in two columns on the narrowest phone",async ({page})=>{
+  await page.setViewportSize({width:320,height:640});
+  await page.goto("/kich-ban");
+  const cards=page.getByTestId("script-card");
+  await expect(cards.first()).toBeVisible();
+  const problems=await cards.evaluateAll((all)=>all.flatMap((card)=>{
+    const box=card.getBoundingClientRect();
+    return [...card.querySelectorAll<HTMLElement>("h3,span,strong")].filter((el)=>el.childElementCount===0&&el.textContent?.trim()).flatMap((el)=>{
+      const rect=el.getBoundingClientRect();
+      const out=[];
+      // DESIGN.md: guest text is at least 12px, library cards on phones included.
+      if(parseFloat(getComputedStyle(el).fontSize)<12) out.push("small: "+el.textContent);
+      if(rect.left<box.left-1||rect.right>box.right+1) out.push("overflow: "+el.textContent);
+      return out;
+    });
+  }));
+  expect(problems).toEqual([]);
+  const [first,second]=await cards.evaluateAll((all)=>all.slice(0,2).map((card)=>card.getBoundingClientRect().top));
+  expect(second).toBe(first);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
