@@ -1,3 +1,4 @@
+import { BookIcon } from "@/ui/BookIcon";
 import { io } from "next/cache";
 import Link from "next/link";
 import { experience, recommend } from "@/modules/content";
@@ -5,7 +6,7 @@ import { Scene } from "@/ui/Scene";
 import { formatDuration, formatPlayers, formatVnd } from "@/ui/format";
 import { discover } from "../discovery";
 
-export const metadata = { title: "Chọn giúp mình", robots: { index: false } };
+export const metadata = { title: "Gợi ý kịch bản", robots: { index: false } };
 
 export default async function Advisor({ searchParams }: PageProps<"/tu-van">) {
   await io();
@@ -24,6 +25,8 @@ export default async function Advisor({ searchParams }: PageProps<"/tu-van">) {
     const details = scripts.find((s) => s.slug === card.slug);
     return details ? [{ ...card, ...details, beginner: beginners?.find((b) => b.slug === card.slug)?.reason }] : [];
   });
+  const durations = candidates.map(c=>c.durationMax);
+  const minimum = durations.length ? Math.min(...durations) : 1;
   const genres = [...new Set(candidates.flatMap((c) => c.genres))];
   const played = number("da-choi");
   const choices = values("gu");
@@ -41,7 +44,10 @@ export default async function Advisor({ searchParams }: PageProps<"/tu-van">) {
   });
   return (
     <main className="nightPage advisor">
-      <h1>Chọn giúp mình</h1>
+      <h1>Gợi ý kịch bản</h1>
+      {!!beginners?.length && <section><h2>Dễ nhập môn</h2><div className="tickets">
+        {beginners.slice(0,3).map(c=><Link key={c.slug} className="ticketArt" href={"/kich-ban/"+c.slug}><Scene card={c}/><h3>{c.name}</h3></Link>)}
+      </div></section>}
       <p>{city || "Tất cả thành phố"} · Bạn có thể bỏ qua bất kỳ câu nào.</p>
       <form method="get" action="/tu-van#goi-y">
         <fieldset>
@@ -98,7 +104,7 @@ export default async function Advisor({ searchParams }: PageProps<"/tu-van">) {
             {[
               ["nguoi", "Số người", 20],
               ["phut", "Thời gian (phút)", 1440],
-              ["gia", "Giá mỗi người (đ)", 9999999],
+              ["gia", "Ngân sách tối đa mỗi người (đ)", 9999999],
               ["tuoi", "Tuổi nhỏ nhất", 120],
             ].map(([name, label, max]) => (
               <label key={name}>
@@ -107,11 +113,12 @@ export default async function Advisor({ searchParams }: PageProps<"/tu-van">) {
                   name={String(name)}
                   type="number"
                   inputMode="numeric"
-                  min={1}
+                  min={name==="phut" ? minimum : 1}
                   max={max}
                   placeholder="Tùy chọn"
                   defaultValue={number(String(name))}
                 />
+                {name==="phut" && durations.length>0 && <small role="status" data-duration>Để chơi trọn buổi, dự trù {minimum}–{Math.max(...durations)} phút.</small>}
               </label>
             ))}
           </div>
@@ -125,7 +132,7 @@ export default async function Advisor({ searchParams }: PageProps<"/tu-van">) {
       </form>
       {q.xem && (
         <section id="goi-y" className="board">
-          <h2>{results.length ? "Hồ sơ gợi ý" : "Chưa có hồ sơ phù hợp"}</h2>
+          <h2>{results.length ? "Kịch bản gợi ý" : "Chưa có kịch bản phù hợp"}</h2>
           {!results.length && (
             <p>
               Thử đổi số người, thời gian hoặc ngân sách. Nếu đi lẻ, bạn có thể <Link href="/ghep-keo">ghép kèo ↗</Link>{" "}
@@ -154,13 +161,13 @@ export default async function Advisor({ searchParams }: PageProps<"/tu-van">) {
                     <br />
                     {day && "Ngày " + formatVnd(c.priceDay)}
                     {day && night && " · "}
-                    {night && "Tối " + formatVnd(c.priceNight)}
+                    {night && "Sau 20 giờ " + formatVnd(c.priceNight)}
                   </p>
                   <p>
                     Độ khó {c.difficulty}/5 · Kinh dị {c.horror}/5{c.ageMin ? " · " + c.ageMin + "+" : ""}
                   </p>
                   <Link className="paperLink" href={"/kich-ban/" + c.slug}>
-                    Đọc hồ sơ →
+                    <span className="readCase"><BookIcon/> Đọc hồ sơ</span>
                   </Link>
                 </div>
               </article>

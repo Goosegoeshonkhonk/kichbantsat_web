@@ -33,6 +33,11 @@ describe("public booking validation", () => {
   it("requires valid ids and explicit contact consent", () => {
     const valid = { locationId: crypto.randomUUID(), scenarioId: crypto.randomUUID(), slotId: crypto.randomUUID(), name: "Minh", phone: "+84 912 345 678", playerCount: "4", npcRequested: false, costumeRequested: false, consent: true };
     expect(publicBookingSchema.safeParse(valid).success).toBe(true);
+    const join = { ...valid, mode: "join", contactChannel: "email", phone: "0test@example.com" };
+    expect(publicBookingSchema.safeParse(join).success).toBe(true);
+    expect(publicBookingSchema.safeParse({...join, contactChannel:"phone"}).success).toBe(false);
+    expect(publicBookingSchema.safeParse({...join, firstTime:true}).success).toBe(false);
+    expect(publicBookingSchema.safeParse({...join, contactChannel:"messenger", phone:"facebook.com/nguoichoi"}).success).toBe(true);
     expect(publicBookingSchema.safeParse({ ...valid, consent: false }).success).toBe(false);
   });
 

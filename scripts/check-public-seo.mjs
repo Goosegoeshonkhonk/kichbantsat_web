@@ -26,7 +26,8 @@ for (const link of links) {
 for (const path of samples.values()) {
   const html = await read(path);
   const canonical = (html.match(/<link\b[^>]*>/gi) || []).filter(tag => /rel="canonical"/i.test(tag));
-  if (canonical.length !== 1 || !canonical[0].includes('href="' + base + path + '"')) throw new Error("Canonical mismatch " + path);
+  const href = canonical[0]?.match(/\shref="([^"]+)"/i)?.[1];
+  if (canonical.length !== 1 || (href !== base + path && !(path === "/" && href === base))) throw new Error("Canonical mismatch " + path);
   if (/<meta[^>]*name="(?:robots|googlebot)"[^>]*content="[^"]*(?:noindex|none)/i.test(html)) throw new Error("Indexing blocked " + path);
   if (!/<title>[^<]+<\/title>/i.test(html) || !/<h1\b/i.test(html)) throw new Error("Missing title or heading " + path);
   console.log("OK", path);

@@ -8,7 +8,7 @@ import { getSessionReadiness } from "../domain/session-readiness";
 import { classifyAssignmentConflict } from "../domain/assignment-conflict";
 
 async function readinessForSlot(tx: Db, slotId: string) {
-  const [slot] = await tx.select({ id: slots.id, locationId: slots.locationId, partySize: slots.seatsHeld, scenarioConfirmed: slots.scenarioConfirmed, assignedStaffId: slots.assignedStaffId, roomId: slots.roomId, minimumPlayers: scenarios.playersMin })
+  const [slot] = await tx.select({ id: slots.id, matchClosed:slots.matchClosed,matchNote:slots.matchNote, locationId: slots.locationId, partySize: slots.seatsHeld, scenarioConfirmed: slots.scenarioConfirmed, assignedStaffId: slots.assignedStaffId, roomId: slots.roomId, minimumPlayers: scenarios.playersMin })
     .from(slots).leftJoin(scenarios, eq(scenarios.id, slots.scenarioId)).where(eq(slots.id, slotId));
   if (!slot) return null;
   const [guide] = slot.assignedStaffId ? await tx.select({ id: staff.id }).from(staff).innerJoin(staffRoles, eq(staffRoles.staffId, staff.id))
@@ -21,7 +21,7 @@ async function readinessForSlot(tx: Db, slotId: string) {
 
 export async function getAdminSlotOperations(slotId: string) {
   return withService(async (tx) => {
-    const [slot] = await tx.select({ id: slots.id, locationId: slots.locationId, locationName: locations.name, city: locations.city, startAt: slots.startAt, endAt: slots.endAt, seatsMax: slots.seatsMax, seatsHeld: slots.seatsHeld, roomId: slots.roomId, scenarioId: slots.scenarioId, scenarioConfirmed: slots.scenarioConfirmed, assignedStaffId: slots.assignedStaffId, groupChatUrl: slots.groupChatUrl, exported: sessions.id, sessionCode: sessions.code })
+    const [slot] = await tx.select({ id: slots.id, matchClosed: slots.matchClosed, matchNote: slots.matchNote, locationId: slots.locationId, locationName: locations.name, city: locations.city, startAt: slots.startAt, endAt: slots.endAt, seatsMax: slots.seatsMax, seatsHeld: slots.seatsHeld, roomId: slots.roomId, scenarioId: slots.scenarioId, scenarioConfirmed: slots.scenarioConfirmed, assignedStaffId: slots.assignedStaffId, groupChatUrl: slots.groupChatUrl, exported: sessions.id, sessionCode: sessions.code })
       .from(slots).innerJoin(locations, eq(locations.id, slots.locationId)).leftJoin(sessions, eq(sessions.slotId, slots.id)).where(eq(slots.id, slotId));
     if (!slot) return null;
     const supportedScenarios = await tx.select({ id: scenarios.id, name: scenarios.name, playersMin: scenarios.playersMin, durationMax: scenarios.durationMax })
@@ -29,7 +29,7 @@ export async function getAdminSlotOperations(slotId: string) {
     const availableRooms = await tx.select({ id: rooms.id, name: rooms.name, capacity: rooms.capacity }).from(rooms).where(eq(rooms.locationId, slot.locationId)).orderBy(asc(rooms.name));
     const guides = await tx.select({ id: staff.id, name: staff.name }).from(staff).innerJoin(staffRoles, eq(staffRoles.staffId, staff.id))
       .where(and(eq(staff.active, true), eq(staffRoles.role, "gm"), eq(staffRoles.locationId, slot.locationId))).orderBy(asc(staff.name));
-    const bookingRows = await tx.select({ isMatch:bookings.isMatch, firstTime:bookings.firstTime, requestedDmId:bookings.requestedDmId, id: bookings.id, code: bookings.code, name: bookings.name, phone: bookings.phone, playerCount: bookings.playerCount, status: bookings.status, depositExempt: bookings.depositExempt, npcRequested: bookings.npcRequested, costumeRequested: bookings.costumeRequested, receivedAmount: sql<number>`coalesce(sum(${bookingPayments.amount}), 0)::int` })
+    const bookingRows = await tx.select({ isMatch:bookings.isMatch, firstTime:bookings.firstTime, requestedDmId:bookings.requestedDmId, id: bookings.id, code: bookings.code, name: bookings.name, phone: bookings.phone, contactChannel:bookings.contactChannel, playerCount: bookings.playerCount, status: bookings.status, depositExempt: bookings.depositExempt, npcRequested: bookings.npcRequested, costumeRequested: bookings.costumeRequested, receivedAmount: sql<number>`coalesce(sum(${bookingPayments.amount}), 0)::int` })
       .from(bookings).leftJoin(bookingPayments, eq(bookingPayments.bookingId, bookings.id)).where(eq(bookings.slotId, slotId)).groupBy(bookings.id).orderBy(asc(bookings.createdAt));
     const readiness = await readinessForSlot(tx, slotId);
     return { slot, scenarios: supportedScenarios, rooms: availableRooms, guides, bookings: bookingRows, readiness };

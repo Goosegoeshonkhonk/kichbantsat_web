@@ -18,6 +18,7 @@ const toCard = (r: ScenarioRow): ScenarioCard => ({
   lede: r.lede,
   badge: r.badge,
   coverUrl: r.coverUrl,
+  sceneEffect: r.sceneEffect,
   coverAlt: r.coverAlt,
   metaTitle: r.metaTitle,
   metaDescription: r.metaDescription,

@@ -1,0 +1,3 @@
+ALTER TABLE "bookings" DROP CONSTRAINT "bookings_phone_check";--> statement-breakpoint
+ALTER TABLE "booking_access_tokens" ADD COLUMN "can_manage_match" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "bookings" ADD CONSTRAINT "bookings_phone_check" CHECK ("bookings"."phone" ~ '^0[0-9]{9}$' or ("bookings"."is_match" and "bookings"."phone" ~ '^https://www[.]facebook[.]com/([a-z0-9.]{3,80}|profile[.]php[?]id=[0-9]{5,25})$'));

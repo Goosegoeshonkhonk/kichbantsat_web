@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { addDeposit, depositExemption, exportSessionAction, saveAssignments, saveGroupChatUrl, type OpsActionState } from "./actions";
+import { editMatch, addDeposit, depositExemption, exportSessionAction, saveAssignments, saveGroupChatUrl, type OpsActionState } from "./actions";
 import styles from "@/ui/ops.module.css";
 
 type Ops = Awaited<ReturnType<typeof import("@/modules/booking").getAdminSlotOperations>>;
@@ -36,9 +36,41 @@ export function SlotOperations({ slotId, data }: { slotId: string; data: NonNull
   const [assignmentState, assignmentAction, assignmentPending] = useActionState<OpsActionState, FormData>(saveAssignments, {});
   const [exportState, exportAction, exportPending] = useActionState<OpsActionState, FormData>(exportSessionAction, {});
   const [groupChatState, groupChatAction, groupChatPending] = useActionState<OpsActionState, FormData>(saveGroupChatUrl, {});
+  const [state,edit,busy]=useActionState(editMatch,{});
+  const active=data.bookings.filter(b=>b.isMatch&&b.status!=="cancelled");
+  const expected=active.map(b=>b.id+":"+b.playerCount+":"+b.status).sort().join(",");
+  const fields=<><input type="hidden" name="slotId" value={slotId}/><input type="hidden" name="expected" value={expected}/></>;
   const readiness = data.readiness;
   const checks = readiness?.checks;
   return <>
+    {!!active.length&&!data.slot.exported&&<section className={styles.staffCreate}>
+      <h2>Quản lý kèo · {data.slot.matchClosed?"Đã đóng":"Đang mở"}</h2>
+      <p role="status">{state.error??state.message}</p>
+      <fieldset disabled={busy} className={styles.matchEditor}>
+        <form action={edit}>{fields}
+          <input name="note" aria-label="Ghi chú công khai" placeholder="Ghi chú công khai · Không nhập liên hệ" maxLength={180} defaultValue={data.slot.matchNote}/>
+          <button className={styles.button} name="action" value="note">Lưu ghi chú</button>
+          <button className={styles.button} name="action" value={data.slot.matchClosed?"reopen":"close"}>{data.slot.matchClosed?"Mở lại":"Đóng nhận người"}</button>
+        </form>
+        {[...active,undefined].map(b=><details key={b?.id??"new"}>
+          <summary>{b?b.name+" · "+b.playerCount+" người · "+(b.status==="confirmed"?"Đã xác nhận":"Chờ xác nhận"):"+ Thêm nhóm đã xác nhận qua chat"}</summary>
+          <form action={edit}>{fields}
+            <input type="hidden" name="id" value={b?.id??""}/>
+            <input name="name" placeholder="Tên" aria-label="Tên" defaultValue={b?.name} required/>
+            <select name="channel" aria-label="Kênh" defaultValue={b?.contactChannel??"phone"}>
+              <option value="phone">Điện thoại</option><option value="messenger">Messenger</option><option value="email">Email</option><option value="zalo">Zalo</option>
+            </select>
+            <input name="phone" aria-label="Liên hệ" placeholder="Liên hệ" defaultValue={b?.phone} required/>
+            <input name="count" aria-label="Số người" type="number" min={1} max={20} defaultValue={b?.playerCount??1} required/>
+            <button className={styles.button} name="action" value="member">{b?"Lưu thay đổi":"Thêm vào kèo"}</button>
+          </form>
+        </details>)}
+        <details><summary>Hủy kèo</summary><form action={edit}>{fields}
+          <label><input type="checkbox" name="confirm" required/> Hủy mọi nhóm trong kèo và đóng ca</label>
+          <button className={styles.button} name="action" value="cancel">Xác nhận hủy</button>
+        </form></details>
+      </fieldset>
+    </section>}
     <section className={styles.conditions} aria-label="Năm điều kiện xuất ca">
       {checks && Object.entries(checks).map(([key, passed]) => <span className={passed ? styles.conditionReady : styles.conditionPending} key={key}>{passed ? "✓" : "○"} {CHECK_LABELS[key as keyof typeof CHECK_LABELS]}</span>)}
     </section>
@@ -77,7 +109,7 @@ export function SlotOperations({ slotId, data }: { slotId: string; data: NonNull
     <section className={styles.scheduleList}>
       <h2>Người đã giữ chỗ</h2>
       {data.bookings.length ? data.bookings.map((booking) => <article className={styles.scheduleItem} key={booking.id}>
-        <div><strong>{booking.name} · {booking.phone}</strong><p>{booking.code} · {booking.playerCount} người · {booking.status === "confirmed" ? "Đã xác nhận lịch" : booking.status === "cancelled" ? "Đã huỷ" : "Chưa xác nhận lịch"}</p>
+        <div><strong>{booking.name} · {booking.contactChannel} · {booking.phone}</strong><p>{booking.code} · {booking.playerCount} người · {booking.status === "confirmed" ? "Đã xác nhận lịch" : booking.status === "cancelled" ? "Đã huỷ" : "Chưa xác nhận lịch"}</p>
           <p>{[booking.isMatch&&"Ghép kèo",booking.firstTime&&"Lần đầu chơi",booking.requestedDmId&&"Khách đã chọn DM"].filter(Boolean).join(" · ")}</p>
           {(booking.npcRequested || booking.costumeRequested) && <small>{[booking.npcRequested && "NPC", booking.costumeRequested && "Trang phục cổ trang"].filter(Boolean).join(" · ")} · xác nhận chi phí với khách</small>}
           <p>Đã nhận cọc: {money(booking.receivedAmount)}đ {booking.depositExempt ? "· Được miễn cọc" : ""}</p>

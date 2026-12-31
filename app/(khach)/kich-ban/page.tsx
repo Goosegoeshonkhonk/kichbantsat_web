@@ -1,3 +1,4 @@
+import { FacebookArchive } from "@/ui/FacebookArchive";
 import { discover } from "../discovery";
 import { CollectionGrid } from "./CollectionGrid";
 import Link from "next/link";
@@ -10,7 +11,7 @@ import styles from "@/ui/library.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   await io();
-  const title = "Thư viện hồ sơ";
+  const title = "Kho kịch bản";
   return (await getCachedPublicScenarios()).length
     ? publicPage("/kich-ban", title, "Tìm câu chuyện nhập vai theo chủ đề, thời lượng, giá và số người chơi.")
     : { title, robots: { index: false } };
@@ -32,8 +33,8 @@ export default async function ScenarioLibraryPage({ searchParams }: PageProps<"/
     <main className={styles.page}>
       <header className={styles.heading}>
         <p className={styles.kicker}>PHÒNG LƯU TRỮ · XKS—01</p>
-        <h1>Thư viện hồ sơ</h1>
-        <p>Chọn một thế giới để bước vào. Mỗi hồ sơ ghi rõ số người, thời lượng và giá tham khảo.</p>
+        <h1>Kho kịch bản</h1>
+
       </header>
       <nav className="indexTabs" id="tim-kiem">
         <Link href="/kich-ban" aria-current={!selected}>
@@ -46,6 +47,7 @@ export default async function ScenarioLibraryPage({ searchParams }: PageProps<"/
         ))}
       </nav>
       <ScenarioLibrary scenarios={scenarios} searchParams={params} shelvesBySlug={shelvesBySlug} />
+      {!selected && <FacebookArchive exclude={scenarios.map(c=>c.name)}/>}
     </main>
   );
 }

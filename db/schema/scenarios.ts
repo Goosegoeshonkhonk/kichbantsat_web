@@ -31,6 +31,7 @@ export const scenarios = pgTable(
     priceNight: integer("price_night").notNull(),
     gmRate: integer("gm_rate").notNull().default(0),
     coverUrl: text("cover_url"),
+    sceneEffect: text("scene_effect"),
     coverAlt: text("cover_alt").notNull().default(""),
     metaTitle: text("meta_title"),
     metaDescription: text("meta_description"),

@@ -110,3 +110,48 @@
   }
   window.addEventListener("scroll", revealOffer, { passive: true });
 })();
+
+(() => {
+  document.addEventListener("input", event => {
+    const field = event.target;
+    if (!field.matches('.advisor input[name="phut"]')) return;
+    const status = document.querySelector("[data-duration]");
+    if (!status) return;
+    status.dataset.range ||= status.textContent;
+    status.textContent = field.validity.rangeUnderflow
+      ? "Cần ít nhất " + field.min + " phút để chơi trọn một kịch bản."
+      : status.dataset.range;
+  });
+  let pending;
+  document.addEventListener("click", async event => {
+    const link = event.target.closest(".rankControls a, .indexTabs a");
+    if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const selector = location.pathname === "/bang-xep-hang" ? "main.nightPage" : "#xep-hang";
+    const board = link.closest(selector);
+    if (!board || link.pathname !== location.pathname || link.origin !== location.origin) return;
+    event.preventDefault();
+    pending?.abort();
+    const controller = pending = new AbortController();
+    const nav = link.closest("nav");
+    const prev = nav.querySelector('[aria-current="true"],[aria-current="page"]');
+    const rect = prev?.getBoundingClientRect();
+    board.setAttribute("aria-busy","true");
+    try {
+      const response = await fetch(link.href, {signal:controller.signal});
+      if (!response.ok) throw Error();
+      const next = new DOMParser().parseFromString(await response.text(),"text/html").querySelector(selector);
+      if (controller.signal.aborted) return;
+      if (!next) throw Error();
+      const selected = next.querySelectorAll("nav")[[...board.querySelectorAll("nav")].indexOf(nav)]?.querySelector('[aria-current="true"],[aria-current="page"]');
+      board.replaceWith(next);
+      history.replaceState(history.state,"",link.href);
+      selected?.focus({preventScroll:true});
+      if (selected && rect && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const target = selected.getBoundingClientRect();
+        selected.animate([{transform:"translateX("+(rect.x-target.x)+"px)",opacity:.4},{transform:"none",opacity:1}],{duration:240,easing:"ease-out"});
+      }
+    } catch {
+      if (!controller.signal.aborted) location.assign(link.href);
+    }
+  },true);
+})();

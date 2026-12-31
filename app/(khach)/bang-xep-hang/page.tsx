@@ -1,3 +1,4 @@
+import { Classics } from "@/ui/Classics";
 import { RankingTabs, rankLabel, rankingMetric, ranked } from "@/ui/RankingTabs";
 import { io } from "next/cache";
 import { publicPage } from "@/lib/seo";
@@ -19,6 +20,17 @@ export async function generateMetadata() {
 export default async function Page({ searchParams }: PageProps<"/bang-xep-hang">) {
   await io();
   const q = await searchParams;
+  if (q.bang === "kinh-dien") return (
+    <main className="nightPage">
+      <h1>Bảng xếp hạng</h1>
+      <nav className="indexTabs">
+        <Link href="/bang-xep-hang?ky=month">X Việt Nam</Link>
+        <Link href="/bang-xep-hang?nuoc=cn">Trung Quốc</Link>
+        <Link href="?bang=kinh-dien" aria-current="page">Kinh điển</Link>
+      </nav>
+      <Classics full />
+    </main>
+  );
   const period = q.ky === "day" || q.ky === "quarter" || q.ky === "year" ? q.ky : "month";
   const china = q.nuoc === "cn";
   const issue = china ? await chinaRanking(period) : null;
@@ -38,6 +50,7 @@ export default async function Page({ searchParams }: PageProps<"/bang-xep-hang">
         <Link href={"?nuoc=cn&ky=" + period + "&theo=" + metric} aria-current={china}>
           Trung Quốc
         </Link>
+        <Link href="?bang=kinh-dien">Kinh điển</Link>
       </nav>
       <nav className="indexTabs">
         {[
@@ -61,8 +74,8 @@ export default async function Page({ searchParams }: PageProps<"/bang-xep-hang">
               </a>
           </p>
       )}
-      {local?.sample && <p className="sampleNote">Số liệu minh hoạ · bảng xếp hạng thật hiện khi có ca chơi đã kết thúc.</p>}
-      {!rows.length && <p role="status">Chưa có xếp hạng.</p>}
+      {local?.sample && <p className="sampleNote">Số liệu minh hoạ</p>}
+      {!rows.length && <><p role="status">Chưa có số liệu cho kỳ này.</p><Classics /></>}
       <ol className="podium">
         {rows.map((r, i) => (
           <li key={r.slug}>

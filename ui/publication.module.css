@@ -26,3 +26,4 @@
 @media (prefers-reduced-motion: reduce) { .newsImage img { transition: none; } }
 
 @media(min-width:1000px){.newsGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.page[data-booking-page] h1 { font:700 clamp(32px,4vw,52px)/1.18 var(--font-body); margin-bottom:16px }

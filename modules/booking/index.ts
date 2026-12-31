@@ -1,4 +1,5 @@
 export {
+  addMatchPlayers, manageMatch,
   cancelDemoBooking,
   closeOpenSlot,
   countBookingsNeedingContact,

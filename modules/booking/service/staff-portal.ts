@@ -18,7 +18,7 @@ export function staffAgenda(staffId:string) {
       .leftJoin(bookings,and(eq(bookings.slotId,slots.id),ne(bookings.status,"cancelled")))
       .where(and(current,gt(slots.endAt,sql`now()`),eq(slots.status,"open")))
       .groupBy(slots.id,scenarios.id,locations.id,rooms.id,sessions.id).orderBy(asc(slots.startAt));
-    const queue=await tx.select({id:bookings.id,code:bookings.code,name:bookings.name,phone:bookings.phone,
+    const queue=await tx.select({id:bookings.id,code:bookings.code,name:bookings.name,phone:bookings.phone,contactChannel:bookings.contactChannel,
       players:bookings.playerCount,match:bookings.isMatch,branch:locations.name,title:scenarios.name,
       start:slots.startAt,minimum:scenarios.playersMin,held:slots.seatsHeld})
       .from(bookings).innerJoin(slots,eq(slots.id,bookings.slotId)).innerJoin(locations,eq(locations.id,slots.locationId))

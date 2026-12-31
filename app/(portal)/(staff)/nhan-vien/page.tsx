@@ -43,9 +43,9 @@ async function Agenda({searchParams}:PageProps<"/nhan-vien">){
  {queue.map(b=><article key={b.id} className={styles.shift}>
  <time>{time.format(b.start)} · {b.branch}</time>
  <h2>{b.title}</h2><p>{b.code} · {b.players} người {b.match&&"· Ghép kèo "+b.held+"/"+b.minimum+" tối thiểu"}</p>
- <a href={"tel:"+b.phone}>{b.name} · {b.phone}</a>
+ <a href={b.contactChannel==="messenger"?b.phone:b.contactChannel==="email"?"mailto:"+b.phone:b.contactChannel==="zalo"?"https://zalo.me/"+b.phone:"tel:"+b.phone} rel="noreferrer">{b.name} · {b.contactChannel} · {b.phone}</a>
  <form action={resolve}><input type="hidden" name="bookingId" value={b.id}/>
- <button name="decision" value="confirm" className={styles.button} disabled={b.match&&b.held<b.minimum}>Xác nhận lịch</button>
+ <button name="decision" value="confirm" className={styles.button} >Xác nhận lịch</button>
  <details className={styles.install}><summary>Huỷ yêu cầu</summary><button name="decision" value="cancel" className={styles.button}>Xác nhận huỷ và trả chỗ</button></details>
  </form></article>)}</section>}
  {past.length>0&&<details className={styles.install}><summary>Ca đã kết thúc</summary>

@@ -146,9 +146,8 @@
       "triggers": {
         "crons": ["*/5 * * * *", "30 23 * * *"]
       },
-      // Once the domain is on Cloudflare, attach it here (a Workers Custom Domain creates the DNS record
-      // and the certificate), then set workers_dev to false:
-      // "routes": [{ "pattern": "kichbansat.vn", "custom_domain": true }],
+      "workers_dev": false,
+      "routes": [{ "pattern": "kichbansat.vn", "custom_domain": true }],
       "observability": {
         "enabled": true
       },

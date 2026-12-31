@@ -29,9 +29,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ScenarioDetailPage({ params }: Props) {
   await io();
   const { slug } = await params;
-  const scenario = await getCachedPublicScenario(slug);
+  const [scenario, { city, ranking }, chart] = await Promise.all([
+    getCachedPublicScenario(slug), discover(), chinaRanking("month"),
+  ]);
   if (!scenario) notFound();
-  const [{ city, ranking }, chart] = await Promise.all([discover(), chinaRanking("month")]);
   const chinaRank = chart?.rows.find((row) => row.slug === slug)?.rank;
   const locations = scenario.locations.filter((l) => !city || l.city === city);
   const rank = ranking.findIndex((r) => r.slug === slug) + 1;
@@ -39,17 +40,18 @@ export default async function ScenarioDetailPage({ params }: Props) {
   return (
     <main className={styles.page}>
       <nav className={styles.breadcrumb} aria-label="Đường dẫn">
-        <Link href="/kich-ban">Thư viện hồ sơ</Link>
+        <Link href="/kich-ban">Kho kịch bản</Link>
         <span aria-hidden="true">/</span>
         <span>{scenario.name}</span>
       </nav>
       <article className={styles.caseFile}>
         <div className={styles.cover}>
-          <Scene card={scenario} priority />
+          <Scene card={scenario} animated priority />
+          <span className="caseRibbon">{[scenario.badge, ...scenario.genres].find(t=>t && t.length<=14) || "Nhập vai"}</span>
         </div>
         <div className={styles.content}>
           <p className={styles.kicker}>{scenario.genres.join(" · ") || "KỊCH BẢN NHẬP VAI"}</p>
-          {scenario.badge && <p className={styles.badge}>{scenario.badge}</p>}
+
           <h1>{scenario.name}</h1>
           <p className={styles.lede}>{scenario.lede ?? "Thông tin câu chuyện đang được cập nhật."}</p>
           <dl className={styles.facts}>
@@ -66,7 +68,7 @@ export default async function ScenarioDetailPage({ params }: Props) {
               <dd>{formatVnd(scenario.priceDay)} / người</dd>
             </div>
             <div>
-              <dt>Giá buổi tối</dt>
+              <dt>Giá tối · sau 20 giờ</dt>
               <dd>{formatVnd(scenario.priceNight)} / người</dd>
             </div>
             {scenario.ageMin && (
@@ -77,19 +79,19 @@ export default async function ScenarioDetailPage({ params }: Props) {
             )}
             <div>
               <dt>Độ khó</dt>
-              <dd>{scenario.difficulty}/5</dd>
+              <dd>{scenario.lede?.includes("6 sao") ? "6 sao" : scenario.difficulty+"/5"}</dd>
             </div>
-            <div>
+            {scenario.horror > 0 && <div>
               <dt>Mức kinh dị</dt>
               <dd>{scenario.horror}/5</dd>
-            </div>
+            </div>}
           </dl>
 
-          <section className={styles.story} aria-labelledby="story-title">
+          {scenario.description && <section className={styles.story} aria-labelledby="story-title">
             <p className={styles.kicker}>GHI CHÚ TRONG HỒ SƠ</p>
             <h2 id="story-title">Bối cảnh</h2>
-            <p>{scenario.description ?? scenario.lede ?? "Phần giới thiệu chi tiết đang được cập nhật."}</p>
-          </section>
+            <p>{scenario.description}</p>
+          </section>}
 
           <section className={styles.locations} aria-labelledby="locations-title">
             <p className={styles.kicker}>ĐỊA ĐIỂM CHƠI</p>

@@ -1,3 +1,4 @@
+import { BookIcon } from "@/ui/BookIcon";
 import Link from "next/link";
 import type { ScenarioCard } from "@/contracts/content";
 import { Scene } from "@/ui/Scene";
@@ -34,7 +35,7 @@ export function CollectionGrid({ shelf, collections, scenarios, branch }: {
             {name}
           </Link>
         ))}
-        <Link href={library}>Kho hồ sơ ↗</Link>
+        <Link href={library}>Kho kịch bản ↗</Link>
       </nav>
       <div className={styles.wall} data-pairs={pairs}>
         {sections.map(({ name, key, items }, index) => {
@@ -52,7 +53,7 @@ export function CollectionGrid({ shelf, collections, scenarios, branch }: {
                     aria-label={"Đọc hồ sơ " + item.name} data-poster="" prefetch={false}>
                     <div className={styles.print}>
                       <Scene card={item} priority={!index && !i} sizes="(max-width: 639px) 46vw, (max-width: 939px) 30vw, (max-width: 1440px) 22vw, 316px"/>
-                      <span className={styles.tag}>{item.genres[0] || "Nhập vai"}</span>
+                      <span className="caseRibbon">{item.genres[0] || "Nhập vai"}</span>
                       <div className={styles.caption}>
                         <h3>{item.name}</h3>
                         <div className={styles.facts}>
@@ -61,8 +62,8 @@ export function CollectionGrid({ shelf, collections, scenarios, branch }: {
                         </div>
                         <div className={styles.reveal}>
                           <div>
-                            {(item.reason || item.lede) && <p>{item.reason || item.lede}</p>}
-                            <b>Đọc hồ sơ →</b>
+
+                            <b><span className="readCase"><BookIcon/> Đọc hồ sơ</span></b>
                           </div>
                         </div>
                       </div>
@@ -74,6 +75,7 @@ export function CollectionGrid({ shelf, collections, scenarios, branch }: {
           );
         })}
       </div>
+      {shelf.key==="de" && <Link className="redLink" href="/tu-van">Gợi ý kịch bản</Link>}
     </main>
   );
 }

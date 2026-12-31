@@ -46,7 +46,7 @@ async function NeedsAction({ searchParams }: { searchParams: Promise<{ locationI
                 {booking.code} · {booking.city} · {booking.locationName}
               </p>
               <h2>
-                {booking.name} <small>{booking.phone}</small>
+                {booking.name} <small>{booking.contactChannel} · {booking.phone}</small>
               </h2>
               <p>
                 {booking.scenarioName} · {booking.playerCount} người ·{" "}
@@ -80,7 +80,7 @@ async function NeedsAction({ searchParams }: { searchParams: Promise<{ locationI
                 <input type="hidden" name="bookingId" value={booking.id} />
                 <input type="hidden" name="decision" value="confirm" />
                 <button
-                  disabled={booking.isMatch && booking.held < booking.minimum}
+
                   className={`${styles.button} ${styles.primary}`}
                 >
                   Xác nhận lịch

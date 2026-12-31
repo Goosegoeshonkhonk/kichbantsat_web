@@ -24,8 +24,8 @@ export default function Page() {
           </li>
         ))}
       </ol>
-      <Link className="redLink" href="/kich-ban?bo=de">
-        Kịch bản dễ nhập môn →
+      <Link className="redLink" href="/tu-van">
+        Gợi ý kịch bản →
       </Link>{" "}
       <Link className="paperLink" href="/ghep-keo">
         Ghép kèo →

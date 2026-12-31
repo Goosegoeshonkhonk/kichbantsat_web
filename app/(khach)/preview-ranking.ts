@@ -26,7 +26,7 @@ export function rankingOrPreview<T extends Row>(
 ): { rows: Row[]; sample: boolean } {
   if (rows.length || !preview) return { rows, sample: false };
   return {
-    rows: scripts.map(({ slug, name, coverUrl }, i) => {
+    rows: scripts.slice(0,SAMPLE.length).map(({ slug, name, coverUrl }, i) => {
       const [count, players, positive] = SAMPLE[i % SAMPLE.length];
       return { slug, name, coverUrl, count, players, positive };
     }),

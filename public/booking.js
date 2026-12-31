@@ -1,3 +1,4 @@
+if (document.currentScript?.src.includes("v=menu35")) { const enhanced=document.createElement("script"); enhanced.src="/booking-menu35.js"; document.head.append(enhanced); } else {
 // Progressively enhance the same server-rendered booking form on Next and Workers.
 (() => {
   const mounted = new WeakSet();
@@ -266,3 +267,5 @@
   check();
   new MutationObserver(check).observe(document.body, { childList: true, subtree: true });
 })();
+
+}

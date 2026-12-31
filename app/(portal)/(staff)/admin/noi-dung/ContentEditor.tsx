@@ -1,3 +1,5 @@
+import paper from "@/ui/scenario-detail.module.css";
+import { EffectField } from "./EffectField";
 import { validImage } from "@/contracts/covers";
 import { Scene } from "@/ui/Scene";
 import Link from "next/link";
@@ -64,7 +66,7 @@ function DraftPreview({ entityType, payload }: Pick<Props, "entityType" | "paylo
   const body = typeof payload.bodyText === "string" ? payload.bodyText : "";
   return <section className={styles.preview} aria-label="Bản xem trước nội dung nháp">
     <p className={styles.kicker}>BẢN XEM TRƯỚC · CHỈ ADMIN</p>
-    {entityType==="scenario" && <div className={styles.heroPreview}><Scene card={{slug:String(payload.slug),coverUrl:imageUrl,name:title}}/></div>}
+    {entityType==="scenario" && <div className={styles.heroPreview}><Scene card={{slug:String(payload.slug),coverUrl:imageUrl,name:title,sceneEffect:String(payload.sceneEffect||"")}} animated/></div>}
     {imageUrl && entityType!=="scenario" && <Image className={styles.previewImage} src={imageUrl} alt={imageAlt} width={960} height={540} unoptimized />}
     <h2>{title}</h2>
     {description && <p>{description}</p>}
@@ -94,14 +96,27 @@ export function ContentEditor(props: Props) {
     <form action={saveDraftAction} className={styles.editor}>
       <input type="hidden" name="entityType" value={entityType} /><input type="hidden" name="entityId" value={entityId} />
       {entityType === "scenario" && <>
-        <TextField name="slug" label="Đường dẫn (slug)" value={payload.slug} /><TextField name="name" label="Tên hồ sơ" value={payload.name} />
-        <MediaUploadField key={String(payload.coverUrl)} liveCover={props.liveCover} slug={scenarioSlug} name="coverUrl" altName="coverAlt" label="Ảnh bìa" initialUrl={payload.coverUrl} initialAlt={payload.coverAlt} projectUrl={props.supabaseUrl} publishableKey={props.publishableKey} canUpload={Boolean(process.env.MEDIA_PROCESSOR_URL && process.env.MEDIA_PROCESSOR_SECRET)} library={props.mediaOptions} />
-        <TextField name="lede" label="Mô tả ngắn" value={payload.lede} multiline /><TextField name="description" label="Giới thiệu" value={payload.description} multiline />
-        <TextField name="badge" label="Nhãn" value={payload.badge} /><TextField name="ageMin" label="Độ tuổi tối thiểu" value={payload.ageMin} type="number" />
-        <TextField name="difficulty" label="Độ khó (1–5)" value={payload.difficulty} type="number" /><TextField name="horror" label="Mức kinh dị (0–5)" value={payload.horror} type="number" />
-        <TextField name="playersMin" label="Số người tối thiểu" value={payload.playersMin} type="number" /><TextField name="playersMax" label="Số người tối đa" value={payload.playersMax} type="number" />
-        <TextField name="durationMin" label="Thời lượng ngắn nhất (phút)" value={payload.durationMin} type="number" /><TextField name="durationMax" label="Thời lượng dài nhất (phút)" value={payload.durationMax} type="number" />
-        <TextField name="priceDay" label="Giá ban ngày (đồng)" value={payload.priceDay} type="number" /><TextField name="priceNight" label="Giá buổi tối (đồng)" value={payload.priceNight} type="number" />
+        <article className={paper.caseFile} style={{gridColumn:"1/-1"}}>
+          <MediaUploadField key={String(payload.coverUrl)} liveCover={props.liveCover} slug={scenarioSlug} name="coverUrl" altName="coverAlt" label="Ảnh bìa" initialUrl={payload.coverUrl} initialAlt={payload.coverAlt} projectUrl={props.supabaseUrl} publishableKey={props.publishableKey} canUpload={Boolean(process.env.MEDIA_PROCESSOR_URL && process.env.MEDIA_PROCESSOR_SECRET)} library={props.mediaOptions} />
+          <div className={paper.content}><p className={paper.kicker}>Chỉnh trực tiếp trên hồ sơ</p>
+            <h1><input className={paper.inlineField} aria-label="Tên hồ sơ" name="name" required defaultValue={String(payload.name||"")}/></h1>
+            <textarea className={paper.inlineField+" "+paper.lede} aria-label="Mô tả ngắn" placeholder="Mô tả ngắn" name="lede" rows={3} defaultValue={String(payload.lede||"")}/>
+            <div className={paper.editFacts}>
+<TextField name="ageMin" label="Độ tuổi tối thiểu" value={payload.ageMin} type="number" />
+<TextField name="difficulty" label="Độ khó (1–5)" value={payload.difficulty} type="number" />
+<TextField name="horror" label="Mức kinh dị (0–5)" value={payload.horror} type="number" />
+<TextField name="playersMin" label="Số người tối thiểu" value={payload.playersMin} type="number" />
+<TextField name="playersMax" label="Số người tối đa" value={payload.playersMax} type="number" />
+<TextField name="durationMin" label="Thời lượng ngắn nhất (phút)" value={payload.durationMin} type="number" />
+<TextField name="durationMax" label="Thời lượng dài nhất (phút)" value={payload.durationMax} type="number" />
+<TextField name="priceDay" label="Giá ban ngày (đồng)" value={payload.priceDay} type="number" />
+<TextField name="priceNight" label="Giá buổi tối (đồng)" value={payload.priceNight} type="number" />
+</div><section className={paper.story}><h2>Bối cảnh</h2><textarea className={paper.inlineField} name="description" aria-label="Giới thiệu" rows={5} placeholder="Giới thiệu câu chuyện" defaultValue={String(payload.description||"")}/></section>
+          </div>
+        </article>
+        <TextField name="slug" label="Đường dẫn (slug)" value={payload.slug} />
+        <EffectField key={String(payload.sceneEffect)} initial={String(payload.sceneEffect || "")} slug={String(payload.slug)} coverUrl={String(payload.coverUrl || "")} />
+        <TextField name="badge" label="Nhãn" value={payload.badge} />
         <TextField name="gmRate" label="Đơn giá người dẫn (đồng)" value={payload.gmRate} type="number" />
         <TextField name="metaTitle" label="Tiêu đề SEO" value={payload.metaTitle} /><TextField name="metaDescription" label="Mô tả SEO" value={payload.metaDescription} multiline />
         <label className={styles.field}>Thể loại<select name="genreIds" multiple size={Math.min(8, Math.max(3, props.genreOptions?.length ?? 3))} defaultValue={Array.isArray(payload.genreIds) ? payload.genreIds.map(String) : []}>{props.genreOptions?.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}</select><small>Giữ Ctrl/Cmd để chọn nhiều thể loại.</small></label>

@@ -21,14 +21,15 @@ export async function submitBooking(_previous: BookingActionState, formData: For
     locationId: formData.get("locationId"),
     scenarioId: formData.get("scenarioId"),
     slotId: formData.get("slotId"),
-    name: preview ? "Khách đặt thử" : formData.get("name"),
-    phone: preview ? "00" + String(createHash("sha256").update(key).digest().readUInt32BE(0) % 100000000).padStart(8,"0") : formData.get("phone"),
+    contactChannel:formData.get("contactChannel")||undefined,
+    name: preview && !formData.has("name") ? "Khách đặt thử" : formData.get("name"),
+    phone: preview && !formData.has("phone") ? "00" + String(createHash("sha256").update(key).digest().readUInt32BE(0) % 100000000).padStart(8,"0") : formData.get("phone"),
     playerCount: formData.get("playerCount"),
     npcRequested: formData.get("npcRequested") === "on",
     costumeRequested: formData.get("costumeRequested") === "on",
     consent: preview || formData.get("consent") === "on",
   });
-  if (!parsed.success) return { error: "Kiểm tra lại thông tin, số điện thoại và xác nhận liên hệ trước khi gửi." };
+  if (!parsed.success) return { error: "Kiểm tra lại thông tin, kênh liên hệ và xác nhận liên hệ trước khi gửi." };
   const turnstileToken = String(formData.get("cf-turnstile-response") ?? "");
   if (!preview && !await verifyBookingTurnstile({ token: turnstileToken, secret: process.env.TURNSTILE_SECRET_KEY, expectedHostname: process.env.TURNSTILE_EXPECTED_HOSTNAME })) {
     return { error: "Chưa xác minh được yêu cầu. Hãy thử lại phần xác minh rồi gửi lại." };

@@ -19,22 +19,21 @@ const scenario = {
 };
 
 describe("collection tags", () => {
-  it("labels a script card with each collection it is in, keyed for its own colour", () => {
+  it("keeps only one compact ribbon", () => {
     const html = renderToStaticMarkup(
       <ScriptCard scenario={scenario} shelves={[{ key: "moi", name: "Mới ra" }, { key: "hot", name: "Đang hot" }]} />,
     );
-    expect(html).toContain('data-shelf="moi"');
-    expect(html).toMatch(/data-shelf="hot"[^>]*>Đang hot</);
+    expect(html).toContain('class="caseRibbon">Mới ra');
+    expect(html).not.toContain("Đang hot");
   });
 
   it("shows no collection tag on a script outside the collections", () => {
     expect(renderToStaticMarkup(<ScriptCard scenario={scenario} />)).not.toContain("data-shelf");
   });
 
-  it("tags the stage title with its collection", () => {
-    const html = renderToStaticMarkup(
-      <Spotlight shelves={[{ key: "hot", name: "Đang hot", items: [{ slug: "nien-luan", name: "Niên Luân", coverUrl: null }] }]} />,
-    );
-    expect(html).toMatch(/class="heroTitle"[\s\S]*data-shelf="hot"[^>]*>Đang hot</);
+  it("links directly to the selected story", () => {
+    const html = renderToStaticMarkup(<Spotlight shelves={[{key:"moi",name:"Mới ra",items:[scenario]}]} />);
+    expect(html).toContain('href="/kich-ban/nien-luan"');
+    expect(html).toContain('Đọc hồ sơ');
   });
 });

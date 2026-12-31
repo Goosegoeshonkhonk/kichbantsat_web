@@ -27,7 +27,7 @@ export default async function BookingPage({ searchParams }: Props) {
     : options.scenarios.find((scenario) => scenario.slug === query["kich-ban"])?.slug;
   const defaultSlot =
     typeof query.slot === "string" && options.slots.some((slot) => slot.id === query.slot) ? query.slot : undefined;
-  if (joining && (!defaultLocation || !defaultScenario || !slot?.acceptsMatch || !slot.isMatch ||
+  if (joining && (!defaultLocation || !defaultScenario || !slot?.acceptsMatch || !slot.isMatch || slot.seatsHeld>=Math.min(slot.seatsMax,options.scenarios.find(s=>s.id===slot.scenarioId)?.playersMax??0) ||
     !options.scenarioLocationLinks.some(l => l.scenarioId === slot.scenarioId && l.locationId === slot.locationId)))
     return (
       <p>
@@ -43,7 +43,7 @@ export default async function BookingPage({ searchParams }: Props) {
       key={[mode, defaultSlot, defaultScenario, defaultLocation, query.dm].join("-")}
       mode={mode}
       defaultCity={await getSelectedCity()}
-      defaultDm={typeof query.dm === "string" ? query.dm : ""}
+      defaultDm={!joining && typeof query.dm === "string" ? query.dm : ""}
       locations={options.locations}
       scenarios={options.scenarios}
       scenarioLocationLinks={options.scenarioLocationLinks}

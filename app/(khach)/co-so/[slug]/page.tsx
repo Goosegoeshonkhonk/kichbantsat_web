@@ -96,13 +96,13 @@ export default async function LocationDetailPage({ params }: Props) {
                     timeZone: "Asia/Ho_Chi_Minh",
                   }).format(slot.startAt)}
                 </span>
-                <span>{slot.seatsMax - slot.seatsHeld} chỗ còn</span>
-                <small>{slot.scenarioName ? `${slot.scenarioName} · ` : ""}{formatGathering(slot.seatsHeld, slot.scenarioPlayersMin)}</small>
-                <Link
+                <span>{slot.isMatch ? (slot.seatsHeld-slot.waiting)+"/"+slot.seatsMax+" đã xác nhận" : (slot.seatsMax-slot.seatsHeld)+" chỗ còn"}</span>
+                <small>{slot.scenarioName ? `${slot.scenarioName} · ` : ""}{slot.isMatch ? slot.waiting+" người chờ xác nhận" : formatGathering(slot.seatsHeld, slot.scenarioPlayersMin)}</small>
+                {slot.seatsHeld>=slot.seatsMax ? <span>{slot.waiting ? "Chờ duyệt" : "Đã đủ người"}</span> : <Link
                   href={`/dat-lich?co-so=${location.slug}${slot.scenarioSlug ? `&kich-ban=${slot.scenarioSlug}` : ""}&slot=${slot.id}`}
                 >
                   {slot.isMatch ? "Vào kèo" : "Chọn ca"} →
-                </Link>
+                </Link>}
               </li>
             ))}
           </ul>

@@ -34,7 +34,7 @@ export function Spotlight({ shelves: all, featured }: { shelves: Shelf[]; featur
               {s.items.map((item, j) => (
                 <div key={item.slug} data-frame={j} hidden={j !== 0}>
                   <div className="backdropArt">
-                    <Scene card={item} priority={i === first && j === 0} />
+                    <Scene card={item} animated priority={i === first && j === 0} />
                   </div>
                   <Link className="heroTitle" href={"/kich-ban/" + item.slug}>
                     <strong>{item.name}</strong>

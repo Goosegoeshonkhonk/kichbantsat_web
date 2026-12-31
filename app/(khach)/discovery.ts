@@ -4,9 +4,17 @@ import { getSelectedCity } from "@/lib/city";
 import { getCachedHomeData } from "./home-data";
 import { rankingOrPreview } from "./preview-ranking";
 
+import { unstable_cache } from "next/cache";
+import { isPreviewSiteUrl } from "@/lib/preview-site";
+
+// Only public catalog and ranking data. Availability is queried separately.
+const catalog = isPreviewSiteUrl() ? discoveryData : unstable_cache(discoveryData, ["city-catalog-v1"], {
+  revalidate: 60, tags: ["content"],
+});
+
 export const discover = cache(async (branch?: string) => {
   const city = await getSelectedCity();
-  const [{ scenarios, featured }, data] = await Promise.all([getCachedHomeData(), discoveryData(city)]);
+  const [{ scenarios, featured }, data] = await Promise.all([getCachedHomeData(), catalog(city)]);
   const selected = data.branches.find((b) => b.slug === branch)?.slug;
   const local = new Set(data.links.filter((l) => !selected || l.branch === selected).map((l) => l.slug));
   const cards = scenarios.filter((s) => (!city && !selected) || local.has(s.slug));

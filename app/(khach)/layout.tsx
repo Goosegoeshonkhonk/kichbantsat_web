@@ -11,8 +11,8 @@ export default async function GuestLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="surface-night" style={{ minHeight: "100dvh" }}>
       {css && <style>{css}</style>}
-      <script src="/roleplay.js" defer/>
-      <script src="/booking.js" defer/>
+      <script src="/roleplay.js?v=bookmarks" defer/>
+
       {isBookingPreview() && <div style={{textAlign:"center",fontSize:13,padding:"7px 12px",background:"#402124",color:"#fff"}}>Bản thử · Dữ liệu từ tiệm · Chỉ đặt thử trên ca demo</div>}
       <Header city={city} />
       <div className="guestContent">{children}</div>

@@ -1,0 +1,52 @@
+.chart {
+  margin: 20px 0;
+  color: #f8f4ef;
+  font: 500 15px/1.4 var(--font-body);
+}
+.heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-bottom: 6px;
+}
+.heading h2 { margin: 0; font: 650 clamp(17px, 2vw, 21px)/1.35 var(--font-body); }
+.heading a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #ff9989;
+  font-size: 13px;
+}
+.chart ol { display: grid; list-style: none; padding: 0; margin: 0; }
+.chart li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 0;
+  min-height: 46px;
+  font-variant-numeric: tabular-nums;
+}
+.chart li + li { border-top: 1px solid #ffffff17; }
+.chart li span { flex: 0 0 34px; color: #aaa8ab; font-weight: 650; }
+.chart li:nth-child(-n+3) span { font-size: 19px; letter-spacing: -.04em; }
+.chart li:first-child span { color: #f6c875; }
+.chart li:nth-child(2) span { color: #c8d4e5; }
+.chart li:nth-child(3) span { color: #eca77c; }
+.chart li a, .chart strong { font: inherit; font-weight: 600; text-wrap: pretty; }
+.chart li a { display: flex; align-items: center; gap: 12px; color: inherit; }
+.chart a:hover { color: #ffab9b; }
+.chart img { flex: none; width: 40px; height: 56px; object-fit: cover; border-radius: 4px; }
+.chart small { margin-left: auto; color: #b7b5b5; font-size: 12px; }
+@media (min-width: 850px) {
+  .preview { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+  .chart .preview li + li { border: 0; }
+}
+@media (max-width: 540px) {
+  .chart li, .chart li a { gap: 8px; }
+  .chart li { font-size: 14px; }
+  .chart img { width: 34px; height: 48px; }
+  .chart small { font-size: 11px; }
+}

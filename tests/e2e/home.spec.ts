@@ -30,9 +30,9 @@ test("home page lists the published scenarios from the database", async ({ page 
 
   // The headline is the prototype's copy (spec 5.4); the brand lives in the header logo.
   await expect(page.locator("h1")).toContainText("Hôm nay,");
-  await expect(page.locator("h1")).toContainText("là ai?");
+  await expect(page.locator("h1")).toContainText("vào vai ai?");
   const hero = page.locator('main [aria-labelledby="theatre-title"] img:visible').first();
-  await expect(page.locator(".shelfLabel").first()).toContainText("Mới ra");
+  if (publishedNames.length) await expect(page.locator(".heroTitle:visible")).toHaveCount(1);
   if (await hero.count()) await expect.poll(() => hero.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
   await expect(page.getByRole("banner")).toContainText("Kịch Bản Sát");
   const cards = page.getByTestId("script-card");
@@ -45,7 +45,7 @@ test("home page lists the published scenarios from the database", async ({ page 
   expect(await page.getByTestId("script-card").first().evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
 
   const nienLuan = page.getByTestId("script-card").filter({ hasText: "Niên Luân" });
-  await expect(nienLuan).toContainText("Kịch bản top 1 suy luận logic");
+  await expect(nienLuan.locator(".caseRibbon")).toHaveCount(1);
   await expect(nienLuan).toContainText("229.000đ");
   await expect(nienLuan.getByRole("link", { name: /Đọc hồ sơ/ })).toHaveAttribute("href", "/kich-ban/nien-luan");
 

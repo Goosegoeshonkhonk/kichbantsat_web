@@ -1,3 +1,4 @@
+import { Classics } from "@/ui/Classics";
 import { currentOffer } from "@/modules/booking";
 import { Promotion } from "@/ui/Promotion";
 import { io } from "next/cache";
@@ -34,19 +35,16 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <Spotlight shelves={collections} featured={featured} />
       <div className="nightPage homeFlow">
         <Promotion offer={await currentOffer(city)} />
-        <Link className="helpMe" href="/tu-van">
-          Lần đầu chơi? <em>Chọn giúp mình</em> <span>→</span>
-        </Link>
-        <MatchBoard compact />
         <section className="board" id="xep-hang">
           <div className="boardHead">
             <h2>Bảng xếp hạng</h2>
-            {!leaders.length && <RankingTabs metric={metric} period="month" />}
             <Link href={"/bang-xep-hang?theo=" + metric}>Xem theo kỳ →</Link>
           </div>
-          {leaders.length > 0 && <RankingTabs metric={metric} />}
-          {rankingSample && <p className="sampleNote">Số liệu minh hoạ · bảng xếp hạng thật hiện khi có ca chơi đã kết thúc.</p>}
-          <ol className="podium">
+          {!leaders.length && <Classics />}
+          {ranking.length > 0 && <RankingTabs metric={metric} />}
+          {!leaders.length && ranking.length > 0 && <p>Chưa có dữ liệu tháng này cho tiêu chí đã chọn.</p>}
+          {rankingSample && <p className="sampleNote">Số liệu minh hoạ</p>}
+          {leaders.length > 0 && <ol className="podium">
             {leaders.map((r, i) => (
               <li key={r.slug}>
                 <Link href={"/kich-ban/" + r.slug}>
@@ -57,19 +55,23 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
                 </Link>
               </li>
             ))}
-          </ol>
+          </ol>}
         </section>
         <section className="board">
           <div className="boardHead">
-            <h2>Kho hồ sơ</h2>
-            <Link href="/kich-ban">Lọc hồ sơ →</Link>
+            <h2>Kho kịch bản</h2>
+            <Link href="/kich-ban">Lọc kịch bản →</Link>
           </div>
-          <div className="tickets">
+          <div className="tickets posterWall">
             {cards.map((card) => (
               <ScriptCard key={card.slug} scenario={card} shelves={shelvesBySlug[card.slug]} />
             ))}
           </div>
         </section>
+        <Link className="helpMe" href="/tu-van">
+          Chưa biết chọn gì? <em>Gợi ý kịch bản</em> <span>→</span>
+        </Link>
+        <MatchBoard compact />
         {figures && (
           <dl className="figures">
             {[

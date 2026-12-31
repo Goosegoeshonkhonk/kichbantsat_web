@@ -15,7 +15,7 @@ export function Header({ city }: { city: string | null }) {
       </Link>
       <nav className={styles.nav} aria-label="Điều hướng chính">
         <Link href="/">Khám phá</Link>
-        <Link href="/kich-ban">Hồ sơ</Link>
+        <Link href="/kich-ban">Kịch bản</Link>
         <Link href="/ghep-keo">Ghép kèo</Link>
         <Link href="/huong-dan-tan-thu">Tân thủ</Link>
         <Link href="/dat-lich" className={styles.book}>

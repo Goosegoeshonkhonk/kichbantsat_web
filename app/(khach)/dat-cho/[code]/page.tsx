@@ -1,9 +1,9 @@
-import { isBookingPreview } from "@/lib/preview";
+
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { cancelDemoBooking, reviewAccess, submitReview, getPublicBookingRecap } from "@/modules/booking";
+import { addMatchPlayers, reviewAccess, submitReview, getPublicBookingRecap } from "@/modules/booking";
 import styles from "@/ui/publication.module.css";
 import bookingStyles from "@/ui/booking.module.css";
 
@@ -17,11 +17,12 @@ export default async function BookingRecapPage({ params, searchParams }: Props) 
   if (!token || Array.isArray(token)) notFound();
   const booking = await getPublicBookingRecap(code, token);
   if (!booking) notFound();
-  async function cancel() {
+  const held=booking.held;
+  async function add(data:FormData) {
     "use server";
-    if (!isBookingPreview() || typeof token !== "string") notFound();
-    await cancelDemoBooking(code, token);
-    redirect("/dat-cho/" + encodeURIComponent(code) + "?t=" + encodeURIComponent(token));
+    if(typeof token!=="string") notFound();
+    const ok=await addMatchPlayers(code,token,Number(data.get("extra")),held);
+    redirect("/dat-cho/"+encodeURIComponent(code)+"?t="+encodeURIComponent(token)+"&added="+(ok?"yes":"no"));
   }
   const access = await reviewAccess(code, token);
   async function send(data: FormData) {
@@ -99,9 +100,19 @@ export default async function BookingRecapPage({ params, searchParams }: Props) 
           </dd>
         </div>
       </dl>
-      {booking.trial && booking.status === "awaiting_contact" && isBookingPreview() && (
-        <form action={cancel}><button className="redLink">Hủy đặt thử</button></form>
-      )}
+      {booking.isMatch && <section className={bookingStyles.manage}>
+        <h2>{booking.canManage ? "Kèo của bạn" : "Tiến độ ghép kèo"}</h2>
+        <p>{held-booking.waiting} đã xác nhận · {booking.waiting} người chờ xác nhận</p>
+        {booking.canManage && booking.status!=="cancelled" && booking.acceptsMatch && booking.remaining>0 &&
+          <form action={add}>
+            <select name="extra" aria-label="Số người muốn thêm">
+              {Array.from({length:booking.remaining},(_,i)=><option key={i} value={i+1}>Thêm {i+1} người</option>)}
+            </select>
+            <button className="paperLink">Gửi tiệm xác nhận</button>
+          </form>}
+        {query.added && <p role="status">{query.added==="yes"?"Đã gửi yêu cầu bổ sung.":"Kèo đã thay đổi. Kiểm tra lại chỗ trống."}</p>}
+        <a className="redLink" href="https://m.me/kichbansat" target="_blank" rel="noreferrer">Nhắn tiệm trên Messenger</a>
+      </section>}
       {access?.submitted ? (
         <p>Cảm ơn bạn đã gửi đánh giá. Tiệm sẽ kiểm duyệt trước khi đăng.</p>
       ) : (

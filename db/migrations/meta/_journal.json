@@ -267,6 +267,27 @@
       "when": 1797342037160,
       "tag": "0037_web_fonts",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798554626454,
+      "tag": "0038_scenario_effect",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798555910720,
+      "tag": "0039_match_owner",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798556062029,
+      "tag": "0040_match_management",
+      "breakpoints": true
     }
   ]
 }

@@ -470,3 +470,10 @@
 .mediaLibrary>div{min-width:0}
 .mediaChoice span{min-width:0}
 @media(max-width:680px){.editor{grid-template-columns:minmax(0,1fr)}.shell .topbar{gap:4px}.shell .session{font-size:12px}.shell .scheduleItem:has(.thumb){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:center;font-size:13px}.thumb{gap:9px}.shell .button{padding:0 11px}.shell .session>span{flex:1}.navigation{gap:18px}.shell .filterForm .field{width:100%}.shell .staffCreate{padding:14px}}
+.matchEditor{display:grid;gap:16px;border:0;min-width:0;padding:14px 0}
+.matchEditor form{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}
+.matchEditor summary{cursor:pointer}
+.matchEditor input:not([type=checkbox]),.matchEditor select{border:1px solid #8887;border-radius:6px;padding:10px;max-width:100%;background:var(--color-surface);color:inherit}
+.mediaLibrary > div {display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));max-height:340px;overflow:auto;align-items:start;padding:4px}
+.mediaLibrary .mediaChoice img {height:auto;aspect-ratio:2/3;background:#16171a}
+.mediaLibrary .mediaChoice span {white-space:normal;line-height:1.35}

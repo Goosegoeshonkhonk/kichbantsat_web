@@ -16,7 +16,7 @@
 .content h1 { margin: 0; font: 600 clamp(42px, 6vw, 68px)/.94 var(--font-display); letter-spacing: -.025em; }
 .lede { max-width: 58ch; margin: 18px 0 26px; color: var(--color-text-muted); font-size: 17px; line-height: 1.65; }
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--color-border); }
-.facts div { padding: 14px 10px 14px 0; border-bottom: 1px solid var(--color-border); }
+.facts div { padding: 14px 10px 14px 0; }
 .facts dt { color: var(--color-text-muted); font-size: 12px; }
 .facts dd { margin: 4px 0 0; color: var(--color-text); font-weight: 600; }
 .story,.locations { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--color-border); }
@@ -37,3 +37,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) { .primary { transition: filter .2s ease, transform .2s ease; } .primary:hover { filter: brightness(1.12); transform: translateY(-2px); } }
+
+.caseFile .content { background: url("/illustrations/paper-grain.png") repeat, linear-gradient(112deg,#f7eedf,#e8dbc6); color:#322922; --color-text:#322922; --color-text-muted:#655648; --color-border:#78644955; --color-accent:#8a3829; border:0; box-shadow:2px 3px 0 #b8a68e,0 10px 28px #0004; }
+.inlineField {display:block;width:100%;min-width:0;resize:vertical;background:transparent;border:0;color:inherit;font:inherit;padding:3px;border-radius:3px}
+.inlineField:hover,.inlineField:focus-visible {outline:1px dashed #8a715a}
+.editFacts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:14px;padding-block:16px}
+.editFacts label {display:grid;gap:4px;color:#625347;font-size:13px}
+.editFacts input[type=number] {width:100%;min-width:0;background:transparent;border:0;border-bottom:1px dashed #a8947d;color:#322922;font:600 18px/1.5 var(--font-body);padding:4px}
+.posterButton {position:relative;display:block;width:100%;aspect-ratio:2/3;border:0;padding:0;overflow:hidden;background:#211e1f;cursor:pointer}
+.posterButton>span:last-child {position:absolute;bottom:14px;right:14px;padding:8px 14px;background:#251e17;color:white;border-radius:4px}

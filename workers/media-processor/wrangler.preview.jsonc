@@ -1,0 +1,6 @@
+{
+  "name": "kbs-media-preview",
+  "main": "./index.ts",
+  "compatibility_date": "2026-12-11",
+  "workers_dev": true
+}

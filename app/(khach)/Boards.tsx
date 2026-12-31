@@ -9,7 +9,7 @@ type Query = Record<string, string | string[] | undefined>;
 export async function MatchBoard({ params = {}, compact = false }: { params?: Query; compact?: boolean }) {
   const branch = typeof params["co-so"] === "string" ? params["co-so"] : undefined;
   const [{ cards, branches, selected, city }, options] = await Promise.all([
-    discover(branch),
+    branch ? discover(branch) : discover(),
     listPublicBookingOptions(),
   ]);
   const filter =
@@ -25,8 +25,8 @@ export async function MatchBoard({ params = {}, compact = false }: { params?: Qu
     if (!options.scenarioLocationLinks.some((l) => l.scenarioId === script.id && l.locationId === location.id))
       return [];
     const max = Math.min(slot.seatsMax, script.playersMax);
-    const missing = max - slot.seatsHeld;
-    return missing > 0 ? [{ slot, card, location, max, missing }] : [];
+    const missing = max - slot.seatsHeld + slot.waiting;
+    return [{ slot, card, location, max, missing }];
   });
   if (sort === "missing") matches.sort((a, b) => a.missing - b.missing);
   if (sort === "name") matches.sort((a, b) => a.card.name.localeCompare(b.card.name, "vi"));
@@ -104,17 +104,19 @@ export async function MatchBoard({ params = {}, compact = false }: { params?: Qu
               <div>
                 <div className="dots" aria-hidden="true">
                   {Array.from({ length: max }, (_, i) => (
-                    <i key={i} data-held={i < slot.seatsHeld} />
+                    <i key={i} data-held={i < slot.seatsHeld - slot.waiting} />
                   ))}
                 </div>
-                {slot.seatsHeld}/{max} · Thiếu {missing} người
+                {max-missing}/{max} đã xác nhận
+                {slot.matchNote && <small style={{display:"block"}}>{slot.matchNote}</small>}
+                {slot.waiting>0 && <small style={{display:"block",marginTop:6}}>{slot.waiting} người chờ xác nhận</small>}
               </div>
-              <Link
+              {slot.seatsHeld>=max ? <strong>{slot.waiting ? "Chờ duyệt" : "Đã đủ người"}</strong> : <Link
                 className="paperLink"
                 href={`/dat-lich?mode=join&slot=${slot.id}&co-so=${location.slug}&kich-ban=${card.slug}`}
               >
                 Vào kèo →
-              </Link>
+              </Link>}
             </div>
           </article>
         ))}

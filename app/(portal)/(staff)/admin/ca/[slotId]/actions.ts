@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth/require-role";
-import { exportSession, recordBookingDeposit, setBookingDepositExempt, updateSlotAssignments, updateSlotGroupChatUrl } from "@/modules/booking";
+import { publicBookingSchema } from "@/contracts/booking";
+import { manageMatch, exportSession, recordBookingDeposit, setBookingDepositExempt, updateSlotAssignments, updateSlotGroupChatUrl } from "@/modules/booking";
 
 export type OpsActionState = { error?: string; message?: string; warning?: { slotId: string; scenarioId: string; guideId: string; roomId: string } };
 
@@ -77,4 +78,28 @@ export async function saveGroupChatUrl(_previous: OpsActionState, formData: Form
   revalidatePath(`/admin/ca/${slotId}`);
   revalidatePath("/nhan-vien");
   return { message: url ? "Đã lưu đường dẫn nhóm chat." : "Đã xoá đường dẫn nhóm chat." };
+}
+
+export async function editMatch(_: OpsActionState, form: FormData):Promise<OpsActionState>{
+  const principal=await requireRole("admin.enter");
+  const value=(k:string)=>String(form.get(k)??"").trim();
+  const slot=value("slotId"),action=value("action"),expected=value("expected");
+  if(!/^[a-f0-9-]{36}$/i.test(slot))return {error:"Ca không hợp lệ."};
+  let ok=false;
+  if(action==="member"){
+    const parsed=publicBookingSchema.safeParse({mode:"join",locationId:slot,scenarioId:slot,slotId:slot,
+      name:value("name"),phone:value("phone"),contactChannel:value("channel"),playerCount:value("count"),
+      npcRequested:false,costumeRequested:false,consent:true});
+    if(!parsed.success)return {error:"Kiểm tra tên, liên hệ và số người."};
+    const b=parsed.data;
+    ok=await manageMatch(slot,{action,id:value("id"),name:b.name,phone:b.phone,channel:b.contactChannel!,count:b.playerCount,expected},principal.staffId);
+  }else if(action==="note" && value("note").length<=180){
+    ok=await manageMatch(slot,{action,note:value("note")},principal.staffId);
+  }else if(action==="close"||action==="reopen"||(action==="cancel" && value("confirm")==="on")){
+    ok=await manageMatch(slot,{action,expected},principal.staffId);
+  }
+  revalidatePath("/admin/ca/"+slot);
+  revalidatePath("/ghep-keo");
+  revalidatePath("/");
+  return ok?{message:"Đã cập nhật kèo."}:{error:"Chưa cập nhật. Kiểm tra chỗ trống, liên hệ trùng hoặc tiền cọc trước khi hủy. Tải lại nếu kèo đã thay đổi."};
 }

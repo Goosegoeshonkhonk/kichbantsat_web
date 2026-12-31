@@ -18,10 +18,10 @@ function stableProviderKey(key: string) {
 async function targetContext(payload: NotificationPayload) {
   return withService(async (tx) => {
     if (payload.targetType === "booking") {
-      const [row] = await tx.select({ id: bookings.id, code: bookings.code, name: bookings.name, phone: bookings.phone, playerCount: bookings.playerCount, status: bookings.status, startAt: slots.startAt, locationName: locations.name, city: locations.city, scenarioName: scenarios.name })
+      const [row] = await tx.select({ id: bookings.id, code: bookings.code, name: bookings.name, phone: bookings.phone, contactChannel: bookings.contactChannel, playerCount: bookings.playerCount, status: bookings.status, startAt: slots.startAt, locationName: locations.name, city: locations.city, scenarioName: scenarios.name })
         .from(bookings).innerJoin(slots, eq(slots.id, bookings.slotId)).innerJoin(locations, eq(locations.id, slots.locationId)).innerJoin(scenarios, eq(scenarios.id, bookings.scenarioId)).where(eq(bookings.id, payload.targetId));
       if (!row) return null;
-      return { row, values: { ...row, scenario: row.scenarioName, location: row.locationName, startAt: new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(row.startAt) }, smsTo: row.phone, telegramTo: process.env.TELEGRAM_OPERATIONS_CHAT_ID, contactPending: row.status === "awaiting_contact" };
+      return { row, values: { ...row, scenario: row.scenarioName, location: row.locationName, startAt: new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" }).format(row.startAt) }, smsTo: row.contactChannel === "phone" && /^0\d{9}$/.test(row.phone) ? row.phone : undefined, telegramTo: process.env.TELEGRAM_OPERATIONS_CHAT_ID, contactPending: row.status === "awaiting_contact" };
     }
     if (payload.targetType === "slot") {
       const [row] = await tx.select({ id: slots.id, startAt: slots.startAt, seatsHeld: slots.seatsHeld, locationName: locations.name, city: locations.city, scenarioName: scenarios.name, code: sessions.code })
