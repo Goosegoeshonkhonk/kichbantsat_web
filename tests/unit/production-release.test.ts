@@ -21,7 +21,7 @@ const release = (changes = {}): Record<string, string> => productionEnv({ ...pro
 
 describe("the settings a production build runs with", () => {
   test("pass the production target check", () => {
-    const result = spawnSync(process.execPath, ["scripts/check-production.mjs"], { env: { NODE_ENV: "test", APP_ENV: "production", ...release() }, encoding: "utf8" });
+    const result = spawnSync(process.execPath, ["scripts/check-production.mjs"], { env: release() as unknown as NodeJS.ProcessEnv, encoding: "utf8" });
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
   });
