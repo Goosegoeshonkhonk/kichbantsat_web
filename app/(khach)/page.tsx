@@ -12,6 +12,7 @@ import { About } from "./About";
 import { MatchBoard } from "./Boards";
 import GuestLoading from "./GuestLoading";
 import { discover } from "./discovery";
+import { orderByShelf } from "@/ui/filter-scenarios";
 import { publicPage, siteSchema } from "@/lib/seo";
 
 export const metadata = publicPage(
@@ -73,7 +74,7 @@ async function Home({ searchParams }: PageProps<"/">) {
             <Link href="/kich-ban">Lọc kịch bản →</Link>
           </div>
           <div className="tickets posterWall">
-            {cards.map((card) => (
+            {orderByShelf(cards, collections).map((card) => (
               <ScriptCard key={card.slug} scenario={card} shelves={shelvesBySlug[card.slug]} />
             ))}
           </div>
