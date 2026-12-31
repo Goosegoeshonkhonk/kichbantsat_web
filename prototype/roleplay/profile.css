@@ -1,0 +1,29 @@
+.readMore,.reading button{min-height:44px;font-weight:600;color:#ff8c7e}
+.readMore{display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid #ffffff40;border-radius:4px;padding:0 18px;color:var(--ink)}
+.reading{max-width:1120px;margin:auto}.reading nav{display:flex;gap:clamp(12px,4vw,48px);padding:14px 0;position:sticky;top:74px;z-index:2;background:#101112f7;border-bottom:1px solid var(--line)}
+.reading nav button{font-size:15px;color:#cdcacd}.reading nav button:hover,.reading nav button:focus-visible{color:var(--red)}
+.chapter{display:grid;grid-template-columns:1fr 1fr;gap:8%;padding:clamp(38px,5vw,80px) 0;border-bottom:1px solid var(--line);scroll-margin-top:137px}
+.chapter h2{font:400 clamp(32px,3.2vw,49px)/1.08 Georgia,serif;letter-spacing:-.035em;margin:16px 0;text-wrap:balance}
+.chapter p,.chapter blockquote{font-size:16px;line-height:1.75;color:#c1bfbf}
+.chapter h3{font:600 24px Cond;margin:24px 0 6px}
+.printCopy{display:flex;align-items:center;gap:26px}.printCopy img{width:37%;rotate:2deg;box-shadow:0 7px 32px #0006}
+.printCopy dl{flex:1}.printCopy dt{font-size:12px;color:#b1afad}.printCopy dd{margin:4px 0 14px;font-size:17px}
+.chapter blockquote{margin:0;padding:8px 0 15px 20px;border-left:2px solid #e2534b;font:italic 23px/1.45 Georgia,serif}.chapter blockquote+blockquote{margin-top:18px}
+.chapter .roster{grid-template-columns:1fr;gap:0;margin:0}.chapter .roster button{color:#dcd9d7}.chapter .label{display:inline-block;background:#badbd0;color:#182529;padding:3px 6px;font:600 11px Be;vertical-align:middle;margin:0 4px}
+.comparison .filters{margin-top:0}.comparison button{color:#eee}
+.positions{display:flex;gap:45px;padding-top:14px}.positions b{display:block;font:italic 64px Georgia,serif;letter-spacing:-.04em;color:#ff8777}.positions small{color:#afafae}
+.chapter summary{padding:18px 0;cursor:pointer;font-size:16px}.chapter details{border-top:1px solid var(--line);padding-bottom:12px}
+body[data-page=file] .nav button:last-child{background:#c93026;color:white;border:0}
+body[data-page=file] .nav [data-do=matches]{color:#fff}
+@media(max-width:900px){
+ .reading nav{top:0;justify-content:space-between;padding:4px 0;gap:4px}.reading nav button{font-size:clamp(12px,3.35vw,16px)}
+ .chapter{grid-template-columns:1fr;gap:16px;scroll-margin-top:52px}.chapter h2{font-size:32px;margin:10px 0}.chapter p{font-size:14px}
+ .chapter blockquote{font-size:20px}.printCopy img{max-width:156px}.positions{padding:0}.chapter .tag{font-size:11px}
+ body[data-page=file] .nav{padding-inline:10px;gap:8px}
+ body[data-page=file] .nav button:nth-child(2),body[data-page=file] .nav button:nth-child(4){display:none}
+ body[data-page=file] .nav button:first-child{max-width:52px;font-size:0;gap:0}
+ body[data-page=file] .nav button:not(:first-child){flex-direction:row;gap:7px;font-size:13px;min-height:46px;border-radius:4px}
+ body[data-page=file] .nav button:nth-child(3){border:1px solid #ffffff50}
+}
+@media(max-width:360px){body[data-page=file] .nav button:not(:first-child){font-size:12px}}
+

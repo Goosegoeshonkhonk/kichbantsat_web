@@ -5,7 +5,7 @@ export type ScenarioFilters = {
   genre?: string;
   duration?: "short" | "medium" | "long";
   price?: "200" | "240" | "280";
-  players?: "5" | "6";
+  players?: string;
 };
 
 function normalize(value: string): string {

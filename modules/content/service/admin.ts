@@ -10,15 +10,15 @@ const mediaUrl = (path: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL?.repl
 
 export async function getAdminContentIndex() {
   return withService(async (tx) => {
-    const result: { entityType: ContentEntityType; entityId: string; title: string; status: string; hasDraft: boolean }[] = [];
-    const push = (entityType: ContentEntityType, rows: { id: string; title: string; status: string }[], drafts: { entityId: string }[]) => {
+    const result: { entityType: ContentEntityType; entityId: string; title: string; image?: string | null; status: string; hasDraft: boolean }[] = [];
+    const push = (entityType: ContentEntityType, rows: { id: string; image?: string | null; title: string; status: string }[], drafts: { entityId: string }[]) => {
       const draftIds = new Set(drafts.map((draft) => draft.entityId));
-      result.push(...rows.map((row) => ({ entityType, entityId: row.id, title: row.title, status: row.status, hasDraft: draftIds.has(row.id) })));
+      result.push(...rows.map((row) => ({ entityType, entityId: row.id, title: row.title, image: row.image, status: row.status, hasDraft: draftIds.has(row.id) })));
     };
-    const scenarioRows = await tx.select({ id: scenarios.id, title: scenarios.name, status: scenarios.status }).from(scenarios).orderBy(asc(scenarios.name));
+    const scenarioRows = await tx.select({ id: scenarios.id, title: scenarios.name, image:scenarios.coverUrl, status: scenarios.status }).from(scenarios).orderBy(asc(scenarios.name));
     const scenarioDrafts = await tx.select({ entityId: contentDrafts.entityId }).from(contentDrafts).where(eq(contentDrafts.entityType, "scenario"));
     push("scenario", scenarioRows, scenarioDrafts);
-    const newsRows = await tx.select({ id: newsPosts.id, title: newsPosts.title, status: newsPosts.status }).from(newsPosts).orderBy(desc(newsPosts.updatedAt));
+    const newsRows = await tx.select({ id: newsPosts.id, title: newsPosts.title, image:newsPosts.coverUrl, status: newsPosts.status }).from(newsPosts).orderBy(desc(newsPosts.updatedAt));
     const newsDrafts = await tx.select({ entityId: contentDrafts.entityId }).from(contentDrafts).where(eq(contentDrafts.entityType, "news"));
     push("news", newsRows, newsDrafts);
     const pageRows = await tx.select({ id: contentPages.id, title: contentPages.title, status: contentPages.status }).from(contentPages).orderBy(asc(contentPages.title));
@@ -75,7 +75,7 @@ export async function getAdminContentRecord(entityType: ContentEntityType, entit
         ? await tx.select({ count: count() }).from(bookings).innerJoin(slots, eq(slots.id, bookings.slotId))
           .where(and(eq(bookings.scenarioId, entityId), ne(bookings.status, "cancelled"), gt(slots.startAt, new Date())))
         : [{ count: 0 }];
-      return { entityType, entityId, label: entityLabels[entityType], payload, diff, draftAt: draft?.updatedAt ?? null, latestRevision: revision ?? null, genreOptions, locationOptions, mediaOptions, priceImpactCount: priceImpact.count };
+      return { liveCover: String(live.coverUrl??''), liveSlug:String(live.slug??''), entityType, entityId, label: entityLabels[entityType], payload, diff, draftAt: draft?.updatedAt ?? null, latestRevision: revision ?? null, genreOptions, locationOptions, mediaOptions, priceImpactCount: priceImpact.count };
     }
     if (entityType === "site_settings") {
       const scenarioOptions = await tx.select({ id: scenarios.id, name: scenarios.name }).from(scenarios).orderBy(asc(scenarios.name));

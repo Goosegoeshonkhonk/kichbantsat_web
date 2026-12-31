@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { bigserial, boolean, check, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { staff } from "./staff";
+import { bookings } from "./booking";
 
 export const AUDIT_SOURCES = ["portal", "bot", "sheet", "cron", "system"] as const;
 export const OUTBOX_STATUSES = ["pending", "processing", "done", "failed", "dead"] as const;
@@ -77,6 +78,25 @@ export const notificationsLog = pgTable("notifications_log", {
   check("notifications_log_status_check", sql`${t.status} in ('sent', 'failed', 'skipped')`),
   uniqueIndex("notifications_log_idempotency_unique").on(t.automationKey, t.targetType, t.targetId, t.eventId, t.channel),
   index("notifications_log_created_at_idx").on(t.createdAt),
+]).enableRLS();
+
+export const messengerReferralLinks = pgTable("messenger_referral_links", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  bookingId: uuid("booking_id").notNull().references(() => bookings.id, { onDelete: "cascade" }).unique(),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  psidHash: text("psid_hash"),
+  psidCiphertext: text("psid_ciphertext"),
+  psidIv: text("psid_iv"),
+  psidAuthTag: text("psid_auth_tag"),
+  messagingWindowExpiresAt: timestamp("messaging_window_expires_at", { withTimezone: true }),
+  linkedAt: timestamp("linked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  check("messenger_referral_links_token_hash_check", sql`${t.tokenHash} ~ '^[a-f0-9]{64}$'`),
+  check("messenger_referral_links_psid_fields_check", sql`(${t.psidHash} is null and ${t.psidCiphertext} is null and ${t.psidIv} is null and ${t.psidAuthTag} is null and ${t.messagingWindowExpiresAt} is null and ${t.linkedAt} is null) or (${t.psidHash} is not null and ${t.psidHash} ~ '^[a-f0-9]{64}$' and ${t.psidCiphertext} is not null and ${t.psidIv} is not null and ${t.psidAuthTag} is not null and ${t.messagingWindowExpiresAt} is not null and ${t.linkedAt} is not null)`),
+  index("messenger_referral_links_expiry_idx").on(t.expiresAt),
+  index("messenger_referral_links_psid_hash_idx").on(t.psidHash),
 ]).enableRLS();
 
 export const loginAttempts = pgTable("login_attempts", {

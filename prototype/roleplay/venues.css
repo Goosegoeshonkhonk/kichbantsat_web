@@ -1,0 +1,34 @@
+body:not([data-page=home]) [data-section=ghep-keo] .sectionHead .primary{display:flex}
+[data-section=ghep-keo] .sectionHead{margin-bottom:12px}
+.branchBar,.sortRow{display:flex;align-items:center;gap:24px;flex-wrap:wrap}.branchBar{border-bottom:1px solid var(--line);margin-bottom:24px}
+.branchBar button{min-height:48px;color:#aaa9ac;border-bottom:2px solid transparent;font-weight:600}.branchBar [aria-pressed=true]{color:var(--ink);border-color:var(--red)}
+.sortRow{justify-content:space-between}
+.storySelect{display:flex;align-items:center;gap:9px;border:1px solid var(--line);position:relative;padding:0 14px;max-width:100%;min-height:46px;border-radius:4px}
+.storySelect select{min-width:0;appearance:none;font:inherit;background:transparent;color:var(--ink);cursor:pointer;border:0;height:44px;outline-offset:4px;padding-right:22px}
+.storySelect option{background:#1d2023}.storySelect svg{width:17px;pointer-events:none}.storySelect svg:last-child{position:absolute;right:10px}
+.sortRow .filters{margin:0}.sortRow .filters button{border-radius:4px}
+.games{gap:23px}.games article{padding:0;display:block;overflow:hidden;position:relative;border:none;background:linear-gradient(117deg,#313036,#191b1f);border-radius:7px;mask:radial-gradient(circle 8px at 0 calc(100% - 82px),transparent 97%,black) left/51% 100% no-repeat,radial-gradient(circle 8px at 100% calc(100% - 82px),transparent 97%,black) right/51% 100% no-repeat}
+.gameTitle{isolation:isolate;position:relative;min-height:220px;overflow:hidden;flex-direction:column;gap:30px;align-items:flex-start;justify-content:space-between;padding:20px;background:#0e1115}
+.gameArt{position:absolute;inset:0 0 0 8%;z-index:-2;mask:linear-gradient(90deg,transparent,#000 45%);transition:scale .4s}
+.gameArt .portrait img{width:auto;max-width:none;height:max(100%,150cqw)}
+.gameArt .n0{--focus:39%}.gameArt .n1{--focus:56%}.gameArt .n2{--focus:24%}.gameArt .n5{--focus:26%}
+.gameTitle:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#111217 0%,#11121755 44%,transparent 70%),linear-gradient(90deg,#12131899,transparent)}
+.gameTitle:hover .gameArt{scale:1.04}.gameTitle .session{color:#ffefde;background:#13141ae6;padding:6px 10px;border-left:3px solid #ff6250;font-weight:600}
+.gameCopy{color:#e2ded8}.gameCopy b{font:600 clamp(27px,2.3vw,38px)/1.05 Cond;max-width:20ch;text-shadow:0 2px 12px #000;margin-bottom:10px}
+.gameCopy svg{width:15px;height:15px;margin-right:5px}.tear{height:82px;border-top:1px dashed #fff5;display:flex;justify-content:space-between;align-items:center;padding:0 20px;gap:10px}
+.tear .seats{padding:0;margin-bottom:6px}.tear .join{padding:0 13px;background:#f1e9de;color:#181617;border-radius:4px}.tear svg{width:18px}
+.lit,.cover,.pick,.folder,.evidence button,.reel{position:relative;isolation:isolate}
+.reel{position:absolute}.lit:after,.cover:after,.pick:after,.folder:after,.evidence button:after,.reel:after{content:"";pointer-events:none;position:absolute;inset:0;z-index:2;border-radius:inherit;background:radial-gradient(ellipse 122px 164px at var(--lamp-x,50%) var(--lamp-y,32%),#fff6c84d,#ffb34730 37%,#e08b2014 60%,transparent 90%);mix-blend-mode:screen;opacity:0;transition:opacity .26s}
+:is(.lit,.cover,.pick,.folder,.evidence button,.reel):is(:hover,:active,:focus-within):after{opacity:1}
+.reel:after{background:radial-gradient(ellipse 210px 260px at var(--lamp-x,50%) var(--lamp-y,32%),#fff3b939,#ffb34d22 41%,transparent 89%)}
+.reel .gleam{display:none}
+@media(max-width:720px){
+.branchBar{gap:0;justify-content:flex-start;column-gap:14px;margin-bottom:15px}.branchBar button{font-size:clamp(10px,3vw,14px)}
+.sortRow{gap:12px}.storySelect{width:100%;font-size:16px}.storySelect select{flex:1;width:100%}
+.sortRow .filters{display:grid;grid-template-columns:1fr 1fr 1fr;width:100%}
+.gameTitle{min-height:183px;gap:18px}.games{margin-top:17px;gap:18px}
+[data-section=ghep-keo] .primary{padding:0 12px;min-height:44px}
+.tear{padding:0 16px}.tear .join{font-size:13px}
+}
+@media(max-width:365px){.branchBar{column-gap:9px}.gameTitle{padding:16px}.tear .join{padding:0 9px}.branchBar button{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.gameTitle:hover .gameArt{scale:1}:is(.lit,.cover,.pick,.folder,.evidence button,.reel):is(:hover,:active):after{opacity:0}}

@@ -1,0 +1,66 @@
+    const receipt = form.parentElement.querySelector("[data-trial-receipt]");
+    const cancel = receipt.querySelector("[data-cancel]");
+    const reset = receipt.querySelector("[data-reset]");
+    const storageKey = "kbs-trial:" + location.pathname + location.search;
+    let key;
+    try { key = sessionStorage.getItem(storageKey); } catch {}
+    function remember() {
+      try {
+        if (key) sessionStorage.setItem(storageKey,key);
+        else sessionStorage.removeItem(storageKey);
+      } catch {}
+    }
+    async function send(action) {
+      if (pending) return;
+      pending = true;
+      const alert = receipt.hidden ? error : receipt.querySelector("[role=alert]");
+      alert.textContent = "";
+      cancel.disabled = reset.disabled = true;
+      toggle();
+      button.textContent = action==="read" ? "Đang xem lại phiếu…" : "Đang lưu…";
+      try {
+        const slot = slots.find(s=>s.id===time.value);
+        if (!key) { key = crypto.randomUUID(); remember(); }
+        const payload = {action,key};
+        if (action==="book") Object.assign(payload,{
+          slot:slot.id,start:slot.startAt,mode:mode||"group",count:Number(count.value),
+          dm:dm.value,npc:input("npcRequested").checked,costume:input("costumeRequested").checked
+        });
+        const response = await fetch("/api/booking",{
+          method:"POST",headers:{"Content-Type":"application/json","X-KBS-Form":"trial"},
+          body:JSON.stringify(payload),signal:AbortSignal.timeout(18000)
+        });
+        if (response.status===404 && action==="read") { key=null; remember(); return; }
+        if (!response.ok) {
+          alert.textContent = response.status===429 ? "Bạn thử lại sau một phút nhé." :
+            [409,422].includes(response.status) ? "Ca thử đã thay đổi. Tải lại trang để chọn ca mới." :
+            "Chưa kết nối được với tiệm. Vui lòng thử lại.";
+          return;
+        }
+        const result = await response.json();
+        form.hidden = true;
+        receipt.hidden = false;
+        receipt.querySelector("[data-code]").textContent = result.code;
+        receipt.querySelector("h2").textContent = result.cancelled ? "Đã hủy phiếu thử" : "Đã đặt thử";
+        receipt.querySelector("[data-summary]").textContent = result.recap;
+        cancel.hidden = result.cancelled;
+        reset.hidden = !result.cancelled;
+        receipt.focus();
+      } catch {
+        alert.textContent = "Chưa nhận được phản hồi. Bấm lại để kiểm tra cùng mã đặt thử.";
+      } finally {
+        pending = cancel.disabled = reset.disabled = false;
+        button.textContent = "Đặt thử →";
+        toggle();
+      }
+    }
+    form.addEventListener("submit",event=>{
+      event.preventDefault();
+      if (time.value && count.value && !input("website").value) send("book");
+    });
+    cancel.addEventListener("click",()=>send("cancel"));
+    reset.addEventListener("click",()=>{
+      key=null; remember(); receipt.hidden=true; form.hidden=false;
+      count.focus();
+    });
+    if (key) send("read");

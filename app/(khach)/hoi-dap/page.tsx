@@ -1,9 +1,16 @@
+import { publicPage } from "@/lib/seo";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { getCachedPublicFaq } from "../content-data";
 import styles from "@/ui/publication.module.css";
 
-export const metadata: Metadata = { title: "Hỏi đáp", description: "Câu trả lời đã được xác nhận về trải nghiệm tại Kịch Bản Sát." };
+export async function generateMetadata(): Promise<Metadata> {
+  await io();
+  const title = "Hỏi đáp";
+  return (await getCachedPublicFaq()).length
+    ? publicPage("/hoi-dap", title, "Câu trả lời đã được xác nhận về trải nghiệm tại Kịch Bản Sát.")
+    : { title, robots: { index: false } };
+}
 
 export default async function FaqPage() {
   await io();

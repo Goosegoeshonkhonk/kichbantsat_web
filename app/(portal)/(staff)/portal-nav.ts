@@ -12,23 +12,30 @@ export type PortalNavItem = {
   showsPendingCount?: boolean;
 };
 
-// Only pages that exist today: the prototype's Hộp thư, Lịch DM, Nhóm ghép, Đánh giá and Lương come later.
+// Only pages that exist today: the prototype's Hộp thư, Nhóm ghép, Đánh giá and Lương come later.
 const ADMIN_ITEMS: PortalNavItem[] = [
   { href: "/admin", label: "Cần xử lý", exact: true, showsPendingCount: true },
+  { href: "/admin/xep-ca", label: "Xếp ca" },
   { href: "/admin/lich-mo-ban", label: "Lịch mở bán", sections: ["/admin/ca"] },
   { href: "/admin/noi-dung", label: "Nội dung web" },
+  { href: "/admin/cong-dong", label: "Bộ sưu tập & DM" },
+  { href: "/admin/chien-dich", label: "Chiến dịch" },
   { href: "/admin/tu-dong-hoa", label: "Tự động" },
   { href: "/admin/nhan-vien", label: "Nhân sự" },
   { href: "/admin/xuat-du-lieu", label: "Xuất dữ liệu" },
 ];
 
-const MY_SHIFTS: PortalNavItem = { href: "/nhan-vien", label: "Ca của tôi" };
+// "/nhan-vien" must not light up on "Đăng ký ca", which lives under it.
+const MY_SHIFTS: PortalNavItem[] = [
+  { href: "/nhan-vien", label: "Ca của tôi", exact: true },
+  { href: "/nhan-vien/dang-ky-ca", label: "Đăng ký ca" },
+];
 
 export function portalNavItems(roles: readonly Role[]): PortalNavItem[] {
   const isAdmin = roles.includes("admin");
   const items = isAdmin ? [...ADMIN_ITEMS] : [];
   // An admin who never leads a game would only ever see an empty list there.
-  if (!isAdmin || roles.includes("gm")) items.push(MY_SHIFTS);
+  if (!isAdmin || roles.includes("gm")) items.push(...MY_SHIFTS);
   return items;
 }
 

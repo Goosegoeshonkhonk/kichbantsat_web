@@ -1,6 +1,5 @@
-/** Spec BR-01a: any group from 1 to the script's maximum may book; below the minimum the shop matches them with others. */
-export function isPlayerCountSupported(count: number, max: number) {
-  return Number.isInteger(count) && count >= 1 && count <= max;
+export function isPlayerCountSupported(count: number, min: number, max: number) {
+  return Number.isInteger(count) && count >= min && count <= max;
 }
 
 export function isDurationSupported(slotMinutes: number, scenarioMinutes: number) {

@@ -1,32 +1,24 @@
+import menu from "@/contracts/menu-covers.json";
 import Link from "next/link";
-import { OptimizedImage } from "@/ui/OptimizedImage";
 import type { ScenarioCard } from "@/contracts/content";
+import { Scene } from "./Scene";
 import { formatDuration, formatPlayers, formatVnd } from "./format";
 import styles from "./home.module.css";
+import { BookIcon } from "./BookIcon";
 
-export function ScriptCard({ scenario: s }: { scenario: ScenarioCard }) {
-  const href = `/kich-ban/${s.slug}`;
-  return (
-    <article className={`${styles.card} surface-paper`} data-testid="script-card">
-      <Link href={href} className={styles.cover} aria-label={`Khám phá kịch bản ${s.name}`}>
-        {s.coverUrl && <OptimizedImage src={s.coverUrl} alt={s.coverAlt || `Bìa ${s.name}`} width={360} height={450} sizes="(max-width: 720px) 96px, 126px" />}
-      </Link>
-      <div>
-        <div className={styles.tags}>{s.genres.slice(0, 2).join(" · ")}</div>
-        {s.badge && <div className={styles.badge}>{s.badge}</div>}
-        <h3>
-          <Link href={href}>{s.name}</Link>
-        </h3>
-        {s.lede && <p className={styles.lede}>{s.lede}</p>}
-        <div className={styles.facts}>
-          <span>{formatPlayers(s.playersMin, s.playersMax)}</span>
-          <span>{formatDuration(s.durationMin, s.durationMax)}</span>
-          <span className={styles.price}>Từ {formatVnd(s.priceDay)}</span>
-        </div>
-        <Link href={href} className={styles.read} aria-label={`Đọc hồ sơ ${s.name}`}>
-          Đọc hồ sơ <span aria-hidden="true">→</span>
-        </Link>
+type Shelf = { key: string; name: string };
+export function ScriptCard({ scenario: s, shelves = [] }: { scenario: ScenarioCard; shelves?: Shelf[] }) {
+  const tag = [s.badge, ...shelves.map(t=>t.name), ...s.genres].find(t=>t && t.length<=14);
+  return <article className={styles.card} data-testid="script-card">
+    <Link data-poster="" href={"/kich-ban/"+s.slug} aria-label={"Đọc hồ sơ "+s.name}>
+      <Scene card={s.coverUrl?.startsWith("/covers/") && s.coverUrl.endsWith(".jpg") && menu.some(c=>c.url===`/covers/menu/${s.slug}.webp`) ? {...s,coverUrl:`/covers/menu/${s.slug}.webp`} : s} sizes="(max-width:700px) 46vw, (max-width:1000px) 30vw, 360px"/>
+      {tag && <span className="caseRibbon">{tag}</span>}
+      <span className={styles.book}><BookIcon/></span>
+      <div className={styles.caption}>
+        <h3>{s.name}</h3>
+        <div>{formatPlayers(s.playersMin,s.playersMax)} · {formatDuration(s.durationMin,s.durationMax)}</div>
+        <strong>Từ {formatVnd(Math.min(s.priceDay,s.priceNight))}</strong>
       </div>
-    </article>
-  );
+    </Link>
+  </article>;
 }

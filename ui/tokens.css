@@ -32,8 +32,8 @@
   --space-xl: 40px;
   --space-section: 64px;
 
-  /* --font-barlow-condensed, --font-be-vietnam-pro, --font-jetbrains-mono come from next/font (app/fonts.ts). */
-  --font-display: var(--font-barlow-condensed), "Barlow Condensed", "Arial Narrow", sans-serif;
-  --font-body: var(--font-be-vietnam-pro), "Be Vietnam Pro", system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+  /* Self-hosted Fontsource faces imported by app/globals.css. */
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-mono: var(--font-body);
 }

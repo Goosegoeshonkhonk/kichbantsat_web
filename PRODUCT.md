@@ -1,5 +1,13 @@
 # Product
 
+## Mục tiêu hiện hành · 13/12/2026
+
+[Kế hoạch sẵn sàng lên production](docs/superpowers/plans/2026-12-13-san-sang-production.md) được ưu tiên khi có khác biệt với mô tả prototype bên dưới.
+
+Khách mở trên điện thoại thấy **Mới ra · Đang hot · Dễ nhập môn** trước. Có thể tự duyệt hồ sơ hoặc nhờ tư vấn theo kinh nghiệm, sở thích và giới hạn của nhóm. Chỉ cần chọn cơ sở và ca khi đặt lịch. Tiệm có thể thay tiêu điểm, banner và popup theo lịch mà không che nội dung khách đang xem. Nhân viên có thể ghim “Ca của tôi” trên màn hình chính và mở lại đúng phạm vi được cấp quyền.
+
+Nghiệm thu gồm cả UI, chuyển động, khả năng tiếp cận, hiệu năng, dữ liệu đã xác minh và trọn luồng vận hành của một cơ sở. Các tính năng trong mục tiêu này đang được lên kế hoạch. Không coi nội dung mẫu là dữ liệu đã duyệt.
+
 ## Current brief — 2026-10-15
 
 This section supersedes conflicting early-demo assumptions below. The current working prototype is `demo-v2.html`. X Kịch Bản Sát hosts diverse genres: playful mechanics, deduction, horror, roleplay, Japanese/Chinese historical worlds, supernatural stories and romance. The brand is not exclusively detective-themed. The user shared https://www.facebook.com/kichbansat as the current venue reference.

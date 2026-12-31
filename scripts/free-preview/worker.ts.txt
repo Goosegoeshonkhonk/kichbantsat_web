@@ -1,0 +1,24 @@
+import {trial,type TrialEnv} from "./trial";
+// @ts-ignore OpenNext emits this file after the Next build.
+import app from "./.open-next/worker.js";
+declare const HTMLRewriter: new()=>{on(selector:string,options:{element(e:{getAttribute(name:string):string|null;remove():void}):void}):{transform(r:Response):Response}};
+import seed from "./modules/seed.json";
+const pages=new Set(["/","/kich-ban","/ghep-keo","/dat-lich","/co-so","/tin-tuc","/doi-ngu-dm","/tu-van","/huong-dan-tan-thu","/bang-xep-hang","/ve-chung-toi","/hoi-dap","/chinh-sach-bao-mat","/coc-va-huy","/sitemap.xml","/api/city",
+ ...seed.cards.map(c=>"/kich-ban/"+c.slug),...seed.locations.map(l=>"/co-so/"+l.slug),
+ ...[0,1,2].map(i=>"/doi-ngu-dm/00000000-0000-4000-8000-00000000000"+i),"/tin-tuc/lan-dau-nhan-vai","/tin-tuc/so-tay-dieu-tra"]);
+export default {
+ async fetch(request:Request,env:unknown,ctx:unknown){
+ const path=new URL(request.url).pathname;
+ const headers={"X-Robots-Tag":"noindex, nofollow","Cache-Control":"no-store"};
+ if (path==="/robots.txt")return new Response("User-agent: *\nDisallow: /\n",{headers});
+ if(path==="/api/booking" && request.method==="POST")return trial(request,env as TrialEnv);
+ if(request.method!=="GET"&&request.method!=="HEAD"&&!(path==="/api/city"&&request.method==="POST"&&!request.headers.has("Next-Action")))return new Response(null,{status:405,headers});
+ if(/^\/(?:admin|nhan-vien|tra-cuu|dat-cho|_next|cdn-cgi)(?:\/|$)/.test(path)||(path.startsWith("/api/")&&path!=="/api/city"))return new Response(null,{status:404,headers});
+ if (!pages.has(path.replace(/\/$/,"")||"/"))return new Response('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Không tìm thấy trang</title></head><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#101216;color:#faf3e9;font-family:system-ui"><main style="padding:24px">X KỊCH BẢN SÁT · 404<h1>Không tìm thấy trang</h1><a style="color:#ff9282" href="/">Về trang chủ</a></main></body></html>',{status:404,headers:{...headers,"Content-Type":"text/html; charset=UTF-8"}});
+ const res:Response=await app.fetch(request,env,ctx);
+ const result=new Response(res.body,res);
+ for(const [name,value] of Object.entries(headers))result.headers.set(name,value);
+ if(!res.headers.get("content-type")?.includes("text/html"))return result;
+ return new HTMLRewriter().on("script[src]",{element(e){if(e.getAttribute("src")?.startsWith("/_next/static/chunks/"))e.remove()}}).transform(result);
+ }
+}

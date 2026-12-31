@@ -1,3 +1,4 @@
+import { publicPage } from "@/lib/seo";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
@@ -14,7 +15,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await io();
   const { slug } = await params;
   const post = await getCachedPublicNewsPost(slug);
-  return post ? { title: post.metaTitle || post.title, description: post.metaDescription || post.summary, openGraph: { title: post.metaTitle || post.title, description: post.metaDescription || post.summary, images: [{ url: post.coverUrl || fallbackCover, alt: post.coverAlt || post.title }] } } : { title: "Không tìm thấy bản tin" };
+  return post ? publicPage(`/tin-tuc/${post.slug}`, post.metaTitle || post.title, post.metaDescription || post.summary,
+    { url: post.coverUrl || fallbackCover, alt: post.coverAlt || post.title }) : { title: "Không tìm thấy bản tin", robots: { index: false } };
 }
 
 export default async function NewsDetailPage({ params }: Props) {

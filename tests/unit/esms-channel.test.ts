@@ -3,6 +3,7 @@ import { createEsmsChannel } from "@/modules/notifications/integrations/esms";
 
 const env: NodeJS.ProcessEnv = {
   NODE_ENV: "test",
+  APP_ENV: "local",
   ESMS_API_KEY: "test-api-key",
   ESMS_SECRET_KEY: "test-secret-key",
   ESMS_BRAND_NAME: "KICHBANSAT",

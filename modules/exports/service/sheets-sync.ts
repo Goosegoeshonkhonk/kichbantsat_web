@@ -210,8 +210,9 @@ export async function applySheetBookingEdits(eventId: string, edits: SheetBookin
       const [booking] = await tx.select({ id: bookings.id, phone: bookings.phone, internalNote: bookings.internalNote })
         .from(bookings).where(eq(bookings.id, edit.key)).for("update");
       if (!booking) continue;
-      const note = Object.hasOwn(edit.values, "internal_note") ? edit.values.internal_note as string : booking.internalNote;
-      if (isNewEvent && note !== booking.internalNote) {
+      // Replayed webhook payloads may be stale. Return the current value under the row lock.
+      const note = isNewEvent && Object.hasOwn(edit.values, "internal_note") ? edit.values.internal_note as string : booking.internalNote;
+      if (note !== booking.internalNote) {
         await tx.update(bookings).set({ internalNote: note }).where(eq(bookings.id, booking.id));
         await tx.insert(auditLog).values({
           source: "sheet", tableName: "bookings", rowId: booking.id, action: "sheet_internal_note_edit",
@@ -219,11 +220,9 @@ export async function applySheetBookingEdits(eventId: string, edits: SheetBookin
         });
         await enqueueSheetsSync(tx, "booking", booking.id);
       }
-      // The website is authoritative for phone, booking state, and payments. A replayed event changes
-      // nothing, so it must echo the note the database holds, not the stale value it carried.
-      canonical.push({ key: booking.id, internal_note: isNewEvent ? note : booking.internalNote, customer_phone: booking.phone });
+      // The website is authoritative for phone, booking state, and payments.
+      canonical.push({ key: booking.id, internal_note: note, customer_phone: booking.phone });
     }
     return canonical;
   });
 }
-

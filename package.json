@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "pnpm media:prepare && next build --webpack",
+    "media:prepare": "node scripts/prepare-illustrations.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
@@ -18,13 +19,12 @@
     "cf:preview": "node scripts/run-cloudflare-local.mjs preview",
     "deploy:preview": "node scripts/deploy-preview.mjs",
     "cf:types": "wrangler types --env-interface CloudflareEnv --include-runtime=false worker-configuration.d.ts",
-    "db:check-schema": "tsx db/scripts/check-schema.ts",
-    "demo:apply": "tsx db/scripts/demo-data.ts apply",
-    "demo:remove": "tsx db/scripts/demo-data.ts remove"
+    "db:check-schema": "tsx db/scripts/check-schema.ts"
   },
   "dependencies": {
     "@cf-wasm/photon": "0.1.27",
     "@jsquash/webp": "1.5.0",
+    "@sentry/nextjs": "11.27.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "drizzle-orm": "^0.45.4",
@@ -35,6 +35,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/be-vietnam-pro": "^5.3.1",
     "@opennextjs/cloudflare": "1.20.20",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",

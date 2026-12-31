@@ -1,0 +1,23 @@
+.hostGrid,.guideSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:20px 0}
+.hostCard{background:linear-gradient(145deg,#282629,#191a1e);border-top:1px solid #f3ece047;border-radius:5px;display:flex;flex-direction:column;padding:19px 20px 10px}
+.hostBio,.hostIntro,.hostActions{display:flex;align-items:center;text-align:left;gap:16px}
+.hostBio .photo,.hostIntro .photo{display:block;position:relative;width:90px;aspect-ratio:4/5;overflow:hidden;border-radius:2px;flex:none}
+.hostBio b{font:600 30px Cond;color:var(--ink)}.hostBio small:not(.label){display:block;color:#d0cccb;font-size:12px;margin-top:3px}
+.hostBio em{display:block;font-style:normal;color:#e39583;font-size:13px;margin-top:10px}
+.hostBio svg{margin-left:auto;width:18px;color:#c4c1bf}
+.hostCard p,.chapter .hostCard p{font:italic 19px/1.42 Georgia,serif;margin:18px 0 10px;color:#f0ebe6}
+.hostCard .favorite{text-align:left;line-height:1.4;font-size:13px;min-height:44px;padding-bottom:10px;color:#cbc7c4}
+.hostActions{justify-content:space-between;border-top:1px solid var(--line);margin-top:auto}
+.hostActions button{min-height:48px;font-size:13px;font-weight:600;color:#ff9282}
+.hostActions button:first-child{color:#d8d7d6;font-weight:400}.hostActions svg{width:17px}
+.hostGrid.compact{grid-template-columns:1fr;margin:0}
+.sheet blockquote{margin:16px 0 24px;border-left:2px solid var(--red);padding-left:14px;font:italic 21px/1.45 Georgia,serif}
+.sheet h3{font:600 24px Cond;margin:16px 0 12px}
+.guideSteps{grid-template-columns:1fr 1fr}
+.guideSteps article{border-top:2px solid #ae4237;padding:14px 0}.guideSteps svg{color:#ff8878}
+.guideSteps h3{font:600 23px Cond;margin:8px 0}.guideSteps p{margin:0;color:#d5d3d2}
+.sheet .begin{display:flex;gap:10px;align-items:center;min-height:44px}.begin input{width:19px;height:19px;margin:0;accent-color:#cf4235}
+@media(max-width:1120px){.hostGrid{grid-template-columns:1fr 1fr}}
+@media(max-width:720px){.hostGrid{grid-template-columns:1fr}.hostBio .photo{width:80px}.hostCard{padding:15px 16px 6px}.hostCard p{margin:10px 0 4px}.guideSteps{gap:9px}.guideSteps p{font-size:13px}.guideSteps h3{font-size:20px}}
+@media(max-width:360px){.guideSteps{grid-template-columns:1fr}.hostActions button{font-size:12px}}
+

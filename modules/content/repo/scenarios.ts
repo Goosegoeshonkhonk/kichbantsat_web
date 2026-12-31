@@ -9,6 +9,7 @@ export type ScenarioRow = {
   lede: string | null;
   badge: string | null;
   coverUrl: string | null;
+  sceneEffect?: string | null;
   coverAlt?: string;
   metaTitle?: string | null;
   metaDescription?: string | null;
@@ -33,6 +34,7 @@ export function listScenariosWithGenres(tx: Db): Promise<ScenarioRow[]> {
       lede: scenarios.lede,
       badge: scenarios.badge,
       coverUrl: scenarios.coverUrl,
+      sceneEffect: scenarios.sceneEffect,
       coverAlt: scenarios.coverAlt,
       metaTitle: scenarios.metaTitle,
       metaDescription: scenarios.metaDescription,
@@ -61,6 +63,7 @@ export async function getPublishedScenario(tx: Db, slug: string) {
       description: scenarios.description,
       badge: scenarios.badge,
       coverUrl: scenarios.coverUrl,
+      sceneEffect: scenarios.sceneEffect,
       coverAlt: scenarios.coverAlt,
       metaTitle: scenarios.metaTitle,
       metaDescription: scenarios.metaDescription,
@@ -152,6 +155,7 @@ export async function getActiveLocationWithScenarios(tx: Db, slug: string) {
       lede: scenarios.lede,
       badge: scenarios.badge,
       coverUrl: scenarios.coverUrl,
+      sceneEffect: scenarios.sceneEffect,
       coverAlt: scenarios.coverAlt,
       metaTitle: scenarios.metaTitle,
       metaDescription: scenarios.metaDescription,

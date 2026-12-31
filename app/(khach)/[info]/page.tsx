@@ -1,3 +1,6 @@
+import { About } from "../About";
+import { getSelectedCity } from "@/lib/city";
+import { publicPage } from "@/lib/seo";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
@@ -16,7 +19,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { info } = await params;
   const page = await getCachedPublicContentPage(info);
   if (!page && !BUILTIN_SLUGS.includes(info as (typeof BUILTIN_SLUGS)[number])) return { title: "Không tìm thấy trang" };
-  return page ? { title: page.metaTitle || page.title, description: page.metaDescription || page.description } : { title: info === "ve-chung-toi" ? "Về Kịch Bản Sát" : "Thông tin đặt chỗ" };
+  return page ? publicPage(`/${info}`, page.metaTitle || page.title, page.metaDescription || page.description)
+    : { title: info === "ve-chung-toi" ? "Về Kịch Bản Sát" : "Thông tin đặt chỗ", robots: { index: false } };
 }
 
 export default async function InfoPage({ params }: Props) {
@@ -29,6 +33,7 @@ export default async function InfoPage({ params }: Props) {
     <p className={styles.eyebrow}>KỊCH BẢN SÁT</p>
     <h1>{page?.title ?? (info === "ve-chung-toi" ? "Về Kịch Bản Sát" : "Thông tin đặt chỗ")}</h1>
     {page?.description && <p className={styles.intro}>{page.description}</p>}
-    {page?.body.length ? <article className={styles.story}>{renderContentBlocks(page.body)}</article> : <p className={styles.empty}>Nội dung trang đang được tiệm cập nhật. Thông tin sẽ chỉ xuất hiện sau khi được xác nhận.</p>}
+    {page?.body.length ? <article className={styles.story}>{renderContentBlocks(page.body)}</article> : info === "ve-chung-toi" ? null : <p className={styles.empty}>Nội dung trang đang được tiệm cập nhật. Thông tin sẽ chỉ xuất hiện sau khi được xác nhận.</p>}
+    {info === "ve-chung-toi" && <About city={await getSelectedCity()} full />}
   </main>;
 }

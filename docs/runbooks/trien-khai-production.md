@@ -1,6 +1,6 @@
 # Triển khai production
 
-Production là Worker `kichbansat-production` (wrangler env `production`) trên Workers Paid. Nó nối project Supabase `kbs-prod` ở Singapore và Worker ảnh `kbs-media-processor-production`.
+Production là Worker `kichbansat-production` (wrangler env `production`) trên Workers Free. Nó nối project Supabase `kbs-prod` ở Singapore và Worker ảnh `kbs-media-processor-production`.
 
 Mỗi lần merge vào `main` và CI xanh, workflow `.github/workflows/deploy.yml` chạy theo thứ tự:
 1. Chờ Nova duyệt.
@@ -10,7 +10,7 @@ Mỗi lần merge vào `main` và CI xanh, workflow `.github/workflows/deploy.ym
 
 Workflow không chạy cho tới khi biến repository `PRODUCTION_DEPLOY_ENABLED` bằng `true` (bước 6).
 
-Cột "Ai làm" ở các bảng dưới: **Nova** là việc cần tài khoản hoặc thẻ. **Claude** là việc sửa repo: Nova gửi id (không phải bí mật) qua chat là được.
+Cột "Ai làm" ở các bảng dưới: **Nova** là việc cần quyền quản trị. **Claude** là việc sửa repo: Nova gửi id (không phải bí mật) qua chat là được.
 
 ## 1. Supabase `kbs-prod` (Nova)
 
@@ -38,9 +38,9 @@ Cột "Ai làm" ở các bảng dưới: **Nova** là việc cần tài khoản 
 
 | Việc | Lệnh | Ai làm |
 |---|---|---|
-| KV cho cache trang | `pnpm exec wrangler kv namespace create kbs-next-cache-prod` | Nova chạy, gửi id |
-| D1 cho tag cache | `pnpm exec wrangler d1 create kbs-tag-cache-prod --location apac` | Nova chạy, gửi id |
-| Hyperdrive tới `kbs-prod` | `node scripts/create-hyperdrive.mjs kbs-prod PROD_MIGRATION_DATABASE_URL` | Nova chạy, gửi id |
+| KV cho cache trang | `pnpm exec wrangler kv namespace create kbs-next-cache-prod` | đã tạo, chỉ kiểm tra khi chuyển tài khoản |
+| D1 cho tag cache | `pnpm exec wrangler d1 create kbs-tag-cache-prod --location apac` | đã tạo, chỉ kiểm tra khi chuyển tài khoản |
+| Hyperdrive tới `kbs-prod` | `node scripts/create-hyperdrive.mjs kbs-prod PROD_MIGRATION_DATABASE_URL` | đã tạo, chỉ kiểm tra khi chuyển tài khoản |
 | Thay ba id `0000…` trong `env.production` của `wrangler.jsonc` | | Claude |
 | Widget Turnstile cho tên miền thật (và địa chỉ workers.dev nếu chạy trước khi có tên miền) | Dashboard → Turnstile → Add widget | Nova |
 
@@ -91,12 +91,15 @@ Settings → Environments → New environment `production`:
 | Secret | `MIGRATION_DATABASE_URL` | Session pooler của `kbs-prod` |
 | Secret | `CLOUDFLARE_API_TOKEN` | Token ở bước 4 |
 | Secret | `CLOUDFLARE_ACCOUNT_ID` | Account ID |
-| Variable | `SITE_URL` | `https://kichbansat.vn`, hoặc địa chỉ workers.dev khi chưa có tên miền |
+| Variable | `SITE_URL` | `https://kichbansat.vn` (dùng preview để thử trước khi có tên miền) |
+| Variable | `PROD_PROJECT_REF` | Mã dự án Supabase `kbs-prod`, khác dự án trong secret CI `NEXT_PUBLIC_SUPABASE_URL` |
 | Variable | `SUPABASE_URL` | URL project `kbs-prod` |
 | Variable | `SUPABASE_ANON_KEY` | Publishable key của `kbs-prod` (công khai, RLS bảo vệ dữ liệu) |
 | Variable | `TURNSTILE_SITE_KEY` | Site key của widget ở bước 2 (workflow từ chối khoá thử của Cloudflare) |
 
 ## 6. Deploy lần đầu
+
+Hoàn tất bước 7 trước khi bật triển khai. Đóng gói thử cả hai Worker bằng Wrangler và dừng nếu vượt ngân sách 3 MiB mỗi Worker. Kiểm tra thêm thời gian CPU của luồng đăng nhập, đặt chỗ và xử lý ảnh trên Free. Không tự nâng cấp gói.
 
 1. Settings → Secrets and variables → Actions → Variables → thêm biến repository `PRODUCTION_DEPLOY_ENABLED` = `true`.
 2. Actions → **Deploy production** → Run workflow → duyệt environment `production`.
@@ -118,7 +121,7 @@ Settings → Environments → New environment `production`:
 1. Thêm tên miền vào Cloudflare (đổi nameserver ở nhà đăng ký).
 2. Claude bỏ comment dòng `routes` trong `env.production` của `wrangler.jsonc` và đặt `"workers_dev": false`. Workers Custom Domain tự tạo bản ghi DNS và chứng chỉ.
 3. Đổi variable `SITE_URL` sang tên miền thật. Thêm tên miền vào widget Turnstile.
-4. Chạy lại **Deploy production**.
+4. Quay lại bước 6 sau khi Cloudflare xác nhận tên miền hoạt động.
 
 ## Rollback
 

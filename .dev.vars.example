@@ -1,7 +1,12 @@
 # Copy to .dev.vars for local pnpm cf:preview; never commit the filled file.
 # Values are development-only and should match .env.local.
 CRON_SECRET=
+NEXT_PUBLIC_SENTRY_DSN=
 NEXT_PUBLIC_SUPABASE_URL=https://<dev-project-ref>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=
 MEDIA_PROCESSOR_URL=http://127.0.0.1:8788
 MEDIA_PROCESSOR_SECRET=
+MESSENGER_REFERRALS_ENABLED=0
+MESSENGER_VERIFY_TOKEN=
+MESSENGER_APP_SECRET=
+MESSENGER_PSID_ENCRYPTION_KEY=

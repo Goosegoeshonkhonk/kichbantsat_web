@@ -1,0 +1,517 @@
+.root {
+  --line: #353941;
+  --panel: #1c1e23;
+  --mint: #91dec4;
+  --blue: #a6c7ff;
+  --muted: #afb2bc;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  color-scheme: dark;
+}
+.root h1 {
+  margin: 0 0 6px;
+  font: 700 clamp(28px, 3vw, 38px)/1.25 var(--font-body);
+  letter-spacing: -0.04em;
+}
+.root p,
+.root small {
+  color: var(--muted);
+}
+.root small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+}
+.root b,
+.root strong {
+  font-weight: 600;
+}
+.root a {
+  color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+.root a:hover {
+  text-decoration: underline;
+}
+.line,
+.toolbar,
+.tabs,
+.quick,
+.root footer,
+.times {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.line {
+  justify-content: space-between;
+  gap: 16px;
+}
+.root button,
+.root select,
+.root input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: inherit;
+  font: inherit;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.root button,
+.root select,
+.root summary {
+  cursor: pointer;
+}
+.root button:hover:enabled,
+.root select:hover,
+.root input:hover {
+  border-color: #8b919e;
+  background-color: #30343c;
+}
+.root :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.root button:disabled {
+  cursor: default;
+}
+.root .action:disabled,
+.quick button:disabled:not([aria-pressed="true"]) {
+  opacity: 0.45;
+}
+.tabs {
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  gap: 2px;
+}
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--muted);
+  border-color: transparent;
+  background: transparent;
+}
+.root button[aria-pressed="true"],
+.root button[aria-pressed="true"]:hover {
+  background: #efeae1;
+  color: #14151a;
+  border-color: #efeae1;
+}
+.toolbar {
+  margin: 24px 0 16px;
+  gap: 8px;
+}
+.toolbar strong {
+  font-size: 15px;
+  margin: 0 6px;
+}
+.toolbar button[aria-label] {
+  width: 44px;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+}
+.toolbar select {
+  max-width: 100%;
+}
+.toolbar select:first-of-type {
+  margin-left: auto;
+}
+.root .notice,
+.root .feedback {
+  padding: 12px 16px;
+  border-radius: 5px;
+  margin: 12px 0;
+  background: #321f1f;
+  color: #ffb0a3;
+  border-left: 3px solid #f27c70;
+}
+.root .feedback {
+  background: #162e28;
+  color: var(--mint);
+  border-color: var(--mint);
+}
+.week,
+.picker {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.week {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #15171b;
+  overflow: hidden;
+}
+.week section {
+  padding: 0 6px 12px;
+  min-width: 0;
+}
+.week section + section {
+  border-left: 1px solid var(--line);
+}
+.week h2,
+.scroll th {
+  font: 600 13px/1.45 var(--font-body);
+  background: #22252b;
+}
+.week h2 {
+  padding: 12px 9px;
+  min-height: 66px;
+  margin: 0 -6px 10px;
+}
+.week section[data-today="true"] h2,
+.scroll th[data-today="true"] {
+  background: #362325;
+  color: #ff9b8e;
+}
+.week h2 small {
+  color: inherit;
+}
+.week h3,
+.root dialog h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 18px 3px 8px;
+}
+.week h3 {
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.empty {
+  font-size: 12px;
+  padding: 12px 4px;
+}
+.root .block,
+.root .avail,
+.root .duty,
+.root .choice {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  color: #d8dbe4;
+  background: #23262c;
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 9px;
+  margin-top: 6px;
+}
+.root .block {
+  border: 1px solid transparent;
+  border-left: 3px solid #697081;
+  gap: 5px;
+}
+.block strong {
+  font-size: 13px;
+  color: #f7f5f1;
+}
+.block small,
+.avail small,
+.duty small {
+  font-size: 11px;
+}
+.root [data-tone="red"] {
+  border-left-color: #fe8c7d;
+  background: #362528;
+  color: #ffb4aa;
+}
+.root [data-tone="blue"],
+.root .duty {
+  border-left-color: var(--blue);
+  background: #1e2c41;
+  color: var(--blue);
+}
+.root [data-tone="jade"],
+.root [data-free="true"] {
+  border-left-color: var(--mint);
+  background: #173129;
+  color: var(--mint);
+}
+.root .avail:not([data-free="true"]) {
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+}
+.avail strong {
+  color: #eee;
+}
+.scroll {
+  overflow: auto;
+  max-height: 72svh;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  text-align: left;
+  table-layout: fixed;
+  min-width: 1090px;
+  font-size: 12px;
+}
+.scroll td,
+.scroll th {
+  vertical-align: top;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+}
+.scroll th {
+  padding: 13px 9px;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  overflow-wrap: anywhere;
+}
+.scroll thead th {
+  top: 0;
+  z-index: 2;
+}
+.scroll thead th:first-child {
+  z-index: 3;
+  width: 132px;
+}
+.scroll tbody th {
+  background: #1c1f25;
+}
+.scroll td button:first-child {
+  margin-top: 0;
+}
+.root footer {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--muted);
+  gap: 12px 22px;
+}
+.root footer span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.root footer a {
+  margin-left: auto;
+}
+.root footer i {
+  width: 9px;
+  height: 9px;
+  background: var(--mint);
+  border-radius: 3px;
+}
+.root footer span:nth-child(2) i {
+  background: var(--blue);
+}
+.root footer span:nth-child(3) i {
+  background: #fe8c7d;
+}
+.root dialog {
+  margin: auto;
+  padding: 24px;
+  width: min(94vw, 480px);
+  max-height: 90dvh;
+  background: #191b20;
+  border: 1px solid #414652;
+  border-radius: 14px;
+  color: #f5f2ec;
+  overscroll-behavior: contain;
+}
+.root dialog::backdrop {
+  background: #03050ab8;
+}
+.root dialog h2 {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 6px 40px 10px 0;
+}
+.root dialog .close {
+  float: right;
+  font-size: 22px;
+  line-height: 1;
+  background: transparent;
+  width: 44px;
+  margin: -5px;
+}
+.root dialog p {
+  margin-bottom: 16px;
+}
+.root dialog label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  margin-block: 14px;
+}
+.root dialog input,
+.root dialog select {
+  width: 100%;
+  font-size: 16px;
+  background: #111317;
+}
+.root dialog .action {
+  background: #bd382e;
+  font-weight: 600;
+  border-color: transparent;
+  color: white;
+  margin: 10px 0;
+}
+.root dialog .action:hover {
+  background: #d04338;
+}
+.root dialog .choice {
+  padding: 12px;
+  font-size: 14px;
+}
+.quick,
+.times {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.quick button,
+.times label {
+  flex: 1;
+  min-width: 0;
+}
+.quick button {
+  padding: 7px 1px;
+  font-weight: 600;
+}
+.quick button small {
+  font-size: 11px;
+  color: inherit;
+}
+.times {
+  align-items: flex-end;
+  gap: 8px;
+}
+.root .times label {
+  margin: 10px 0 0;
+}
+.root .add {
+  color: var(--mint);
+  border: 0;
+  padding-inline: 0;
+  background: none;
+}
+.picker {
+  display: none;
+}
+.root summary {
+  padding: 16px 0;
+}
+@media (max-width: 1030px) {
+  .week {
+    display: block;
+  }
+  .week section {
+    padding: 0 12px 14px;
+  }
+  .week section[data-current="false"] {
+    display: none;
+  }
+  .week h2 {
+    display: flex;
+    gap: 10px;
+    min-height: auto;
+    margin: 0 -12px 10px;
+    padding: 10px 14px;
+  }
+  .picker {
+    display: grid;
+    gap: 4px;
+    margin: 12px 0;
+  }
+  .picker button {
+    font-size: 11px;
+    padding: 6px 0;
+  }
+  .picker b {
+    display: block;
+    font-size: 16px;
+  }
+  .picker small {
+    color: inherit;
+  }
+  .root .block,
+  .root .avail,
+  .root .duty {
+    font-size: 13px;
+    padding: 12px;
+  }
+  .week .block {
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+  }
+  .week .block strong {
+    font-size: 15px;
+    grid-row: span 2;
+  }
+  .week .block small {
+    grid-column: 1/-1;
+  }
+  .toolbar select:first-of-type {
+    margin-left: 0;
+  }
+}
+@media (max-width: 620px) {
+  .root {
+    font-size: 13px;
+  }
+  .tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .tabs button {
+    justify-content: center;
+    flex: 1;
+    padding: 6px;
+  }
+  .toolbar {
+    gap: 6px;
+    margin: 16px 0 12px;
+  }
+  .toolbar strong {
+    font-size: 13px;
+    margin: 0 auto;
+  }
+  .toolbar button {
+    padding: 6px;
+  }
+  .toolbar select {
+    width: 100%;
+    font-size: 16px;
+  }
+  .scroll thead th:first-child {
+    width: 100px;
+  }
+  .root footer a {
+    margin-left: 0;
+  }
+  .root dialog {
+    padding: 16px;
+  }
+  .quick {
+    gap: 3px;
+  }
+  .quick button {
+    font-size: 12px;
+  }
+  .quick button small {
+    font-size: 10px;
+  }
+  .root .block,
+  .root .avail,
+  .root .duty {
+    padding: 10px;
+  }
+}

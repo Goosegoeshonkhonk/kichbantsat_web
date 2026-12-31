@@ -1,3 +1,4 @@
+import { publicPage } from "@/lib/seo";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
@@ -5,7 +6,13 @@ import { OptimizedImage } from "@/ui/OptimizedImage";
 import { getCachedPublicNews } from "../content-data";
 import styles from "@/ui/publication.module.css";
 
-export const metadata: Metadata = { title: "Chuyện ở tiệm", description: "Tin tức và câu chuyện từ Kịch Bản Sát." };
+export async function generateMetadata(): Promise<Metadata> {
+  await io();
+  const title = "Chuyện ở tiệm";
+  return (await getCachedPublicNews()).length
+    ? publicPage("/tin-tuc", title, "Tin tức và câu chuyện từ Kịch Bản Sát.")
+    : { title, robots: { index: false } };
+}
 
 const fallbackCover = "/illustrations/story-archive.webp";
 const dateLabel = (date: Date | null) => date ? new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date) : "";

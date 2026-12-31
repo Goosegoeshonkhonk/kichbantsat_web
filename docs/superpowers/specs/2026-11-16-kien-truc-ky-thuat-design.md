@@ -52,7 +52,7 @@ Nó không thay spec nghiệp vụ. Mọi luật BR-xx, AC-xx, thuật ngữ m�
 | F-3 | Demo là **vanilla JS toàn cục, render bằng chuỗi HTML + innerHTML** (293 KB JS/CSS). Tái dùng được: CSS, token thiết kế, câu chữ, cấu trúc màn. Không tái dùng được: JS (không có kiểm soát XSS, không type, không test). | Port lại từng màn theo cấu trúc demo, viết mới logic. Mục 5.4. |
 | F-4 | Demo lưu mọi thứ trong localStorage, kể cả mật khẩu dạng chữ thường (`portal-auth.js`). Đây là prototype, đúng như ghi chú trong file. | Bản thật dùng dịch vụ auth chuẩn (mục 7.1). Không kế thừa gì từ `portal-auth.js`. |
 | F-5 | **Directus** (spec mục 2) cho admin CMS sẵn, nhưng demo đã định nghĩa admin là **sửa tại chỗ trên web khách** (BR-48…59) chứ không phải màn CMS bảng. Directus khi đó chỉ còn vai trò "API + phân quyền", trong khi logic transaction (AC-02), cron, bot đều phải viết code ngoài Directus. Directus cũng cần 1 server chạy liên tục (~250–500k/tháng) và là bộ phận thứ hai phải vận hành. | Đề xuất bỏ Directus, gom về một ứng dụng Next.js (mục 3). Đây là **quyết định cần Nova chốt**. |
-| F-6 | Google Fonts tải từ bên ngoài (demo). Với mạng VN, fonts.googleapis.com đôi khi chậm hoặc bị chặn DNS. | Tự host font qua `next/font`. |
+| F-6 | Google Fonts tải từ bên ngoài (demo). Với mạng VN, fonts.googleapis.com đôi khi chậm hoặc bị chặn DNS. | Bundle Fontsource CSS và font subsets local; build và trình duyệt không gọi Google Fonts. |
 | F-7 | Luật Bảo vệ dữ liệu cá nhân 2025 (hiệu lực 01/01/2026) và Nghị định 13/2023: SĐT khách là dữ liệu cá nhân; cần đồng ý rõ, mục đích rõ, có cách xoá khi khách yêu cầu. Web có chức năng đặt chỗ + cọc có thể thuộc diện **thông báo website TMĐT với Bộ Công Thương** (NĐ 52/2013, 85/2021). | Mục 7.4. Phần pháp lý là việc Nova kiểm tra với bên tư vấn; tài liệu này chỉ chuẩn bị kỹ thuật (consent, xoá, log truy cập). |
 | F-8 | Máy Nova chưa có Docker. | Không chọn giải pháp cần Docker để dev (Supabase local, Directus local). Dev dùng project cloud riêng. |
 
@@ -263,7 +263,7 @@ Ngân sách: trang chủ ≤ 100 KB JavaScript nén (đo riêng với ảnh/font
 
 Ảnh: khi admin tải lên, server sinh sẵn 3 cỡ webp (480/960/1600) bằng `@cf-wasm/photon` hoặc Cloudflare Images (Workers không chạy `sharp`; chọn trong plan M6), mã hoá lại nên EXIF bị bỏ (mục 7.3), lưu Storage, ghi `media`. Trang dùng `next/image` với loader trỏ thẳng CDN, không resize lúc request. Illustration hiện tại (257 KB và 357 KB webp) cần ép lại xuống ≤ 120 KB mỗi ảnh cho mobile.
 
-Font: `next/font` tự host Barlow Condensed, Be Vietnam Pro, JetBrains Mono (subset Vietnamese), `display: swap`.
+Font: bundle local Barlow Condensed, Be Vietnam Pro và JetBrains Mono qua Fontsource CSS với subset Vietnamese, `font-display: swap`; không phụ thuộc Google Fonts trong lúc build hoặc runtime.
 
 ### 5.3 Hiệu năng portal
 

@@ -57,15 +57,17 @@ test.describe("admin content publishing invalidates guest pages", () => {
     await expect(page).toHaveURL(/\/nhan-vien$/);
 
     await page.goto(`/admin/noi-dung/scenario/${scenarioId}`);
-    await expect(page.getByRole("heading", { name: "Hồ sơ" })).toBeVisible();
+    // The editor title comes first; the admin-only preview below repeats the name in its own h1.
+    await expect(page.getByRole("heading", { level: 1, name: initialName }).first()).toBeVisible();
     await page.waitForLoadState("networkidle");
+    // The effect picker has its own status line, so each notice is found by its text.
     await page.getByLabel("Tên hồ sơ").fill(updatedName);
     await page.getByRole("button", { name: "Lưu bản nháp" }).click();
-    await expect(page.getByRole("status")).toContainText("Đã lưu nháp", { timeout: 15_000 });
+    await expect(page.getByRole("status").filter({ hasText: "Đã lưu nháp" })).toBeVisible({ timeout: 15_000 });
     await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Đăng thay đổi" }).click();
     await expect(page).toHaveURL(/result=published$/, { timeout: 15_000 });
-    await expect(page.getByRole("status")).toContainText("Đã đăng bản nháp", { timeout: 15_000 });
+    await expect(page.getByRole("status").filter({ hasText: "Đã đăng bản nháp" })).toBeVisible({ timeout: 15_000 });
 
     await page.goto("/");
     await expect(page.getByRole("heading", { name: updatedName })).toBeVisible();
@@ -76,7 +78,7 @@ test.describe("admin content publishing invalidates guest pages", () => {
     await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Hoàn tác lần đăng gần nhất" }).click();
     await expect(page).toHaveURL(/result=undone$/, { timeout: 15_000 });
-    await expect(page.getByRole("status")).toContainText("Đã hoàn tác", { timeout: 15_000 });
+    await expect(page.getByRole("status").filter({ hasText: "Đã hoàn tác" })).toBeVisible({ timeout: 15_000 });
 
     await page.goto("/");
     await expect(page.getByRole("heading", { name: initialName })).toBeVisible();

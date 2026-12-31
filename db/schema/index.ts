@@ -6,3 +6,6 @@ export * from "./media";
 export * from "./exports";
 export * from "./staff";
 export * from "./system";
+export * from "./community";
+
+export * from "./editorial";

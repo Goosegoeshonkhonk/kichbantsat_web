@@ -3,8 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Keep Turbopack scoped to this checkout instead of the unrelated pnpm workspace above it.
   turbopack: { root: process.cwd() },
+  // Let OpenNext select postgres's workerd conditional export for Cloudflare Workers.
+  serverExternalPackages: ["postgres"],
   async headers() {
     return [
+      ...["/admin/:path*", "/nhan-vien/:path*", "/dat-cho/:path*", "/tra-cuu/:path*"].map(source => ({source,headers:[{key:"Cache-Control",value:"private, no-store"}]})),
       {
         source: "/:path*",
         headers: [

@@ -1,0 +1,25 @@
+{
+  "id": "/nhan-vien",
+  "name": "X Kịch Bản Sát · Ca của tôi",
+  "short_name": "Ca của tôi",
+  "lang": "vi",
+  "start_url": "/nhan-vien",
+  "scope": "/nhan-vien",
+  "display": "standalone",
+  "theme_color": "#101216",
+  "background_color": "#101216",
+  "icons": [
+    {
+      "src": "/staff-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/staff-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+import postgres from "postgres";
+import { createHash } from "node:crypto";
+import { listPublicBookingOptions } from "./modules/fixtures";
+
+export type TrialEnv = {
+  HYPERDRIVE: {connectionString:string};
+  TRIAL_RATE: {limit(options:{key:string}):Promise<{success:boolean}>};
+};
+const hash = (s:string) => createHash("sha256").update(s).digest("hex");
+function reply(status:number, data:unknown = {}) {
+  return Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex, nofollow"}});
+}
+export async function trial(request:Request, env:TrialEnv) {
+  const url = new URL(request.url);
+  if (url.protocol !== "https:" || !/^kbs-preview\.[a-z0-9-]+\.workers\.dev$/.test(url.hostname) ||
+      request.headers.get("origin") !== url.origin || request.headers.get("x-kbs-form") !== "trial" ||
+      request.headers.get("content-type") !== "application/json") return reply(403);
+  const length = Number(request.headers.get("content-length"));
+  if (length < 1 || length > 1024) return reply(413);
+  const {success} = await env.TRIAL_RATE.limit({key:request.headers.get("cf-connecting-ip") || "unknown"});
+  if (!success) return reply(429);
+  const b = await request.json().catch(()=>null) as Record<string,unknown>|null;
+  if (!b || typeof b.key !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(b.key) ||
+      !["book","read","cancel"].some(a=>a===b.action)) return reply(400);
+  const code = "TRY-"+hash("code:"+b.key).slice(0,12).toUpperCase();
+  const access = hash("preview:"+b.key);
+  const db = postgres(env.HYPERDRIVE.connectionString,{max:1,prepare:true,connect_timeout:5,fetch_types:false});
+  try {
+    return await db.begin(async t=>{
+      await t`select pg_advisory_xact_lock(hashtextextended(${code},0))`;
+      const [old] = await t`select b.id,b.status,b.slot_id,b.internal_note as recap from public.bookings b
+        join public.booking_access_tokens a on a.booking_id=b.id
+        join public.slots s on s.id=b.slot_id join public.locations l on s.location_id=l.id
+        where b.code=${code} and a.token_hash=${access} and a.expires_at>now()
+        and b.consent_text_version='preview-v1' and s.status='closed' and l.slug like 'demo-%' for update of b`;
+      if (old) {
+        if (b.action === "cancel" && old.status !== "cancelled") {
+          await t`update public.bookings set status='cancelled' where id=${old.id}`;
+          await t`update public.slots set seats_held=0 where id=${old.slot_id} and status='closed'`;
+        }
+        return reply(200,{code,recap:old.recap,cancelled:b.action==="cancel" || old.status==="cancelled"});
+      }
+      if (b.action !== "book") return reply(404);
+      const {slots,scenarios,locations} = await listPublicBookingOptions();
+      const slot = slots.find(s=>s.id===b.slot && s.startAt.toISOString()===b.start);
+      const script = scenarios.find(s=>s.id===slot?.scenarioId);
+      const branch = locations.find(l=>l.id===slot?.locationId);
+      const guide = slot?.guides.find(g=>g.id===b.dm);
+      const n = b.count, match = b.mode!=="group";
+      if (!slot || !script || !branch || !["join","open","group"].some(v=>v===b.mode) ||
+          slot.isMatch !== (b.mode==="join") || (b.dm!==""&&!guide) ||
+          typeof n!=="number" || !Number.isInteger(n) || n<(match?1:script.playersMin) ||
+          n+slot.seatsHeld+(b.mode==="open"?1:0)>slot.seatsMax ||
+          typeof b.npc!=="boolean" || typeof b.costume!=="boolean" ||
+          (b.npc&&!branch.npcAvailable) || (b.costume&&!branch.costumeAvailable)) return reply(422);
+      // Each receipt owns one closed simulation. Never allocate public inventory or enqueue messages.
+      const [created] = await t`insert into public.slots
+        (location_id,scenario_id,start_at,end_at,seats_max,seats_held,status)
+        select l.id,s.id,${slot.startAt.toISOString()}::timestamptz,${slot.endAt.toISOString()}::timestamptz,
+        ${slot.seatsMax},${n},'closed' from public.locations l
+        join public.scenario_locations sl on sl.location_id=l.id join public.scenarios s on s.id=sl.scenario_id
+        where l.active and l.slug=${"demo-"+branch.slug} and s.status='published' and s.slug=${script.slug}
+        and (not ${b.npc}::boolean or l.npc_available) and (not ${b.costume}::boolean or l.costume_available)
+        returning id,scenario_id`;
+      if (!created) return reply(409);
+      const date = new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Ho_Chi_Minh"}).format(slot.startAt);
+      const recap = [script.name,branch.name,date,n+" người",guide?.alias||"Tiệm xếp DM",
+        b.mode==="join"?"Vào kèo":match?"Mở kèo":"Nguyên nhóm",b.npc&&"NPC",b.costume&&"Cổ trang"].filter(Boolean).join(" · ");
+      const [booking] = await t`insert into public.bookings
+        (code,slot_id,scenario_id,name,phone,player_count,is_match,npc_requested,costume_requested,internal_note,consent_at,consent_text_version)
+        values (${code},${created.id},${created.scenario_id},'Khách thử','0000000000',${n},${match},${b.npc},${b.costume},${recap},now(),'preview-v1') returning id`;
+      await t`insert into public.booking_access_tokens (booking_id,token_hash,expires_at) values (${booking.id},${access},now()+interval '24 hours')`;
+      return reply(201,{code,recap,cancelled:false});
+    });
+  } catch (err) {
+    console.error("Trial transaction", (err as {code?:string}).code || "unavailable");
+    return reply(503);
+  } finally { await db.end({timeout:1}) }
+}

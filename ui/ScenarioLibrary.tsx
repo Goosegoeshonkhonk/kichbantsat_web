@@ -19,12 +19,21 @@ function parseFilters(params: SearchParams): ScenarioFilters {
     genre: first(params["chu-de"]),
     duration: duration === "short" || duration === "medium" || duration === "long" ? duration : undefined,
     price: price === "200" || price === "240" || price === "280" ? price : undefined,
-    players: players === "5" || players === "6" ? players : undefined,
+    players: /^(?:[1-9]|1[0-9]|20)$/.test(players) ? players : undefined,
   };
 }
 
-export function ScenarioLibrary({ scenarios, searchParams }: { scenarios: ScenarioCard[]; searchParams: SearchParams }) {
+export function ScenarioLibrary({
+  scenarios,
+  searchParams,
+  shelvesBySlug = {},
+}: {
+  scenarios: ScenarioCard[];
+  searchParams: SearchParams;
+  shelvesBySlug?: Record<string, { key: string; name: string }[]>;
+}) {
   const filters = parseFilters(searchParams);
+  const groups=Array.from({length:20},(_,i)=>i+1).filter(n=>scenarios.some(s=>n>=s.playersMin&&n<=s.playersMax));
   const results = filterScenarios(scenarios, filters);
   const genres = [...new Set(scenarios.flatMap((scenario) => scenario.genres))].sort((a, b) => a.localeCompare(b, "vi"));
   const extraCount = Number(Boolean(filters.duration)) + Number(Boolean(filters.price)) + Number(Boolean(filters.players));
@@ -32,6 +41,7 @@ export function ScenarioLibrary({ scenarios, searchParams }: { scenarios: Scenar
   return (
     <div className={styles.library}>
       <form className={styles.filterForm} action="/kich-ban" method="get">
+        {first(searchParams["co-so"]) && <input type="hidden" name="co-so" value={first(searchParams["co-so"])}/>}
         <div className={styles.toolbar}>
           <label className={styles.search}>
             <span>Tìm trong hồ sơ</span>
@@ -62,7 +72,7 @@ export function ScenarioLibrary({ scenarios, searchParams }: { scenarios: Scenar
               <label>
                 <span>Số người</span>
                 <select defaultValue={filters.players ?? ""} name="nguoi">
-                  <option value="">Mọi nhóm</option><option value="5">5 người</option><option value="6">6 người</option>
+                  <option value="">Mọi nhóm</option>{groups.map(n=><option value={n} key={n}>{n} người</option>)}
                 </select>
               </label>
             </div>
@@ -77,7 +87,7 @@ export function ScenarioLibrary({ scenarios, searchParams }: { scenarios: Scenar
       </div>
 
       {results.length ? (
-        <div className={styles.grid}>{results.map((scenario) => <ScriptCard key={scenario.slug} scenario={scenario} />)}</div>
+        <div className={styles.grid}>{results.map((scenario) => <ScriptCard key={scenario.slug} scenario={scenario} shelves={shelvesBySlug[scenario.slug]} />)}</div>
       ) : (
         <div className={styles.empty}><span className={styles.stamp}>HỒ SƠ TRỐNG</span><h2>Chưa tìm thấy câu chuyện phù hợp</h2><p>Thử đổi chủ đề hoặc nới các bộ lọc để mở thêm hồ sơ.</p></div>
       )}

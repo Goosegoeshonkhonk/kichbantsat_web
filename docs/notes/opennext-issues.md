@@ -18,6 +18,31 @@ OpenNext config binds `NEXT_CACHE_DO_QUEUE` to `DOQueueHandler`. Wrangler `deplo
 
 The local Wrangler dry-run bundles 2,860 KiB gzip. OpenNext build warns that Node.js middleware support on Cloudflare is experimental. The current preview returns `200` for `/api/health` (`db: ok`), `/`, and public content routes, but this does not prove production Cron, queue, custom-domain, or deployment behavior.
 
+The `postgres` package publishes a `workerd` conditional export. Keep it in Next.js `serverExternalPackages` so OpenNext 1.20.20 can select that Workers entry instead of bundling the Node.js implementation. This fixed the missing sibling-module error during server bundling; `pnpm cf:build` completed successfully on 12/12/2026. See [OpenNext's workerd-specific package guidance](https://opennext.js.org/cloudflare/howtos/workerd).
+
 ## JavaScript budget
 
 The Next.js 16.4.6 Turbopack analyzer reports 258.7 KiB for the initial client graph on `/`, with 245.0 KiB attributed to Next.js modules and about 14 KiB to application modules. Direct gzip measurement of scripts referenced by the generated home HTML is 143.0 KiB; the 404 route is 141.6 KiB. The required 100 KiB gate is still unmet. Removing small application dependencies alone cannot close the gap; keep the gate off and get an architecture decision before changing the threshold.
+
+Fresh Cloudflare preview measurement on 12/12 after HTML rewriting: `/` and `/kich-ban` reference no external JavaScript chunks; `/dat-lich` references 10 modern-browser JavaScript files totaling 144.4 KiB gzip (the extra 38.6 KiB `nomodule` polyfill file is ignored by the project's supported browsers). The booking route still exceeds the 100 KiB limit. Do not enable the shared gate until its scope is explicit and the measured target routes satisfy it. Sentry now uses a dynamic import so the SDK is absent when `NEXT_PUBLIC_SENTRY_DSN` is unset; when configured, initialization starts asynchronously before hydration.
+
+### Browser measurement, 12/12/2026
+
+The numbers above estimate script payloads from HTML. Use actual browser transfers for the gate. `lighthouserc.json` audits `/` and `/dat-lich` three times on the local Worker, using the median and the agreed thresholds: performance ≥90, LCP ≤2,500 ms, script transfers ≤102,400 bytes. Reports stay in ignored `.lighthouseci/`; nothing is uploaded publicly. Run with `pnpm dlx @lhci/cli@0.16.1 autorun --config=lighthouserc.json` after starting the production Worker preview on port 8790.
+
+Initial measured baseline (before the font/image/streaming changes):
+
+| Route | Performance | LCP | Script bytes |
+| --- | ---: | ---: | ---: |
+| `/` | 90 | 3,655 | 2,171 |
+| `/dat-lich` | 88 | 3,862 | 156,411 |
+
+The homepage is not literally zero-script: inline streaming code still transfers. The booking measurement currently covers the real empty-availability state because dev has no active facilities. Repeat with representative facilities, slots, and Turnstile before accepting the booking budget. Do not remove interactive booking scripts or weaken the budget to make this audit pass.
+
+### Static illustration sizing
+
+Without an `IMAGES` binding, the OpenNext image endpoint serves the source unchanged. A responsive `srcset` pointing at that endpoint does not by itself reduce transferred image bytes. See [OpenNext image configuration](https://opennext.js.org/cloudflare/howtos/image).
+
+`pnpm media:prepare` now generates four WebP theatre variants from the existing source, keeping its full composition and aspect ratio. The production build runs this step automatically. `ui/StoryTheatre.tsx` serves those static variants directly, so the hero does not depend on a billable image service. Uploaded/scenario imagery still needs verification with its media pipeline and production image configuration.
+
+Fontsource weight entrypoints preserve `unicode-range`; the subset-only entrypoints do not. Use the weight entrypoints in `app/globals.css` so the browser can select character subsets without trying every face as a fallback.

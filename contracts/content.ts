@@ -5,6 +5,7 @@ export type ScenarioCard = {
   lede: string | null;
   badge: string | null;
   coverUrl: string | null;
+  sceneEffect?: string | null;
   coverAlt?: string;
   metaTitle?: string | null;
   metaDescription?: string | null;
@@ -47,4 +48,5 @@ export type HomeData = {
   featured: ScenarioCard | null;
   scenarios: ScenarioCard[];
   venue: Venue;
+  fonts?: import("./fonts").FontPair;
 };

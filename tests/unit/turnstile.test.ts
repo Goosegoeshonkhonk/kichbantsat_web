@@ -20,6 +20,12 @@ describe("Turnstile booking verification", () => {
     await expect(verifyBookingTurnstile({ token: "token", secret: "secret", expectedHostname: "shop.example", fetcher: failedChallenge })).resolves.toBe(false);
   });
 
+  it("rejects incomplete verification results", async () => {
+    for (const result of [{success:true, action:"booking"}, {success:true, hostname:"shop.example"}]) {
+      expect(await verifyBookingTurnstile({token:"token",secret:"test",expectedHostname:"shop.example",fetcher:async()=>Response.json(result)})).toBe(false);
+    }
+  });
+
   it("does not call Cloudflare for an empty or oversized token", async () => {
     const fetcher = vi.fn();
     await expect(verifyBookingTurnstile({ token: "", secret: "secret", expectedHostname: "shop.example", fetcher })).resolves.toBe(false);

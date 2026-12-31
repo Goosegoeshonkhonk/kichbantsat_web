@@ -1,5 +1,5 @@
 import { isNotNull, sql } from "drizzle-orm";
-import { boolean, check, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, integer, jsonb, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { locations } from "./locations";
 
 export const ROLES = ["admin", "page_duty", "gm"] as const;
@@ -33,3 +33,18 @@ export const staffRoles = pgTable(
     check("staff_roles_role_check", sql`${t.role} in ('admin', 'page_duty', 'gm')`),
   ],
 ).enableRLS();
+
+export const staffCalendar = pgTable("staff_calendar", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  roleId: uuid("role_id").notNull().references(() => staffRoles.id, { onDelete: "cascade" }),
+  day: date("day").notNull(),
+  kind: text("kind", { enum: ["free", "duty"] }).notNull(),
+  windows: jsonb("windows").$type<{ from: string; to: string }[]>().notNull(),
+  note: text("note").notNull().default(""),
+  revision: integer("revision").notNull().default(1),
+  editor: uuid("editor").references(() => staff.id, { onDelete: "set null" }),
+}, t => [
+  unique("staff_calendar_day").on(t.roleId,t.day,t.kind),
+  check("staff_calendar_kind", sql`${t.kind} in ('free','duty')`),
+  check("staff_calendar_windows", sql`jsonb_typeof(${t.windows})='array' and jsonb_array_length(${t.windows}) <= 6`),
+]).enableRLS();
