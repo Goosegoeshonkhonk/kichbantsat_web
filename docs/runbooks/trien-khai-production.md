@@ -8,7 +8,25 @@ Mỗi lần merge vào `main` và CI xanh, workflow `.github/workflows/deploy.ym
 3. Build rồi deploy cả hai Worker.
 4. Gọi `/api/health` để chắc bản mới đang chạy.
 
-Workflow không chạy cho tới khi biến repository `PRODUCTION_DEPLOY_ENABLED` bằng `true` (bước 6).
+Workflow không chạy cho tới khi biến repository `PRODUCTION_DEPLOY_ENABLED` bằng `true` (bước 6). Trong lúc workflow còn tắt, deploy từ máy Nova theo mục dưới đây.
+
+## Deploy từ máy Nova
+
+Merge vào `main`, chờ CI xanh, rồi chạy:
+
+```bash
+pnpm deploy:production
+```
+
+Lệnh làm đúng các bước của workflow, trong khoảng hai phút. Trước khi thay đổi web thật, lệnh liệt kê các commit sắp lên và bắt gõ `kichbansat.vn` để xác nhận. Deploy xong, lệnh tự kiểm tra web và in sẵn câu lệnh để quay lại bản trước.
+
+| Thêm vào sau lệnh | Tác dụng |
+|---|---|
+| `--check` | Chạy thử tới trước bước deploy, không thay đổi production |
+| `--migrate` | Áp cả migration mới lên `kbs-prod`. Thiếu tuỳ chọn này mà có migration mới thì lệnh dừng và báo tên |
+| `--yes` | Không hỏi xác nhận |
+
+Lệnh đọc cấu hình từ `.env.kbs-prod.local` và dừng nếu thiếu biến nào. Nó build trong một bản checkout tạm không có `.env.local`. Không deploy thẳng từ thư mục dự án: bản build ở đó đọc database dev, và ngày 30/12/2026 đã đưa một cơ sở demo lên web thật.
 
 Cột "Ai làm" ở các bảng dưới: **Nova** là việc cần quyền quản trị. **Claude** là việc sửa repo: Nova gửi id (không phải bí mật) qua chat là được.
 
