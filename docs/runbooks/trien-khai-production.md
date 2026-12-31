@@ -44,6 +44,8 @@ Cột "Ai làm" ở các bảng dưới: **Nova** là việc cần quyền quả
 | Thay ba id `0000…` trong `env.production` của `wrangler.jsonc` | | Claude |
 | Widget Turnstile cho tên miền thật (và địa chỉ workers.dev nếu chạy trước khi có tên miền) | Dashboard → Turnstile → Add widget | Nova |
 
+Gói Free cho cả tài khoản ghi KV 1.000 lần mỗi ngày, tính lại lúc 7:00 sáng giờ Việt Nam. Hết hạn mức thì khách vẫn xem được web, nhưng deploy sẽ lỗi ở bước ghi cache. Luôn build bằng `pnpm cf:build`, vì lệnh này bỏ cache của DB dev trên máy ra khỏi bản deploy.
+
 Script Hyperdrive che mật khẩu trên màn hình. Nó dùng session pooler (5432) và tắt query cache, giống bản preview.
 
 ## 3. Secret của Worker (Nova, một lần)

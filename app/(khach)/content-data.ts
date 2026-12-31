@@ -6,13 +6,39 @@ import { getPublicContentPage, getPublicFaq, getPublicLocation, getPublicLocatio
 
 const cacheOptions = { revalidate: 86_400, tags: ["content"] };
 
+/** Info pages that open even before anyone writes them, so "no content yet" is worth caching. */
+export const BUILTIN_PAGES: readonly string[] = ["ve-chung-toi", "coc-va-huy"];
+
+class UnknownAddress extends Error {}
+
+/**
+ * Caches a read by slug, except the answer "there is no such thing". Next stores nothing when the
+ * read throws, so bots trying random addresses cannot use up the daily KV writes, one per address.
+ */
+function cachedBySlug<T>(read: (slug: string) => Promise<T | null | undefined>, key: string) {
+  const cached = contentCache(async (slug: string) => {
+    const found = await read(slug);
+    if (!found) throw new UnknownAddress(slug);
+    return found;
+  }, [key], cacheOptions);
+  return async (slug: string) => {
+    try {
+      return await cached(slug);
+    } catch (error) {
+      if (error instanceof UnknownAddress) return null;
+      throw error;
+    }
+  };
+}
+
 const cachedPublicScenarios = contentCache(getPublicScenarios, ["public-scenarios"], cacheOptions);
-const cachedPublicScenario = contentCache(getPublicScenario, ["public-scenario"], cacheOptions);
+const cachedPublicScenario = cachedBySlug(getPublicScenario, "public-scenario");
 const cachedPublicLocations = contentCache(getPublicLocations, ["public-locations"], cacheOptions);
-const cachedPublicLocation = contentCache(getPublicLocation, ["public-location"], cacheOptions);
+const cachedPublicLocation = cachedBySlug(getPublicLocation, "public-location");
 const cachedPublicNews = contentCache(getPublicNews, ["public-news"], cacheOptions);
-const cachedPublicNewsPost = contentCache(getPublicNewsPost, ["public-news-post"], cacheOptions);
-const cachedPublicContentPage = contentCache(getPublicContentPage, ["public-content-page"], cacheOptions);
+const cachedPublicNewsPost = cachedBySlug(getPublicNewsPost, "public-news-post");
+const cachedPublicContentPage = cachedBySlug(getPublicContentPage, "public-content-page");
+const cachedBuiltinPage = contentCache(getPublicContentPage, ["public-builtin-page"], cacheOptions);
 const cachedPublicFaq = contentCache(getPublicFaq, ["public-faq"], cacheOptions);
 
 export function getCachedPublicScenarios() {
@@ -46,7 +72,7 @@ export async function getCachedPublicNewsPost(slug: string) {
 }
 
 export function getCachedPublicContentPage(slug: string) {
-  return cachedPublicContentPage(slug);
+  return BUILTIN_PAGES.includes(slug) ? cachedBuiltinPage(slug) : cachedPublicContentPage(slug);
 }
 
 export function getCachedPublicFaq() {
