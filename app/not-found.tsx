@@ -1,21 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import styles from "@/ui/home.module.css";
 
 export const metadata: Metadata = { title: "Không tìm thấy trang" };
 
-// Every unknown address, including guest pages later milestones will build (Global Constraint: Vietnamese only).
+// Every unknown address, including a scenario, location or news post that is no longer published
+// (Global Constraint: Vietnamese only). It renders outside the guest layout, so it brings its own surface.
 export default function NotFound() {
   return (
-    <div className="surface-night" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24 }}>
-      <main className={`${styles.letter} surface-paper`} style={{ width: "min(100%, 520px)", transform: "none" }}>
+    <div className="surface-night" style={{ minHeight: "100dvh", display: "grid", alignItems: "center" }}>
+      <main className="nightPage">
         <h1>Không tìm thấy trang</h1>
         <p>Trang bạn mở không có hoặc chưa được làm xong. Bạn quay về trang chủ để chọn kịch bản nhé.</p>
-        <div className={styles.actions}>
-          <Link href="/" className={styles.primary}>
-            Về trang chủ
-          </Link>
-        </div>
+        <Link href="/" className="redLink">
+          Về trang chủ
+        </Link>
       </main>
     </div>
   );

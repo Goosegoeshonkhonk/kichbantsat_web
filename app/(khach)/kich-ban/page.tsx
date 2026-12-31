@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import { getCachedPublicScenarios } from "../content-data";
 import { ScenarioLibrary } from "@/ui/ScenarioLibrary";
+import { orderByShelf } from "@/ui/filter-scenarios";
 import styles from "@/ui/library.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,7 +47,7 @@ export default async function ScenarioLibraryPage({ searchParams }: PageProps<"/
           </Link>
         ))}
       </nav>
-      <ScenarioLibrary scenarios={scenarios} searchParams={params} shelvesBySlug={shelvesBySlug} />
+      <ScenarioLibrary scenarios={orderByShelf(scenarios, collections)} searchParams={params} shelvesBySlug={shelvesBySlug} />
       {!selected && <FacebookArchive exclude={scenarios.map(c=>c.name)}/>}
     </main>
   );

@@ -5,10 +5,12 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { formatGathering } from "@/ui/format";
 import { ScriptCard } from "@/ui/ScriptCard";
 import { listPublicLocationSchedule } from "@/modules/booking";
 import { getCachedPublicLocation } from "../../content-data";
+import GuestLoading from "../../GuestLoading";
 import styles from "@/ui/location-pages.module.css";
 
 type Props = PageProps<"/co-so/[slug]">;
@@ -31,8 +33,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function LocationDetailPage({ params }: Props) {
   await io();
   const { slug } = await params;
-  const [location, schedule] = await Promise.all([getCachedPublicLocation(slug), listPublicLocationSchedule(slug)]);
+  const location = await getCachedPublicLocation(slug);
   if (!location) notFound();
+  return (
+    <Suspense fallback={<GuestLoading />}>
+      <LocationDetail location={location} slug={slug} />
+    </Suspense>
+  );
+}
+
+type Location = NonNullable<Awaited<ReturnType<typeof getCachedPublicLocation>>>;
+
+async function LocationDetail({ location, slug }: { location: Location; slug: string }) {
+  const schedule = await listPublicLocationSchedule(slug);
 
   return (
     <main className={styles.page}>

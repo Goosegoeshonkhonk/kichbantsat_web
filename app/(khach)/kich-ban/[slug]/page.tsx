@@ -4,8 +4,10 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { Scene } from "@/ui/Scene";
 import { Guides, MatchBoard } from "../../Boards";
+import GuestLoading from "../../GuestLoading";
 import { discover } from "../../discovery";
 import { formatDuration, formatPlayers, formatVnd } from "@/ui/format";
 import { getCachedPublicScenario } from "../../content-data";
@@ -29,10 +31,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ScenarioDetailPage({ params }: Props) {
   await io();
   const { slug } = await params;
-  const [scenario, { city, ranking }, chart] = await Promise.all([
-    getCachedPublicScenario(slug), discover(), chinaRanking("month"),
-  ]);
+  const scenario = await getCachedPublicScenario(slug);
   if (!scenario) notFound();
+  return (
+    <Suspense fallback={<GuestLoading />}>
+      <ScenarioDetail scenario={scenario} slug={slug} />
+    </Suspense>
+  );
+}
+
+type Scenario = NonNullable<Awaited<ReturnType<typeof getCachedPublicScenario>>>;
+
+async function ScenarioDetail({ scenario, slug }: { scenario: Scenario; slug: string }) {
+  const [{ city, ranking }, chart] = await Promise.all([discover(), chinaRanking("month")]);
   const chinaRank = chart?.rows.find((row) => row.slug === slug)?.rank;
   const locations = scenario.locations.filter((l) => !city || l.city === city);
   const rank = ranking.findIndex((r) => r.slug === slug) + 1;

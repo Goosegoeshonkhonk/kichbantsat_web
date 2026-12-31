@@ -30,3 +30,11 @@ export function filterScenarios(scenarios: ScenarioCard[], filters: ScenarioFilt
     return true;
   });
 }
+
+/** Collection scripts first, shelf by shelf in the given order, then every other script in its old order. */
+export function orderByShelf(scenarios: ScenarioCard[], shelves: { items: { slug: string }[] }[]): ScenarioCard[] {
+  const rank = new Map<string, number>();
+  for (const { slug } of shelves.flatMap((shelf) => shelf.items)) if (!rank.has(slug)) rank.set(slug, rank.size);
+  const position = (scenario: ScenarioCard) => rank.get(scenario.slug) ?? rank.size;
+  return scenarios.toSorted((a, b) => position(a) - position(b));
+}

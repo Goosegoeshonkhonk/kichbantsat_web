@@ -31,12 +31,18 @@ export function getCachedPublicLocation(slug: string) {
   return cachedPublicLocation(slug);
 }
 
-export function getCachedPublicNews() {
-  return cachedPublicNews();
+// unstable_cache stores JSON: a cache hit returns publishedAt as a string, although its type still says Date.
+function withPublishDate<T extends { publishedAt: Date | null }>(post: T): T {
+  return { ...post, publishedAt: post.publishedAt && new Date(post.publishedAt) };
 }
 
-export function getCachedPublicNewsPost(slug: string) {
-  return cachedPublicNewsPost(slug);
+export async function getCachedPublicNews() {
+  return (await cachedPublicNews()).map(withPublishDate);
+}
+
+export async function getCachedPublicNewsPost(slug: string) {
+  const post = await cachedPublicNewsPost(slug);
+  return post && withPublishDate(post);
 }
 
 export function getCachedPublicContentPage(slug: string) {

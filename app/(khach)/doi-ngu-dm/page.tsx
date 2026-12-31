@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { io } from "next/cache";
 import { publicPage } from "@/lib/seo";
 import { Guides } from "../Boards";
+import GuestLoading from "../GuestLoading";
 import { discover } from "../discovery";
 import { communityIndex } from "@/modules/booking";
 export async function generateMetadata() {
@@ -13,7 +15,15 @@ export async function generateMetadata() {
   );
   return (await communityIndex())["doi-ngu-dm"] ? metadata : { ...metadata, robots: { index: false } };
 }
-export default async function Page({ searchParams }: PageProps<"/doi-ngu-dm">) {
+export default function Page(props: PageProps<"/doi-ngu-dm">) {
+  return (
+    <Suspense fallback={<GuestLoading />}>
+      <GuideList {...props} />
+    </Suspense>
+  );
+}
+
+async function GuideList({ searchParams }: PageProps<"/doi-ngu-dm">) {
   await io();
   const branch = (await searchParams)["co-so"];
   const { branches, selected } = await discover(typeof branch === "string" ? branch : undefined);
