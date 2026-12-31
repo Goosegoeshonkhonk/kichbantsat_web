@@ -38,7 +38,6 @@ export function BookingForm(
     );
   return (
     <div data-booking>
-      <script src="/booking-thumbs.js" defer />
       <noscript>
         Vui lòng bật JavaScript để xem lịch và xác minh yêu cầu. Bạn cũng có thể nhắn tiệm qua Facebook.
       </noscript>
