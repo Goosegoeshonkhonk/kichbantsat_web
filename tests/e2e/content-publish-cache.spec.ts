@@ -54,7 +54,8 @@ test.describe("admin content publishing invalidates guest pages", () => {
     await page.getByLabel("Username hoặc email").fill(email!);
     await page.getByLabel("Mật khẩu").fill(password!);
     await page.getByRole("button", { name: "Đăng nhập" }).click();
-    await expect(page).toHaveURL(/\/nhan-vien$/);
+    // The suite's first sign-in: from a CI runner to the dev database it can take longer than the default 5 s.
+    await expect(page).toHaveURL(/\/nhan-vien$/, { timeout: 15_000 });
 
     await page.goto(`/admin/noi-dung/scenario/${scenarioId}`);
     // The editor title comes first; the admin-only preview below repeats the name in its own h1.
