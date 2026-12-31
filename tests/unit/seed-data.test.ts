@@ -33,7 +33,7 @@ describe("seed data from the prototype", () => {
       expect(s.playersMin).toBeLessThanOrEqual(s.playersMax);
       expect(s.durationMin).toBeLessThanOrEqual(s.durationMax);
       expect(s.difficulty).toBeGreaterThanOrEqual(1);
-      expect(s.difficulty).toBeLessThanOrEqual(5);
+      expect(s.difficulty).toBeLessThanOrEqual(7);
       expect(s.horror ?? 0).toBeLessThanOrEqual(5);
     }
   });

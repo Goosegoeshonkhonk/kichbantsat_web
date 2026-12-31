@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { experience, recommend } from "@/modules/content";
 import { Scene } from "@/ui/Scene";
-import { formatDuration, formatPlayers, formatVnd } from "@/ui/format";
+import { formatDifficulty, formatDuration, formatPlayers, formatVnd } from "@/ui/format";
 import { discover } from "../discovery";
 
 export const metadata = { title: "Gợi ý kịch bản", robots: { index: false } };
@@ -164,7 +164,7 @@ export default async function Advisor({ searchParams }: PageProps<"/tu-van">) {
                     {night && "Sau 20 giờ " + formatVnd(c.priceNight)}
                   </p>
                   <p>
-                    Độ khó {c.difficulty}/5 · Kinh dị {c.horror}/5{c.ageMin ? " · " + c.ageMin + "+" : ""}
+                    Độ khó {formatDifficulty(c.difficulty)} · Kinh dị {c.horror}/5{c.ageMin ? " · " + c.ageMin + "+" : ""}
                   </p>
                   <Link className="paperLink" href={"/kich-ban/" + c.slug}>
                     <span className="readCase"><BookIcon/> Đọc hồ sơ</span>

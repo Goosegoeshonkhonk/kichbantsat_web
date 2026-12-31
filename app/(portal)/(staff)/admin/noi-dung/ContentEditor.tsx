@@ -103,7 +103,7 @@ export function ContentEditor(props: Props) {
             <textarea className={paper.inlineField+" "+paper.lede} aria-label="Mô tả ngắn" placeholder="Mô tả ngắn" name="lede" rows={3} defaultValue={String(payload.lede||"")}/>
             <div className={paper.editFacts}>
 <TextField name="ageMin" label="Độ tuổi tối thiểu" value={payload.ageMin} type="number" />
-<TextField name="difficulty" label="Độ khó (1–5)" value={payload.difficulty} type="number" />
+<TextField name="difficulty" label="Độ khó (1–7 sao)" value={payload.difficulty} type="number" />
 <TextField name="horror" label="Mức kinh dị (0–5)" value={payload.horror} type="number" />
 <TextField name="playersMin" label="Số người tối thiểu" value={payload.playersMin} type="number" />
 <TextField name="playersMax" label="Số người tối đa" value={payload.playersMax} type="number" />

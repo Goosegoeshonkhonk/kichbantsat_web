@@ -9,7 +9,7 @@ import { Scene } from "@/ui/Scene";
 import { Guides, MatchBoard } from "../../Boards";
 import GuestLoading from "../../GuestLoading";
 import { discover } from "../../discovery";
-import { formatDuration, formatPlayers, formatVnd } from "@/ui/format";
+import { formatDifficulty, formatDuration, formatPlayers, formatVnd } from "@/ui/format";
 import { getCachedPublicScenario } from "../../content-data";
 import styles from "@/ui/scenario-detail.module.css";
 
@@ -90,7 +90,7 @@ async function ScenarioDetail({ scenario, slug }: { scenario: Scenario; slug: st
             )}
             <div>
               <dt>Độ khó</dt>
-              <dd>{scenario.lede?.includes("6 sao") ? "6 sao" : scenario.difficulty+"/5"}</dd>
+              <dd>{formatDifficulty(scenario.difficulty)}</dd>
             </div>
             {scenario.horror > 0 && <div>
               <dt>Mức kinh dị</dt>

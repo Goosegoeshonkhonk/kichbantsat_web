@@ -203,6 +203,13 @@ Ruling: of the team's feedback on the roleplay prototype, Codex had already ship
 Ruling: collection tags get one hue each, Mới ra blue, Dễ nhập môn green, Đang hot a brushed-metal glass capsule with a red dot, on the stage title and on script cards (home and library) — the old white rotated stamp and the prototype's mint, red and lavender were too alike to tell apart — cost if wrong: one CSS block and ui/CollectionTag.tsx to change.
 Ruling: until the final leaderboard, the preview site (and only it, by its hostname) fills an empty leaderboard with fixed sample figures marked "Số liệu minh hoạ", each filter with its own leader; real rows win as soon as any finished session exists, production never shows the sample — cost if wrong: the team reviews made-up numbers on dev, which the note says.
 
+## 31/12/2026 · Thang độ khó 7 sao
+
+Fixed: the site showed difficulty out of 5, while the shop rates it out of 7, so every script looked harder than it is. Checked against all 55 posters in the shop's public album "Review Nội Dung Kịch Bản" on 31/12: 30 of the 35 published scripts already held the poster's number of stars, so only the scale was wrong. Horror stays out of 5, as on the posters (unit and integration difficulty-scale.test.ts, e2e home-updates.spec.ts RED → GREEN).
+Ruling: migration 0041 widens the database limit to 7 and gives Lý Luận Hư Cấu its six stars, which the page used to read out of its lede — cost if wrong: narrowing the limit again needs a migration that lowers that script first.
+Ruling: stars stay whole numbers. Two posters show four and a half (Thông báo tìm người, Ngôi Nhà Ngọt Ngào); both stay at 4 — cost if wrong: a column type change for two scripts.
+Open, for the shop to decide, because the site's numbers came from another menu: Yandere 3 is 4 stars on its poster and 5 on the site; horror differs for nine scripts, and Cổ Thụ Ngân Nga's poster mentions horror without stars; Tần Số Cuối has no poster in the album.
+
 ## 31/12/2026 · Giảm ghi KV
 
 On 30/12 the account passed Workers KV's 1,000 free writes a day. Measured causes: 18 deploys of about 47 entries each, a catalogue cached for 60 seconds, and one stored "not found" per unknown address (84 of the live build's 173 entries).

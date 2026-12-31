@@ -56,3 +56,10 @@ test("script tickets stay readable in two columns on the narrowest phone",async 
   expect(second).toBe(first);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("a script page rates difficulty out of seven stars, like the shop's posters", async ({ page }) => {
+  for (const [slug, stars] of [["nien-luan", "5/7"], ["ly-luan-hu-cau", "6/7"]]) {
+    await page.goto(`/kich-ban/${slug}`);
+    await expect(page.locator("dt", { hasText: "Độ khó" }).locator("xpath=following-sibling::dd")).toHaveText(stars);
+  }
+});
