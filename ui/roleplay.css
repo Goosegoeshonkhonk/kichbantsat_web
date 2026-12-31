@@ -1108,7 +1108,8 @@
  .slideNav {position:absolute;bottom:16px;left:20px}
 }
 .readCase {display:inline-flex;gap:10px;align-items:center}
-@media(max-width:700px){.tickets.posterWall {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+.tickets.posterWall {row-gap:36px}
+@media(max-width:700px){.tickets.posterWall {grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px}}
 .advisor input:out-of-range+small {color:#ff9583}
 [aria-busy=true] .rankControls {opacity:.65}
 .podium {gap:clamp(8px,1.25vw,20px);list-style:none;padding:0}

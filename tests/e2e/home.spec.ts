@@ -44,7 +44,7 @@ test("home page lists the published scenarios from the database", async ({ page 
   expect(await page.getByTestId("script-card").first().locator("a").first().evaluate((el) => getComputedStyle(el).display)).toBe("grid");
 
   const nienLuan = page.getByTestId("script-card").filter({ hasText: "Niên Luân" });
-  await expect(nienLuan.locator(".caseRibbon")).toHaveCount(1);
+  await expect(nienLuan.locator("[data-tone]")).toHaveCount(1);
   await expect(nienLuan).toContainText("229.000đ");
   await expect(nienLuan.getByRole("link", { name: /Đọc hồ sơ/ })).toHaveAttribute("href", "/kich-ban/nien-luan");
 
