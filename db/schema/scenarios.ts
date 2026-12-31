@@ -44,7 +44,7 @@ export const scenarios = pgTable(
     check("scenarios_players_check", sql`${t.playersMin} >= 1 and ${t.playersMin} <= ${t.playersMax}`),
     check("scenarios_duration_check", sql`${t.durationMin} > 0 and ${t.durationMin} <= ${t.durationMax}`),
     check("scenarios_price_check", sql`${t.priceDay} >= 0 and ${t.priceNight} >= 0 and ${t.gmRate} >= 0`),
-    check("scenarios_difficulty_check", sql`${t.difficulty} between 1 and 5`),
+    check("scenarios_difficulty_check", sql`${t.difficulty} between 1 and 7`),
     check("scenarios_horror_check", sql`${t.horror} between 0 and 5`),
   ],
 ).enableRLS();
