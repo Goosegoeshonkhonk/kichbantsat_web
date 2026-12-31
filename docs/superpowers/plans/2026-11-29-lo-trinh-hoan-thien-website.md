@@ -16,7 +16,21 @@
 
 ---
 
-## Tiến độ (cập nhật 12/12/2026)
+## Tiến độ (cập nhật 31/12/2026)
+
+**Đã xong code M0–M7, đang ở M8 · Ra mắt.** Các gạch đầu dòng từ M0 trở xuống là nhật ký đến 12/12, giữ lại để đối chiếu; chỗ nào khác với bảng này thì theo bảng này.
+
+| Phần | Trạng thái ngày 31/12/2026 |
+|---|---|
+| Code | [PR nhập vai](https://github.com/Goosegoeshonkhonk/kichbantsat_web/pull/6) đã vào `main` |
+| Production | Chạy tại [kichbansat.vn](https://kichbansat.vn), deploy bằng tay. `/api/health` báo database tốt và Cron có chạy. Chi tiết: [nhật ký production](../../notes/kichbansat-production.md) |
+| Deploy qua GitHub | Chưa bật. Environment `production` còn thiếu 4 secret, biến `SUPABASE_ANON_KEY`, biến `TURNSTILE_SITE_KEY` và người duyệt |
+| Backup hằng đêm | **Chưa bật.** Cần R2, environment `backup` và biến `BACKUP_ENABLED` theo [runbook](../../runbooks/khoi-phuc-backup.md) |
+| Nội dung | 35 hồ sơ kịch bản và 5 cơ sở đã đăng. Chưa có ca mở bán, địa chỉ cơ sở, hỏi đáp, trang Cọc và huỷ, tin tức, hồ sơ DM |
+| Còn chờ quyết định | Q-2: khách huỷ trong vòng 1 ngày thì xử lý cọc thế nào |
+| Chưa kiểm tra trên production | Nhân viên xác nhận cọc rồi xuất ca, ghim "Ca của tôi" trên iPhone và Android, Lighthouse, hàng đợi làm mới cache |
+
+### Nhật ký đến 12/12/2026
 
 - **M0 xong.** Repo trên GitHub (`Goosegoeshonkhonk/kichbantsat_web`, public); dự án chuyển sang `~/Code/Kichbantsat_web` vì Documents đồng bộ iCloud làm hỏng `node_modules`.
 - **M1 (Đợt 0):** Task 1–10 xong; phần lõi Task 11–12 đã có trong repo. Lượt kiểm tra gần nhất: production build, lint, 179 unit test; full E2E sau lần sửa fixture chưa được chạy lại. OpenNext/Workers đã cấu hình local; `pnpm cf:build` thành công và preview local kết nối Supabase dev (`/api/health` báo `db: ok`). Local Cron `scheduled()` → service binding → `/api/cron/tick` trả `outcome: ok`; heartbeat cập nhật, request thiếu token vào Cron/revalidate bị từ chối 401, revalidate có token local trả 200. Do Cache Components chưa được OpenNext hỗ trợ đầy đủ, cache nội dung dùng `unstable_cache` 24 giờ + tag `content`, vẫn làm mới ngay khi publish. Wrangler được xác thực thành công ở lượt follow-up 12/12. Tài khoản đang ở Workers Free; inventory hiện cho thấy chưa có D1/Hyperdrive và R2 chưa bật. Còn cảnh báo Node.js middleware experimental và hàng đợi Durable Object không chạy trong local preview. Ngân sách JS 100 KiB gzip vẫn chưa đạt.
