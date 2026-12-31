@@ -7,18 +7,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { renderContentBlocks } from "@/ui/ContentBlocks";
 import styles from "@/ui/publication.module.css";
-import { getCachedPublicContentPage } from "../content-data";
+import { BUILTIN_PAGES, getCachedPublicContentPage } from "../content-data";
 
-const BUILTIN_SLUGS = ["ve-chung-toi", "coc-va-huy"] as const;
 type Props = PageProps<"/[info]">;
 
-export async function generateStaticParams() { return BUILTIN_SLUGS.map((info) => ({ info })); }
+export async function generateStaticParams() { return BUILTIN_PAGES.map((info) => ({ info })); }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await io();
   const { info } = await params;
   const page = await getCachedPublicContentPage(info);
-  if (!page && !BUILTIN_SLUGS.includes(info as (typeof BUILTIN_SLUGS)[number])) return { title: "Không tìm thấy trang" };
+  if (!page && !BUILTIN_PAGES.includes(info)) return { title: "Không tìm thấy trang" };
   return page ? publicPage(`/${info}`, page.metaTitle || page.title, page.metaDescription || page.description)
     : { title: info === "ve-chung-toi" ? "Về Kịch Bản Sát" : "Thông tin đặt chỗ", robots: { index: false } };
 }
@@ -27,7 +26,7 @@ export default async function InfoPage({ params }: Props) {
   await io();
   const { info } = await params;
   const page = await getCachedPublicContentPage(info);
-  if (!page && !BUILTIN_SLUGS.includes(info as (typeof BUILTIN_SLUGS)[number])) notFound();
+  if (!page && !BUILTIN_PAGES.includes(info)) notFound();
   return <main className={styles.page}>
     <nav className={styles.breadcrumb} aria-label="Đường dẫn"><Link href="/">Trang chủ</Link><span aria-hidden="true">/</span><span>{page?.title ?? (info === "ve-chung-toi" ? "Về chúng tôi" : "Cọc và huỷ")}</span></nav>
     <p className={styles.eyebrow}>KỊCH BẢN SÁT</p>

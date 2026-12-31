@@ -7,9 +7,12 @@ import { rankingOrPreview } from "./preview-ranking";
 import { unstable_cache } from "next/cache";
 import { isPreviewSiteUrl } from "@/lib/preview-site";
 
-// Only public catalog and ranking data. Availability is queried separately.
+// Only public catalog and ranking data. Availability is queried separately. Every refresh is a KV
+// write (1,000 a day on the free plan), so the hour is for what changes by itself: a shelf entry
+// reaching its start or end, and the ranking. Edits expire it at once: "content" when content is
+// published, "catalog" from Bộ sưu tập & DM.
 const catalog = isPreviewSiteUrl() ? discoveryData : unstable_cache(discoveryData, ["city-catalog-v1"], {
-  revalidate: 60, tags: ["content"],
+  revalidate: 3_600, tags: ["content", "catalog"],
 });
 
 export const discover = cache(async (branch?: string) => {

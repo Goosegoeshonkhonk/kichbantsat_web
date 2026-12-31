@@ -3,6 +3,7 @@ import { access, readdir, readFile, rename, stat, writeFile } from "node:fs/prom
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import dotenv from "dotenv";
+import { dropCachedReads } from "./drop-cached-reads.mjs";
 
 // Keep private values available to Next during prerendering, but do not ship them
 // inside OpenNext's generated Worker environment module.
@@ -99,10 +100,12 @@ if (result.error) {
 }
 
 try {
+  const dropped = await dropCachedReads(path.resolve(".open-next"));
+  console.info(`Left ${dropped} cached database reads from this machine out of the deploy.`);
   await sanitizeGeneratedEnvironment();
   await assertNoPrivateValuesInArtifacts();
 } catch (error) {
-  console.error("Cloudflare artifact security check failed:", error.message);
+  console.error("Cloudflare artifact check failed:", error.message);
   process.exitCode = 1;
 }
 

@@ -1,5 +1,5 @@
 import { CITY_OPTIONS } from "@/contracts/city";
-import { io, revalidatePath } from "next/cache";
+import { io, revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/require-role";
 import { isPreviewSiteUrl } from "@/lib/preview-site";
@@ -16,6 +16,8 @@ async function save(data: FormData) {
     favorite: data.has("favorite"),
     remove: data.has("remove"),
   });
+  // Collections and the ranking on guest pages come from the cached city catalogue.
+  if (ok) revalidateTag("catalog", { expire: 0 });
   revalidatePath(path);
   redirect(path + (ok ? "?saved=1" : "?error=1"));
 }
