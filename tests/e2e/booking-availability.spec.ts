@@ -12,7 +12,7 @@ test("booking page guides guests when no location is open", async ({ page }) => 
     return;
   }
 
-  await expect(page.getByRole("heading", { name: "Đặt lịch vào vai" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Đặt lịch", exact: true })).toBeVisible();
   await expect(page.locator('select[name="locationId"]')).toBeVisible();
 });
 

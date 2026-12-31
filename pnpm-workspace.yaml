@@ -22,5 +22,10 @@ minimumReleaseAgeExclude:
 
 # cross-spawn < 7.1.1 has command and argument injection advisories (Windows only), pulled in
 # through eslint. Pinning the patched release keeps `pnpm audit --audit-level high` clean in CI.
+# js-yaml (eslint, gray-matter) and ws (wrangler's miniflare) got denial-of-service advisories in
+# December 2026; the patched releases stay on the same major line, so only the minimum moves.
 overrides:
   cross-spawn: ^7.1.1
+  js-yaml@3: ^3.15.3
+  js-yaml@4: ^4.3.3
+  ws@8: ^8.23.4

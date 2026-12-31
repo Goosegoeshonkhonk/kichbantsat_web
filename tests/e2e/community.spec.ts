@@ -13,17 +13,20 @@ test("match tickets keep their script, aspect ratio and seats on mobile", async 
   ).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   const cards = page.locator(".ticket");
+  // "Sắp đủ" orders by seats not yet confirmed; a full group stays listed without a join link.
   let previous = 0;
   for (const card of await cards.all()) {
     await expect(card.locator("h3")).toHaveText(/\S/);
     await expect(card.locator("img")).toHaveCSS("object-fit", "cover");
-    const missing = Number((await card.locator(".stub").innerText()).match(/Thiếu (\d+) người/)?.[1]);
-    expect(missing).toBeGreaterThan(0);
+    const [, confirmed, max] = (await card.locator(".stub").innerText()).match(/(\d+)\/(\d+) đã xác nhận/) ?? [];
+    const missing = Number(max) - Number(confirmed);
+    expect(missing).toBeGreaterThanOrEqual(0);
     expect(missing).toBeGreaterThanOrEqual(previous);
     previous = missing;
   }
-  if (await cards.count()) {
-    const first = cards.first();
+  const joinable = cards.filter({ has: page.locator(".stub a") });
+  if (await joinable.count()) {
+    const first = joinable.first();
     const title = await first.locator("h3").innerText();
     const href = await first.locator(".stub a").getAttribute("href");
     const slot = new URL(href!, page.url()).searchParams.get("slot")!;
@@ -53,14 +56,20 @@ test("DM booking preserves the selected profile and script", async ({ page }) =>
 test("advisor respects time limits and can restart on a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
-  await page.getByRole("link", { name: /Chọn giúp mình/ }).click();
+  await page.getByRole("link", { name: /Gợi ý kịch bản/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Gợi ý kịch bản" })).toBeVisible();
   await page.getByLabel("0–2").check();
-  await page.locator('[name="phut"]').fill("1");
+  // The time field starts at the shortest script, so a guest cannot ask for a session no script fits.
+  const minutes = page.locator('[name="phut"]');
+  const shortest = Number(await minutes.getAttribute("min"));
+  await minutes.fill(String(shortest - 1));
+  expect(await minutes.evaluate((el: HTMLInputElement) => el.validity.rangeUnderflow)).toBe(true);
+  await minutes.fill(String(shortest));
   await page.getByRole("button", { name: /Xem gợi ý/ }).click();
-  await expect(page.getByText("Chưa có hồ sơ phù hợp")).toBeVisible();
+  await expect(page.locator("#goi-y")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.getByRole("link", { name: "Chọn lại" }).click();
-  await expect(page.locator('[name="phut"]')).toHaveValue("");
+  await expect(minutes).toHaveValue("");
   await page.getByRole("button", { name: /Xem gợi ý/ }).click();
   await expect(page.locator("#goi-y")).toBeVisible();
   expect(await page.locator("#goi-y .ticket").count()).toBeLessThanOrEqual(3);

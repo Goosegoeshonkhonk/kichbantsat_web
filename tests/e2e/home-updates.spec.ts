@@ -7,9 +7,16 @@ test("about, straight poster and ranking criteria on mobile",async ({page})=>{
   await expect(page.getByRole("heading",{name:"Người dẫn chuyện"})).toHaveCount(0);
   const card=page.getByTestId("script-card").first();
   await expect(card.locator("a").first()).toHaveCSS("transform","none");
-  await expect(card.locator("a").first()).toHaveCSS("border-top-width","1px");
-  await expect(card.locator("img")).toHaveCSS("object-fit","cover");
+  // The poster wall frames each cover with a thin line on the scene.
+  await expect(card.locator(".scene").first()).toHaveCSS("outline-width","1px");
+  // Menu covers keep their own proportions inside the poster frame.
+  await expect(card.locator("img")).toHaveCSS("object-fit","contain");
   const tabs=page.getByRole("navigation",{name:"Xếp hạng theo"});
+  // Without finished sessions the home page shows the classic chart in place of the criteria tabs.
+  if (!(await tabs.count())) {
+    await expect(page.getByRole("region",{name:"Kịch bản kinh điển"})).toBeVisible();
+    await page.goto("/bang-xep-hang");
+  }
   await tabs.getByText("Lượt người chơi").click();
   await expect(tabs.getByText("Lượt người chơi")).toHaveAttribute("aria-current","true");
   // With this month's leaders the tab stays on the home page and "Xem theo kỳ" opens the period view;

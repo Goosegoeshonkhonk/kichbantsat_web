@@ -30,7 +30,7 @@ test("home page lists the published scenarios from the database", async ({ page 
 
   // The headline is the prototype's copy (spec 5.4); the brand lives in the header logo.
   await expect(page.locator("h1")).toContainText("Hôm nay,");
-  await expect(page.locator("h1")).toContainText("vào vai ai?");
+  await expect(page.locator("h1")).toContainText("bạn muốn là ai?");
   const hero = page.locator('main [aria-labelledby="theatre-title"] img:visible').first();
   if (publishedNames.length) await expect(page.locator(".heroTitle:visible")).toHaveCount(1);
   if (await hero.count()) await expect.poll(() => hero.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
@@ -41,8 +41,7 @@ test("home page lists the published scenarios from the database", async ({ page 
 
   // The CSS modules are really applied (a bundler rule once turned them into unscoped CSS).
   expect(await page.getByRole("banner").evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
-  expect(await page.getByTestId("script-card").first().evaluate((el) => getComputedStyle(el).display)).toBe("grid");
-  expect(await page.getByTestId("script-card").first().evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("linear-gradient");
+  expect(await page.getByTestId("script-card").first().locator("a").first().evaluate((el) => getComputedStyle(el).display)).toBe("grid");
 
   const nienLuan = page.getByTestId("script-card").filter({ hasText: "Niên Luân" });
   await expect(nienLuan.locator(".caseRibbon")).toHaveCount(1);

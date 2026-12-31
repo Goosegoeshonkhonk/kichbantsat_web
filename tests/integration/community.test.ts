@@ -262,21 +262,27 @@ describe.skipIf(!process.env.DATABASE_URL)("public matches, DM and reviews", () 
     if (!result.ok) throw Error(result.reason);
     const [booking] = await withService((tx) => tx.select().from(bookings).where(eq(bookings.code, result.code)));
     expect(booking).toMatchObject({ isMatch: true, requestedDmId: staffId, firstTime: true });
-    expect(await resolveBookingContact(booking.id, staffId, "confirm")).toBe(false);
+    // Staff confirm a match guest once they reach them, before the group reaches the script's
+    // minimum; only exporting the session still waits for enough players.
+    expect(await resolveBookingContact(booking.id, staffId, "confirm")).toBe(true);
     expect(
       (await updateSlotAssignments({ slotId, scenarioId, roomId: randomUUID(), guideId: randomUUID() }, staffId)).ok,
     ).toBe(false);
     const slot = (await listPublicBookingOptions()).slots.find((s) => s.id === slotId);
     expect(slot?.isMatch).toBe(true);
     expect(JSON.stringify(slot)).not.toContain(staffId);
-    expect((await createPublicBooking({ ...request, mode: "join", playerCount: 1 }, key())).ok).toBe(false);
+    expect((await createPublicBooking({ ...request, dm: undefined, mode: "join", playerCount: 1 }, key())).ok).toBe(false);
+    // A joiner plays with the DM the group already has and cannot pick one.
+    expect(await createPublicBooking({ ...request, phone: "0910000003", mode: "join", playerCount: 1 }, key()))
+      .toMatchObject({ ok: false, reason: "invalid" });
     const winners = await Promise.all(
       ["0910000001", "0910000002"].map((phone) =>
-        createPublicBooking({ ...request, phone, mode: "join", playerCount: 1 }, key()),
+        createPublicBooking({ ...request, dm: undefined, phone, mode: "join", playerCount: 1 }, key()),
       ),
     );
     expect(winners.filter((w) => w.ok)).toHaveLength(1);
-    expect(await resolveBookingContact(booking.id, staffId, "confirm")).toBe(true);
+    // Already confirmed above: a second confirm changes nothing.
+    expect(await resolveBookingContact(booking.id, staffId, "confirm")).toBe(false);
     const input = { stars: 5, body: "Một buổi rất vui", dmStars: 4, dmBody: "Hướng dẫn tận tình", consent: "on" };
     expect(await submitReview(result.code, result.token, input)).toBe(false);
     await withService(async (tx) => {
