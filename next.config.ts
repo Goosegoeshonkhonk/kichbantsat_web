@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   turbopack: { root: process.cwd() },
   // Let OpenNext select postgres's workerd conditional export for Cloudflare Workers.
   serverExternalPackages: ["postgres"],
+  // Always put the title and share image in <head>. By default only known crawlers get that, but guests
+  // and crawlers share one stored copy of a page (lib/page-cache.ts).
+  htmlLimitedBots: /.*/,
   async headers() {
     return [
       ...["/admin/:path*", "/nhan-vien/:path*", "/dat-cho/:path*", "/tra-cuu/:path*"].map(source => ({source,headers:[{key:"Cache-Control",value:"private, no-store"}]})),

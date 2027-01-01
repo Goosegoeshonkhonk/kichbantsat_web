@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { CITY_COOKIE } from "@/lib/city";
-import { CITY_OPTIONS } from "@/contracts/city";
+import { CITY_COOKIE, CITY_OPTIONS } from "@/contracts/city";
 
 export async function POST(request: Request) {
   const form = await request.formData();
