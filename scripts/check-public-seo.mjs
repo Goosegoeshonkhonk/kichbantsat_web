@@ -16,6 +16,10 @@ if (!robots.includes("Sitemap: " + base + "/sitemap.xml") || /^Disallow:\s*\/\s*
 const xml = await read("/sitemap.xml");
 const links = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
 if (!links.includes(base + "/") || new Set(links).size !== links.length) throw new Error("Empty, wrong or duplicate sitemap links");
+// The library lists every published script, so a script missing here means the sitemap is out of date.
+const library = [...(await read("/kich-ban")).matchAll(/href="(\/kich-ban\/[a-z0-9-]+)"/g)].map(m => base + m[1]);
+const missing = [...new Set(library)].filter(link => !links.includes(link));
+if (!library.length || missing.length) throw new Error("Sitemap is missing " + (missing.join(", ") || "the script library"));
 const samples = new Map();
 for (const link of links) {
   const url = new URL(link);

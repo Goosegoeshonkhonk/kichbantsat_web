@@ -3,11 +3,23 @@ import { publicPage, siteOrigin, siteSchema } from "@/lib/seo";
 import sitemap from "@/app/sitemap";
 import robots from "@/app/robots";
 
-vi.mock("next/cache", () => ({ io: async () => {} }));
+vi.mock("next/server", () => ({ connection: async () => {} }));
+vi.mock("next/cache", () => ({
+  unstable_cache: (read: () => Promise<unknown>) => {
+    let kept: Promise<unknown> | undefined;
+    return () => (kept ??= read());
+  },
+}));
+const readScenarios = vi.hoisted(() => vi.fn(async () => [{ slug: "vu-nha-quan" }]));
 const available = { profileIds: ["dm-test"], "ghep-keo": true, "doi-ngu-dm": true, "bang-xep-hang": true };
 vi.mock("@/modules/booking", () => ({ communityIndex: async () => available }));
 vi.mock("@/modules/content", () => ({
-  getPublicScenarios: async () => [{ slug: "vu-nha-quan" }],
+  getPublicScenarios: readScenarios,
+  // content-data.ts wraps these too; the sitemap never calls them.
+  getPublicScenario: vi.fn(),
+  getPublicContentPage: vi.fn(),
+  getPublicLocation: vi.fn(),
+  getPublicNewsPost: vi.fn(),
   getPublicLocations: async () => [],
   getPublicFaq: async () => [],
   getPublicNews: async () => [{ slug: "bai-moi" }],
@@ -76,4 +88,14 @@ it("fails closed if a production build lacks its canonical domain", () => {
   vi.stubEnv("APP_ENV","production");
   vi.stubEnv("NEXT_PUBLIC_SITE_URL","https://example.workers.dev");
   expect(robots().rules).toEqual([{userAgent:"*",disallow:"/"}]);
+});
+
+// Each uncached read opens its own database connection on the Worker, and the pool holds five.
+it("shares the guest pages' cached lists instead of reading the database for every crawler", async () => {
+  vi.stubEnv("APP_ENV", "production");
+  vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://kichbansat.vn");
+  readScenarios.mockClear();
+  await sitemap();
+  await sitemap();
+  expect(readScenarios.mock.calls.length).toBeLessThanOrEqual(1);
 });

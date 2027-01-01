@@ -1,26 +1,27 @@
 import { isDemoEnvironment } from "@/lib/demo";
 import type { MetadataRoute } from "next";
-import { io } from "next/cache";
+import { connection } from "next/server";
 import { communityIndex } from "@/modules/booking";
 import { siteOrigin } from "@/lib/seo";
+import { getPublicContentPages } from "@/modules/content";
 import {
-  getPublicContentPages,
-  getPublicFaq,
-  getPublicLocations,
-  getPublicNews,
-  getPublicScenarios,
-} from "@/modules/content";
+  getCachedPublicFaq,
+  getCachedPublicLocations,
+  getCachedPublicNews,
+  getCachedPublicScenarios,
+} from "./(khach)/content-data";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  await io();
+  // Without this, Next renders the sitemap once at build time. io() only waits with Cache Components on.
+  await connection();
   const origin = siteOrigin();
   if (isDemoEnvironment(process.env.APP_ENV) || !origin) return [];
   const [scenarios, locations, news, pages, faq, community] = await Promise.all([
-    getPublicScenarios(),
-    getPublicLocations(),
-    getPublicNews(),
+    getCachedPublicScenarios(),
+    getCachedPublicLocations(),
+    getCachedPublicNews(),
     getPublicContentPages(),
-    getPublicFaq(),
+    getCachedPublicFaq(),
     communityIndex(),
   ]);
   const entries: MetadataRoute.Sitemap = [{ url: origin + "/" }];
