@@ -20,6 +20,10 @@ if (!links.includes(base + "/") || new Set(links).size !== links.length) throw n
 const library = [...(await read("/kich-ban")).matchAll(/href="(\/kich-ban\/[a-z0-9-]+)"/g)].map(m => base + m[1]);
 const missing = [...new Set(library)].filter(link => !links.includes(link));
 if (!library.length || missing.length) throw new Error("Sitemap is missing " + (missing.join(", ") || "the script library"));
+// Hashed files never change under the same name, so returning guests must not ask for them again.
+const hashed = (await read("/")).match(/\/_next\/static\/[^"]+\.css/)?.[0];
+const keep = hashed && (await fetch(base + hashed, { method: "HEAD", signal: AbortSignal.timeout(15000) })).headers.get("cache-control");
+if (!/immutable/.test(keep || "")) throw new Error("Hashed files are not cached for good: " + (keep || "no stylesheet found"));
 const samples = new Map();
 for (const link of links) {
   const url = new URL(link);

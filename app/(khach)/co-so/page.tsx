@@ -8,9 +8,9 @@ import styles from "@/ui/location-pages.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   await io();
-  const title = "Các cơ sở";
+  const title = "Các cơ sở kịch bản sát";
   return (await getCachedPublicLocations()).length
-    ? publicPage("/co-so", title, "Thông tin các cơ sở X Kịch Bản Sát đã xác minh.")
+    ? publicPage("/co-so", title, "Địa chỉ, giờ mở cửa và số điện thoại các cơ sở X Kịch Bản Sát tại Hà Nội, TP.HCM, Hải Phòng và Bắc Ninh.")
     : { title, robots: { index: false } };
 }
 

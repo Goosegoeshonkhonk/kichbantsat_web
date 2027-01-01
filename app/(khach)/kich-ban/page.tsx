@@ -12,9 +12,9 @@ import styles from "@/ui/library.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   await io();
-  const title = "Kho kịch bản";
+  const title = "Kho kịch bản sát";
   return (await getCachedPublicScenarios()).length
-    ? publicPage("/kich-ban", title, "Tìm câu chuyện nhập vai theo chủ đề, thời lượng, giá và số người chơi.")
+    ? publicPage("/kich-ban", title, "Tất cả kịch bản sát tại X Kịch Bản Sát. Lọc theo thể loại, số người, thời lượng và giá để tìm bộ hợp nhóm bạn.")
     : { title, robots: { index: false } };
 }
 

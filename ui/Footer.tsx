@@ -7,7 +7,7 @@ export function Footer({ venue }: { venue: Venue }) {
     <footer className={styles.footer}>
       <div>
         <div className={styles.footerBrand}>X Kịch Bản Sát</div>
-        {venue.hotline && <div>Hotline {venue.hotline}</div>}
+        {venue.hotline && <div>Hotline <a href={"tel:" + venue.hotline.replace(/\s/g, "")}>{venue.hotline}</a></div>}
         {venue.openingHours && <div>Mở cửa {venue.openingHours}</div>}
       </div>
       <nav className={styles.footerLinks} aria-label="Thông tin">

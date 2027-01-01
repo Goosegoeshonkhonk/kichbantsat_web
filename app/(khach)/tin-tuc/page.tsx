@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   await io();
   const title = "Chuyện ở tiệm";
   return (await getCachedPublicNews()).length
-    ? publicPage("/tin-tuc", title, "Tin tức và câu chuyện từ Kịch Bản Sát.")
+    ? publicPage("/tin-tuc", title, "Tin mới và những câu chuyện ở các cơ sở X Kịch Bản Sát tại Hà Nội, TP.HCM, Hải Phòng và Bắc Ninh.")
     : { title, robots: { index: false } };
 }
 

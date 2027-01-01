@@ -1,5 +1,7 @@
 import { Classics } from "@/ui/Classics";
 import { currentOffer } from "@/modules/booking";
+import { getSelectedCity } from "@/lib/city";
+import { JsonLd } from "@/ui/JsonLd";
 import { Promotion } from "@/ui/Promotion";
 import { io } from "next/cache";
 import Link from "next/link";
@@ -17,8 +19,8 @@ import { publicPage, siteSchema } from "@/lib/seo";
 
 export const metadata = publicPage(
   "/",
-  "Khám phá kịch bản nhập vai",
-  "Chọn kịch bản sát theo gu, số người và thời lượng. Xem hồ sơ, cơ sở và lịch chơi tại X Kịch Bản Sát.",
+  "Kịch bản sát Hà Nội, TP.HCM",
+  "Tiệm kịch bản sát tại Hà Nội, TP.HCM, Hải Phòng và Bắc Ninh. Chọn kịch bản theo gu, số người và thời lượng, xem giá rồi đặt lịch chơi.",
 );
 
 export default function HomePage(props: PageProps<"/">) {
@@ -31,21 +33,18 @@ export default function HomePage(props: PageProps<"/">) {
 
 async function Home({ searchParams }: PageProps<"/">) {
   await io();
-  const { city, collections, cards, ranking, rankingSample, figures, featured, shelvesBySlug } = await discover();
+  const [{ city, collections, cards, ranking, rankingSample, figures, featured, shelvesBySlug }, offer] = await Promise.all([
+    discover(),
+    getSelectedCity().then((selected) => currentOffer(selected)),
+  ]);
   const metric = rankingMetric((await searchParams).theo);
   const leaders = ranked(ranking, metric).slice(0, 3);
-  const schema = siteSchema();
   return (
     <main>
-      {schema && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
-        />
-      )}
+      <JsonLd data={siteSchema()} />
       <Spotlight shelves={collections} featured={featured} />
       <div className="nightPage homeFlow">
-        <Promotion offer={await currentOffer(city)} />
+        <Promotion offer={offer} />
         <section className="board" id="xep-hang">
           <div className="boardHead">
             <h2>Bảng xếp hạng</h2>
@@ -82,7 +81,8 @@ async function Home({ searchParams }: PageProps<"/">) {
         <Link className="helpMe" href="/tu-van">
           Chưa biết chọn gì? <em>Gợi ý kịch bản</em> <span>→</span>
         </Link>
-        <MatchBoard compact />
+        {/* Open groups and branches load on their own, so the top of the page does not wait for them. */}
+        <Suspense fallback={null}><MatchBoard compact /></Suspense>
         {figures && (
           <dl className="figures">
             {[
@@ -97,7 +97,7 @@ async function Home({ searchParams }: PageProps<"/">) {
             ))}
           </dl>
         )}
-        <About city={city} />
+        <Suspense fallback={null}><About city={city} /></Suspense>
       </div>
     </main>
   );

@@ -1,6 +1,8 @@
 import { currentOffer } from "@/modules/booking";
 import { Promotion } from "@/ui/Promotion";
-import { publicPage } from "@/lib/seo";
+import { JsonLd } from "@/ui/JsonLd";
+import { breadcrumbSchema, locationMeta, locationSchema } from "../../page-meta";
+import { getCachedHomeData } from "../../home-data";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
@@ -20,14 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const location = await getCachedPublicLocation(slug);
   if (!location) return { title: "Không tìm thấy cơ sở" };
-  return publicPage(
-    `/co-so/${location.slug}`,
-    location.metaTitle || `${location.name} · ${location.city}`,
-    location.metaDescription ||
-      (location.address
-        ? `${location.name}, ${location.address}.`
-        : `Thông tin cơ sở ${location.name} tại ${location.city}.`),
-  );
+  return locationMeta(location, (await getCachedHomeData()).venue);
 }
 
 export default async function LocationDetailPage({ params }: Props) {
@@ -45,10 +40,16 @@ export default async function LocationDetailPage({ params }: Props) {
 type Location = NonNullable<Awaited<ReturnType<typeof getCachedPublicLocation>>>;
 
 async function LocationDetail({ location, slug }: { location: Location; slug: string }) {
-  const schedule = await listPublicLocationSchedule(slug);
+  const [schedule, offer, { venue }] = await Promise.all([
+    listPublicLocationSchedule(slug),
+    currentOffer(location.city, location.slug),
+    getCachedHomeData(),
+  ]);
 
   return (
     <main className={styles.page}>
+      <JsonLd data={locationSchema(location, venue)} />
+      <JsonLd data={breadcrumbSchema([["Các cơ sở", "/co-so"], [location.name, `/co-so/${location.slug}`]])} />
       <nav className={styles.breadcrumb} aria-label="Đường dẫn">
         <Link href="/co-so">Các cơ sở</Link>
         <span aria-hidden="true">/</span>
@@ -86,7 +87,7 @@ async function LocationDetail({ location, slug }: { location: Location; slug: st
           )}
         </div>
       </header>
-      <Promotion offer={await currentOffer(location.city, location.slug)} />
+      <Promotion offer={offer} />
 
       <section className={styles.scripts} aria-labelledby="schedule-title">
         <div className={styles.sectionHead}>
