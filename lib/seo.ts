@@ -32,7 +32,7 @@ export function siteSchema() {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "Organization", "@id": url + "/#organization", name, url },
+      { "@type": "Organization", "@id": url + "/#organization", name, url, logo: url + "/staff-512.png", sameAs: ["https://www.facebook.com/kichbansat"] },
       { "@type": "WebSite", name, url, inLanguage: "vi", publisher: { "@id": url + "/#organization" } },
     ],
   };

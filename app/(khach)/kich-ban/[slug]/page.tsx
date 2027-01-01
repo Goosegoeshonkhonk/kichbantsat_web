@@ -1,5 +1,6 @@
 import { chinaRanking } from "@/modules/booking";
-import { publicPage } from "@/lib/seo";
+import { JsonLd } from "@/ui/JsonLd";
+import { breadcrumbSchema, scenarioMeta } from "../../page-meta";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
@@ -20,12 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const scenario = await getCachedPublicScenario(slug);
   if (!scenario) return { title: "Không tìm thấy hồ sơ" };
-  return publicPage(
-    `/kich-ban/${scenario.slug}`,
-    scenario.metaTitle || scenario.name,
-    scenario.metaDescription || scenario.lede || `Hồ sơ kịch bản nhập vai ${scenario.name}.`,
-    scenario.coverUrl ? { url: scenario.coverUrl, alt: scenario.coverAlt || scenario.name } : undefined,
-  );
+  return scenarioMeta(scenario);
 }
 
 export default async function ScenarioDetailPage({ params }: Props) {
@@ -50,6 +46,7 @@ async function ScenarioDetail({ scenario, slug }: { scenario: Scenario; slug: st
 
   return (
     <main className={styles.page}>
+      <JsonLd data={breadcrumbSchema([["Kho kịch bản", "/kich-ban"], [scenario.name, `/kich-ban/${scenario.slug}`]])} />
       <nav className={styles.breadcrumb} aria-label="Đường dẫn">
         <Link href="/kich-ban">Kho kịch bản</Link>
         <span aria-hidden="true">/</span>
@@ -140,8 +137,8 @@ async function ScenarioDetail({ scenario, slug }: { scenario: Scenario; slug: st
           Trung Quốc · {chinaRank ? "#" + chinaRank + " tháng này" : "Chưa có dữ liệu"}
         </Link>
       </section>
-      <Guides slug={slug} />
-      <MatchBoard compact params={{ "kich-ban": slug }} />
+      <Suspense fallback={null}><Guides slug={slug} /></Suspense>
+      <Suspense fallback={null}><MatchBoard compact params={{ "kich-ban": slug }} /></Suspense>
       <div className="fixedActions">
         <strong>{scenario.name}</strong>
         <Link className="paperLink" href={"/ghep-keo?kich-ban=" + slug}>

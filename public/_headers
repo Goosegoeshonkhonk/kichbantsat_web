@@ -1,2 +1,6 @@
-/covers/menu/*
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/covers/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/illustrations/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800

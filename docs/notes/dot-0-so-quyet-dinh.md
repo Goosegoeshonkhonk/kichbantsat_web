@@ -222,7 +222,8 @@ Ruling: London is the first entry on Mới ra, as Nova asked. The poster is from
 Open: production still has no Messenger or Zalo.
 Ruling: `sitemap.xml` renders on request with `connection()`. It used `io()`, which only waits when Cache Components is on, and `next.config.ts` does not turn it on, so Next froze the sitemap at build time and it missed London. It was the only content route frozen this way (robots.txt is too, and only depends on build settings). Checks: e2e sitemap.spec.ts and the library comparison in `scripts/check-public-seo.mjs`, both RED on the old build or the live site first — cost if wrong: every crawler visit runs a Worker request.
 Ruling: the sitemap reads scripts, locations, news and questions through the guest pages' "content" cache, because on the Worker each direct read opens its own connection: six at once against a pool of five. Two direct reads are left (info pages, community index) (unit seo.test.ts RED → GREEN) — cost if wrong: a list is at most a day old if a publish fails to refresh the cache.
-Open, for Nova in Cloudflare: http://kichbansat.vn answers 200 instead of redirecting to https, and www.kichbansat.vn has no DNS record. No Google Search Console record was found in DNS on 01/01/2027.
+Ruling: in Cloudflare, Always Use HTTPS is on, and www.kichbansat.vn redirects to the bare domain with a 301 (a redirect rule plus a proxied A record to 192.0.2.1, the placeholder Cloudflare suggests). Done on 01/01/2027 at Nova's request in their own Chrome — cost if wrong: switch the rule or the setting off in the dashboard.
+Ruling: kichbansat.vn is a verified domain property in Google Search Console. Ownership rests on the google-site-verification TXT record, so that record must stay — cost if wrong: access lapses until it is verified again.
 Open: production has no slots at all on 01/01/2027, so guests see "Chưa có ca mở trong 14 ngày tới" on /dat-lich.
 Open: Tần Số Cuối has no poster in the album, and Cổ Thụ Ngân Nga's poster mentions horror without stars; both keep their numbers.
 
@@ -254,3 +255,15 @@ Ruling: the location page's script grid goes from 2 to the library's 5/4/3/2 col
 Ruling: `pnpm deploy:production` repeats `.github/workflows/deploy.yml` on Nova's machine until the workflow has its settings. It deploys only origin/main with a green CI run, builds in a temporary checkout without `.env.local`, refuses a build that mentions the dev project, and asks before it changes anything (unit production-release.test.ts RED → GREEN; full `--check` run on d22e76a) — cost if wrong: two places to change when a deploy step changes.
 Ruling: new migrations stop the command unless `--migrate` is given, because a migration cannot be rolled back with the code — cost if wrong: one more run. `--migrate` has not run against kbs-prod yet; there was nothing to apply.
 Ruling: the image worker is deployed only when `workers/media-processor` changed since the live commit; the workflow always deploys it — cost if wrong: a change to its dependencies alone is missed until the folder changes too.
+
+## 01/01/2027 · Tối ưu tìm kiếm và tốc độ tải
+
+Measured on the live site first, as a phone at 1.6 Mbps with a 4x slower CPU: home LCP 5.7 s, library 2.7 s, London 3.1 s; the server answered the home page in 0.3 to 2.9 s.
+
+Ruling: hashed files under `/_next/static` are cached for a year as immutable. They were sent with max-age=0, so every page asked for each font and stylesheet again. Artwork keeps one day, because its file name stays the same when it changes — cost if wrong: one block in `public/_headers`.
+Ruling: the home and script pages send their top part first; open groups, branches and DMs stream in after it. The offer loads beside the catalogue instead of after it, and the layout and page share one read of the home data — cost if wrong: those lower sections appear a moment later.
+Ruling: the Vietnamese font files win over latin-ext (`ui/fonts.css`), which repeats ă đ ĩ ũ ơ ư and ỳ ỵ ỷ ỹ. Home downloads 10 font files instead of 15, with the same letters — cost if wrong: remove the import.
+Ruling: London's cover goes from 680 px, 232 KB to 560 px, 76 KB. The other menu covers are 302 px wide. A test stops any menu cover over 90 KB — cost if wrong: restore the file from git.
+Ruling: page titles name the game and the city ("Kịch bản sát Hà Nội, TP.HCM"), and a script's description adds players, length, difficulty, price and cities, because many intros are only a genre. A title or description written in the admin page still wins. This wording is for search results, not from the prototype — cost if wrong: `app/(khach)/page-meta.ts`.
+Ruling: each location with an address carries EntertainmentBusiness data, and script and location pages carry breadcrumbs. Locations without an address say nothing, because Google requires one — cost if wrong: remove `JsonLd` from the page.
+Ruling: the tab icon is the shop's X from the header instead of the Next.js default, and the footer hotline can be tapped to call — cost if wrong: replace three files in `app/`.
