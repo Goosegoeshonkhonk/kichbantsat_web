@@ -23,3 +23,14 @@ test("lets a guest tap the hotline to call", async ({ page }) => {
   test.skip(!(await hotline.count()), "The dev site has no hotline");
   await expect(hotline.getByRole("link")).toHaveAttribute("href", /^tel:\+?\d+$/);
 });
+
+test("every guest page has its title in the head, on every view", async ({ request }) => {
+  for (const path of ["/", "/kich-ban", "/co-so", "/ghep-keo", "/hoi-dap", "/coc-va-huy"]) {
+    for (let view = 0; view < 3; view++) {
+      const html = await (await request.get(path)).text();
+      const title = html.indexOf("<title>");
+      expect(title, path).toBeGreaterThan(0);
+      expect(title, path).toBeLessThan(html.indexOf("</head>"));
+    }
+  }
+});
