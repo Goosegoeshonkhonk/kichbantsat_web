@@ -284,3 +284,10 @@ Fixed: nothing in the app could add a room, while assigning and exporting a sess
 Ruling: rooms sit on the opening-schedule page, above the weekly templates, not in "Nội dung web" — guests never see rooms, and a template needs its room first — cost if wrong: one component to move.
 Ruling: two rooms of one location cannot share a name, ignoring case; the check locks the location row instead of adding a unique index, so no migration is needed — cost if wrong: a name written straight into the database can still repeat.
 Ruling: capacity cannot drop below the seats of a coming open session or of any weekly template in that room, and only a room no session or template ever used can be deleted — deleting a used one would blank the room on past sessions — cost if wrong: an old room stays in the list; rename it.
+
+## 02/01/2027 · Báo nhân viên khi có khách đặt
+
+Fixed: `booking_received` goes to the guest by SMS, and the first staff message came only 12 hours before the session, so a new booking could wait unseen. `booking_new` is now queued with every public booking and with players a match owner adds (unit booking-contact-reminders.test.ts and integration new-booking-alert.test.ts RED → GREEN).
+Ruling: the message carries the code, script, party size, place and time, never the guest's name or phone — it lands in a group chat outside our control, and the privacy page does not list Telegram — cost if wrong: one more tap to see who booked; an admin can add `{{name}}` to the template.
+Ruling: it goes out with the five-minute cron instead of inside the booking request — the free plan caps the CPU of each request, and the queue already retries on its own — cost if wrong: up to five minutes of delay.
+Ruling: one group for every location, off until an admin turns it on, like every other message — cost if wrong: a chat id per location.

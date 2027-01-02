@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withService } from "@/db/client";
 import { bookingSubmitLimits, bookings, locations, outboxEvents, scenarioLocations, scenarios, slots } from "@/db/schema";
@@ -43,7 +43,7 @@ describe.skipIf(!hasDb)("party size on public bookings (dev database)", () => {
   afterAll(async () => {
     await withService(async (tx) => {
       const rows = await tx.select({ id: bookings.id }).from(bookings).where(eq(bookings.slotId, fixture.slotId));
-      if (rows.length) await tx.delete(outboxEvents).where(inArray(outboxEvents.dedupeKey, rows.map((row) => `booking_received:${row.id}`)));
+      if (rows.length) await tx.delete(outboxEvents).where(inArray(sql`${outboxEvents.payload}->>'targetId'`, rows.map((row) => row.id)));
       await tx.delete(bookings).where(eq(bookings.slotId, fixture.slotId));
       await tx.delete(bookingSubmitLimits).where(inArray(bookingSubmitLimits.key, fixture.clientKeys));
       await tx.delete(slots).where(eq(slots.id, fixture.slotId));
