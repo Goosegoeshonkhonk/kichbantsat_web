@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { closeSlotAction, generateSlotsAction, toggleTemplateAction } from "./actions";
+import { RoomManager } from "./RoomManager";
 import { SlotForm } from "./SlotForm";
 import { requireRole } from "@/lib/auth/require-role";
 import { listAdminSchedule } from "@/modules/booking";
@@ -21,6 +22,7 @@ async function ScheduleManager({ searchParams }: { searchParams: Promise<{ locat
       <label className={styles.field}>Lọc lịch theo cơ sở<select name="locationId" defaultValue={selectedLocationId ?? ""}><option value="">Tất cả cơ sở</option>{data.locations.map((location) => <option value={location.id} key={location.id}>{location.city} · {location.name}</option>)}</select></label>
       <button className={styles.button}>Lọc lịch</button>
     </form>
+    <RoomManager locations={data.locations} rooms={data.rooms} selectedLocationId={selectedLocationId} />
     <details className={styles.install}><summary>+ Tạo mẫu mở bán</summary>{data.locations.length ? <SlotForm locations={data.locations} rooms={data.rooms} scenarios={data.scenarios} /> : <div className={styles.notice}>Chưa có cơ sở hoạt động để mở lịch.</div>}</details>
     <section className={styles.scheduleList}>
       <div className={styles.scheduleHeading}><h2>Mẫu tuần</h2><form action={generateSlotsAction}><button className={`${styles.button} ${styles.primary}`}>Sinh ca 4 tuần</button></form></div>

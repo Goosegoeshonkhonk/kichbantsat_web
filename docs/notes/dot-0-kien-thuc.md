@@ -1,5 +1,7 @@
 # Kiến thức Đợt 0 · X Kịch Bản Sát
 
+> **Hiện trạng nằm ở [tổng quan hệ thống](../tong-quan-he-thong.md).** File này là ghi chép của Đợt 0. Những phần đã cũ: mục 1 (trạng thái), mục 2 (bản đồ code), các đoạn nói chưa có Cloudflare hoặc chưa deploy production, `cacheComponents: true` ở mục 6 (nay đang tắt), mục 11 và mục 12. Cách cài máy, biến môi trường, quy ước và kiến thức Supabase vẫn dùng được.
+
 Cập nhật: 29/11/2026. Tài liệu này gom mọi thứ đã học và quyết định khi làm Đợt 0 (Task 1–10), để người sau (hoặc phiên Claude sau) đọc một chỗ là làm tiếp được. Chi tiết từng quyết định kèm lý do và cái giá nếu sai nằm ở [`dot-0-so-quyet-dinh.md`](dot-0-so-quyet-dinh.md).
 
 Tài liệu gốc vẫn là nguồn sự thật: spec nghiệp vụ `spec-v0.1.md`, thiết kế kỹ thuật `docs/superpowers/specs/2026-11-16-kien-truc-ky-thuat-design.md`, plan `docs/superpowers/plans/2026-11-16-dot-0-nen-tang.md`, lộ trình `docs/superpowers/plans/2026-11-29-lo-trinh-hoan-thien-website.md`. Chỗ nào tài liệu này khác các file đó, đã ghi rõ quyết định ở sổ.

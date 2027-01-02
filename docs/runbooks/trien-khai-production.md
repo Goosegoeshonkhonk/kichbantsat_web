@@ -50,6 +50,8 @@ Cột "Ai làm" ở các bảng dưới: **Nova** là việc cần quyền quả
    | `SUPABASE_SERVICE_ROLE_KEY` | API Keys → Secret key |
    | `APP_ENV` | `production` |
 
+   Từ 31/12/2026 máy Nova dùng `.env.kbs-prod.local`, tên biến khác bảng trên; `pnpm deploy:production` đọc file đó. `.env.production.local` chỉ cần khi chạy lệnh tạo admin ở bước 6.
+
    Thêm dòng `PROD_MIGRATION_DATABASE_URL` vào `.env.local`, cùng giá trị với `MIGRATION_DATABASE_URL` ở trên. Script tạo Hyperdrive ở bước 2 đọc dòng này.
 
 ## 2. Tài nguyên Cloudflare

@@ -41,3 +41,5 @@ export { staffAgenda } from "./service/staff-portal";
 export { editEditorial, editorialAdmin, currentOffer, chinaRanking } from "./service/editorial";
 
 export { calendarWeek, editCalendar, type WeekData } from "./service/calendar";
+
+export { createRoom, deleteRoom, updateRoom } from "./service/rooms";
