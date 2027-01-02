@@ -235,6 +235,10 @@ export async function closeOpenSlot(slotId: string, actorStaffId: string) {
 
 export type CreatePublicBookingResult = { ok: true; code: string; token: string; messengerUrl?: string } | { ok: false; reason: "invalid" | "unavailable" | "full" | "rate_limited" };
 
+/** Queues the message that tells the staff a guest is waiting to be contacted. */
+const alertStaff = (tx: Db, bookingId: string) =>
+  enqueue(tx, "notification.dispatch", { automationKey: "booking_new", targetType: "booking", targetId: bookingId }, `booking_new:${bookingId}`);
+
 export async function createPublicBooking(input: PublicBookingInput, clientKey: string, demoKey?: string): Promise<CreatePublicBookingResult> {
   return withService(async (tx) => {
     const [limit] = await tx.insert(bookingSubmitLimits).values({ key: clientKey, attempts: 1 })
@@ -325,6 +329,7 @@ export async function createPublicBooking(input: PublicBookingInput, clientKey: 
     }
     await enqueueSheetsSync(tx, "booking", booking.id);
     await enqueue(tx, "notification.dispatch", { automationKey: "booking_received", targetType: "booking", targetId: booking.id }, `booking_received:${booking.id}`);
+    await alertStaff(tx, booking.id);
     return { ok: true, code, token, messengerUrl: messengerUrl ?? undefined };
   });
 }
@@ -425,7 +430,10 @@ export async function addMatchPlayers(code:string,token:string,extra:number,expe
       playerCount:extra,isMatch:true,status:"awaiting_contact",consentAt:new Date(),consentTextVersion:current.version,
       internalNote:"Chủ kèo bổ sung người · "+code
     }).returning({id:bookings.id});
-    if(!current.version.startsWith("demo-v2:")) await enqueueSheetsSync(tx,"booking",added.id);
+    if(!current.version.startsWith("demo-v2:")) {
+      await enqueueSheetsSync(tx,"booking",added.id);
+      await alertStaff(tx,added.id);
+    }
     return true;
   });
 }

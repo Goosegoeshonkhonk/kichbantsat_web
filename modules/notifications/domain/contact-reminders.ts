@@ -7,6 +7,10 @@ export function isUncontactedBookingReminder(automationKey: string) {
   return UNCONTACTED_BOOKING_REMINDER_WINDOWS.some((window) => window.automationKey === automationKey);
 }
 
+/** Sent once, right after a guest books. Like the reminders, it asks the staff to contact the guest. */
+const NEW_BOOKING_ALERT = "booking_new";
+
 export function shouldDispatchUncontactedBookingReminder(automationKey: string, bookingStatus: string) {
-  return !isUncontactedBookingReminder(automationKey) || bookingStatus === "awaiting_contact";
+  const asksForContact = automationKey === NEW_BOOKING_ALERT || isUncontactedBookingReminder(automationKey);
+  return !asksForContact || bookingStatus === "awaiting_contact";
 }

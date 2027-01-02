@@ -82,7 +82,7 @@ pnpm exec wrangler secret put SUPABASE_SERVICE_ROLE_KEY --env production
 | `CRON_SECRET` | Chuỗi ngẫu nhiên: `openssl rand -hex 32` |
 | `TURNSTILE_SECRET_KEY` | Secret của widget ở bước 2 |
 | `MEDIA_PROCESSOR_URL`, `MEDIA_PROCESSOR_SECRET` | Địa chỉ Worker ảnh production và một chuỗi ngẫu nhiên dùng chung với nó |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_OPERATIONS_CHAT_ID` | Khi có bot (M5) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_OPERATIONS_CHAT_ID` | Xem [Bot Telegram cho nhóm nhân viên](#bot-telegram-cho-nhóm-nhân-viên) |
 | `ESMS_API_KEY`, `ESMS_SECRET_KEY`, `ESMS_BRAND_NAME`, `ESMS_CALLBACK_TOKEN` | Khi có eSMS (M5) |
 | `SHEETS_SYNC_ENABLED`, `SHEETS_WEBHOOK_URL`, `SHEETS_WEBHOOK_SECRET` | Khi bật Google Sheets (M7) |
 
@@ -93,6 +93,28 @@ pnpm exec wrangler secret put SUPABASE_URL --config workers/media-processor/wran
 ```
 
 Secret giữ nguyên qua các lần deploy. Đổi secret xong, chạy lại workflow **Deploy production** bằng tay để chắc Worker nhận giá trị mới.
+
+### Bot Telegram cho nhóm nhân viên
+
+Bot này báo khi có khách đặt và nhắc khi chưa ai liên hệ khách. Token của bot là mật khẩu: không gửi qua chat, không chụp màn hình.
+
+1. Trong Telegram, mở **@BotFather**, gửi `/newbot`, đặt tên. BotFather trả về token.
+2. Tạo nhóm nội bộ, thêm bot vào nhóm, rồi gửi trong nhóm một tin `/start@ten_bot`.
+3. Mở `https://api.telegram.org/bot<TOKEN>/getUpdates` trong trình duyệt. Chép số ở `"chat":{"id":…}`, kể cả dấu trừ ở đầu. Làm xong thì đóng tab.
+4. Đặt hai secret, dán giá trị khi được hỏi:
+
+```bash
+pnpm exec wrangler secret put TELEGRAM_BOT_TOKEN --env production
+```
+
+```bash
+pnpm exec wrangler secret put TELEGRAM_OPERATIONS_CHAT_ID --env production
+```
+
+5. Vào `/admin/tu-dong-hoa`, mục Telegram phải ghi "Đã có cấu hình kết nối". Bấm **Bật** ở `booking_new`, và ở `booking_contact_12h`, `booking_contact_2h` nếu muốn được nhắc lại.
+6. Đặt thử một chỗ trên web. Tin phải đến nhóm trong vòng 5 phút và hiện ở "Gửi gần đây". Thử xong thì huỷ chỗ đó.
+
+Telegram đổi số của nhóm khi nhóm được nâng thành supergroup. Nếu tin đang chạy mà ngừng, làm lại bước 3 và đặt lại `TELEGRAM_OPERATIONS_CHAT_ID`.
 
 ## 4. Cloudflare API token cho GitHub (Nova)
 

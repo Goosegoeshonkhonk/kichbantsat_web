@@ -48,7 +48,7 @@ Cả web là **một app duy nhất**, chia module bên trong. Không có server
 | `lib/` | Phần chạm Next, Supabase, Cloudflare: `page-cache.ts`, `auth/`, `supabase/`, `seo.ts`, `city.ts` |
 | `ui/` | Component và CSS dùng chung |
 | `contracts/` | Kiểu dữ liệu và zod dùng chung |
-| `db/` | Schema Drizzle, 42 migration, seed cho dev, script quản trị |
+| `db/` | Schema Drizzle, 43 migration, seed cho dev, script quản trị |
 | `public/` | Ảnh bìa, tranh, script của trang khách, `_headers` |
 | `scripts/` | Build và deploy Cloudflare, kiểm tra production và SEO |
 | `tests/` | `unit`, `integration` (ghi vào database dev), `e2e` (Playwright) |
@@ -88,7 +88,7 @@ Trang khách có ba tầng nhớ. Khi thấy dữ liệu cũ, kiểm tra theo th
 
 1. Admin nhập **phòng** của từng cơ sở rồi tạo **mẫu lịch tuần**, cả hai ở Lịch mở bán. Cron sinh sẵn ca cho 28 ngày tới.
 2. Khách chọn ca trong 14 ngày tới và gửi form. Web kiểm Turnstile, giới hạn 10 lần gửi trong 15 phút, rồi khoá ca và giữ chỗ trong cùng một giao dịch, nên hai người không thể cùng lấy chỗ cuối.
-3. Yêu cầu ở trạng thái `awaiting_contact`. Khách nhận mã và link xem lại dùng được 30 ngày. Tra cứu bằng mã và số điện thoại, tối đa 5 lần trong 15 phút.
+3. Yêu cầu ở trạng thái `awaiting_contact` và tin `booking_new` được xếp để báo nhóm nhân viên. Khách nhận mã và link xem lại dùng được 30 ngày. Tra cứu bằng mã và số điện thoại, tối đa 5 lần trong 15 phút.
 4. Admin (`/admin`) hoặc người trực page (`/nhan-vien`) liên hệ rồi bấm xác nhận hoặc huỷ. Huỷ thì chỗ được trả lại.
 5. Admin ghi cọc hoặc miễn cọc, gán kịch bản, người dẫn và phòng. Web chặn trùng giờ của người dẫn và phòng.
 6. **Xuất ca** chỉ bấm được khi đủ năm điều kiện: đủ người, mọi đặt chỗ đã xác nhận và có cọc, đã chốt kịch bản, đã gán người dẫn, đã gán phòng. Xuất rồi thì không đổi được nữa.
@@ -110,9 +110,11 @@ Cron gọi `/api/cron/tick` mỗi 5 phút, và thêm một lượt lúc 06:30 gi
 | Tin tự động | Gửi cho | Kênh |
 |---|---|---|
 | Nhận yêu cầu, xác nhận, chốt ca, nhắc 24 giờ, nhắc 1 giờ | Khách | eSMS |
-| Còn 12 giờ và 2 giờ mà chưa liên hệ khách, tóm tắt ca trước 3 giờ | Nhân viên | Telegram |
+| Khách vừa đặt (`booking_new`), còn 12 giờ và 2 giờ mà chưa liên hệ khách, tóm tắt ca trước 3 giờ | Nhân viên | Telegram |
 
-Trên production cả 8 tin đang **tắt** và chưa có kênh nào. Web không cho bật một tin khi kênh của nó chưa cấu hình.
+Tin khách vừa đặt đến nhóm trong vòng 5 phút, theo nhịp cron. Tin chỉ có mã, kịch bản, số người, cơ sở và giờ, không có tên hay số điện thoại của khách. Nếu đã có người xác nhận hoặc huỷ trước khi tin đi thì web bỏ tin đó. Mọi cơ sở dùng chung một nhóm.
+
+Trên production mọi tin đang **tắt** và chưa có kênh nào. Web không cho bật một tin khi kênh của nó chưa cấu hình.
 
 ## 5. Database
 
@@ -229,10 +231,9 @@ GitHub ngày 02/01/2027: không có issue hay PR nào mở, CI của `main` xanh
 
 | # | Việc | Vì sao | Ai làm |
 |---|---|---|---|
-| A1 | Đưa **chỗ tạo và sửa phòng** lên web thật | Đã làm trong code ngày 02/01/2027, ở Lịch mở bán. Thiếu phòng thì không gán được ca, không xuất được ca | Claude, khi Nova cho lên |
-| A2 | **Báo ngay cho nhân viên khi có khách đặt** | Hiện không có tin nào gửi lúc khách vừa đặt. Nhân viên chỉ biết khi tự mở `/admin`, hoặc khi còn 12 giờ, nếu Telegram đã bật | Claude |
-| A3 | Tạo bot Telegram và nhóm nội bộ, rồi bật tin cho nhân viên | Chưa có kênh nào | Nova tạo bot, Claude nối |
-| A4 | Nhập phòng và mẫu lịch tuần của từng cơ sở | Production có 0 phòng và 0 ca, trang đặt lịch đang trống | Nova gửi danh sách phòng và lịch |
+| A2 | Đưa **tin báo nhân viên khi có khách đặt** lên web thật | Đã làm trong code ngày 02/01/2027, có migration `0042`. Chưa bật thì nhân viên chỉ biết khi tự mở portal | Claude, khi Nova cho lên |
+| A3 | Tạo bot Telegram và nhóm nội bộ ([cách làm](runbooks/trien-khai-production.md#bot-telegram-cho-nhóm-nhân-viên)), rồi bật `booking_new` ở Tự động hoá | Chưa có kênh nào | Nova |
+| A4 | Nhập phòng và mẫu lịch tuần của từng cơ sở, ở Lịch mở bán | Production có 0 phòng và 0 ca, trang đặt lịch đang trống. Thiếu phòng thì không gán được ca, không xuất được ca | Nova gửi danh sách phòng và lịch |
 | A5 | Tạo tài khoản nhân viên: trực page và người dẫn ở từng cơ sở | Production mới có 1 tài khoản | Nova |
 | A6 | Bật **backup hằng đêm** | Chưa có bản sao nào. Mất database là mất hết đặt chỗ | Nova mở R2, Claude làm phần còn lại |
 | A7 | Trang Cọc và huỷ; chốt Q-2: khách huỷ trong vòng 1 ngày thì cọc xử lý thế nào | Trang chưa có nội dung | Nova quyết |

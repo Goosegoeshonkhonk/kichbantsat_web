@@ -22,3 +22,10 @@ describe("uncontacted booking reminders", () => {
     expect(shouldDispatchUncontactedBookingReminder("reminder_24h", "confirmed")).toBe(true);
   });
 });
+
+describe("new booking alert", () => {
+  it("is for the staff to act on, so it goes out only while nobody has contacted the guest", () => {
+    expect(shouldDispatchUncontactedBookingReminder("booking_new", "awaiting_contact")).toBe(true);
+    for (const status of ["confirmed", "cancelled"]) expect(shouldDispatchUncontactedBookingReminder("booking_new", status)).toBe(false);
+  });
+});
