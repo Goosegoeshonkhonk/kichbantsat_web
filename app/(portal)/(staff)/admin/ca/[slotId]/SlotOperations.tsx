@@ -81,6 +81,7 @@ export function SlotOperations({ slotId, data }: { slotId: string; data: NonNull
         <label className={styles.field}>Hồ sơ<select name="scenarioId" defaultValue={data.slot.scenarioId ?? ""} required><option value="" disabled>Chọn hồ sơ để chốt</option>{data.scenarios.map((item) => <option value={item.id} key={item.id}>{item.name} · tối thiểu {item.playersMin} người</option>)}</select></label>
         <label className={styles.field}>Người dẫn<select name="guideId" defaultValue={data.slot.assignedStaffId ?? ""} required><option value="" disabled>Chọn người dẫn</option>{data.guides.map((guide) => <option value={guide.id} key={guide.id}>{guide.name}</option>)}</select></label>
         <label className={styles.field}>Phòng<select name="roomId" defaultValue={data.slot.roomId ?? ""} required><option value="" disabled>Chọn phòng</option>{data.rooms.map((room) => <option value={room.id} key={room.id}>{room.name} · sức chứa {room.capacity}</option>)}</select></label>
+        {!data.rooms.length && <p className={styles.notice}>Cơ sở này chưa có phòng. <a href={`/admin/lich-mo-ban?locationId=${data.slot.locationId}`}>Thêm phòng ở Lịch mở bán →</a></p>}
         <p className={styles.error} aria-live="polite">{assignmentState.error ?? assignmentState.message}</p>
         <div className={styles.actions}><button className={`${styles.button} ${styles.primary}`} disabled={assignmentPending}>{assignmentPending ? "Đang lưu…" : "Lưu phân công"}</button></div>
       </form>

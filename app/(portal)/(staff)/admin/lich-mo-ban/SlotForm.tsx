@@ -12,7 +12,7 @@ export function SlotForm({ locations, rooms, scenarios }: { locations: Location[
   const [state, action, pending] = useActionState<ScheduleActionState, FormData>(addWeeklyTemplate, {});
   return <form action={action} className={styles.fields}>
     <label className={styles.field}>Cơ sở<select name="locationId" required defaultValue=""><option value="" disabled>Chọn cơ sở</option>{locations.map((location) => <option value={location.id} key={location.id}>{location.city} · {location.name}</option>)}</select></label>
-    <label className={styles.field}>Phòng (nếu đã cấu hình)<select name="roomId" defaultValue=""><option value="">Chưa gắn phòng</option>{rooms.map((room) => <option value={room.id} key={room.id}>{room.city} · {room.locationName} · {room.name} · sức chứa {room.capacity}</option>)}</select></label>
+    <label className={styles.field}>Phòng (tuỳ chọn)<select name="roomId" defaultValue=""><option value="">Chưa gắn phòng</option>{rooms.map((room) => <option value={room.id} key={room.id}>{room.city} · {room.locationName} · {room.name} · sức chứa {room.capacity}</option>)}</select></label>
     <label className={styles.field}>Hồ sơ cố định (tuỳ chọn)<select name="scenarioId" defaultValue=""><option value="">Ca mở, khách chọn hồ sơ</option>{scenarios.map((scenario) => <option value={scenario.id} key={scenario.id}>{scenario.name}</option>)}</select></label>
     <label className={styles.field}>Lặp vào thứ<select name="weekday" defaultValue="6">{["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"].map((day, value) => <option value={value} key={day}>{day}</option>)}</select></label>
     <label className={styles.field}>Giờ bắt đầu<input name="startTime" type="time" required /></label>

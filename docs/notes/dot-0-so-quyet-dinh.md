@@ -277,3 +277,10 @@ Ruling: addresses only scanners ask for (`/wp-*`, `.php`, `.env`) get a plain 40
 Measured on the local Cloudflare simulator, 140 views of 7 pages: CPU per view 45.6 → 3.2 ms, median response 1,832 → 19 ms.
 Result on production (version 346d7239, 02/01/2027, `wrangler tail`): a guest's view costs 1 to 6 ms of CPU. Building a page costs 26 to 589 ms in an invocation of its own, and all five builds in the sample finished. 24 views in a row (19 ready copies, 3 ageing ones, 2 built on the spot): no errors. The burst that failed on 01/01 was not repeated.
 Open: copies are kept per Cloudflare data center, and the first view of a page after a deploy or a quiet day still has to be built, so a crawler opening many different pages at once can still get 503.
+
+## 02/01/2027 · Tạo và sửa phòng
+
+Fixed: nothing in the app could add a room, while assigning and exporting a session both require one, so no session could be exported on a fresh database such as production. `/admin/lich-mo-ban` now has a "Phòng" section (integration rooms.test.ts and e2e rooms.spec.ts RED → GREEN).
+Ruling: rooms sit on the opening-schedule page, above the weekly templates, not in "Nội dung web" — guests never see rooms, and a template needs its room first — cost if wrong: one component to move.
+Ruling: two rooms of one location cannot share a name, ignoring case; the check locks the location row instead of adding a unique index, so no migration is needed — cost if wrong: a name written straight into the database can still repeat.
+Ruling: capacity cannot drop below the seats of a coming open session or of any weekly template in that room, and only a room no session or template ever used can be deleted — deleting a used one would blank the room on past sessions — cost if wrong: an old room stays in the list; rename it.
