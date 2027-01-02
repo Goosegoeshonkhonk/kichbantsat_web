@@ -103,9 +103,9 @@
         "APP_ENV": "preview"
       }
     },
-    // Production on Workers Free (10 ms of CPU per request, see lib/page-cache.ts), backed by the kbs-prod Supabase project in Singapore. Deployed only by
-    // .github/workflows/deploy.yml. The zero ids are placeholders: replace them with the resources made
-    // in docs/runbooks/trien-khai-production.md, or the deploy fails because they do not exist.
+    // Production on Workers Free (10 ms of CPU per request, see lib/page-cache.ts), backed by the
+    // kbs-prod Supabase project in Singapore. Deployed with `pnpm deploy:production` until
+    // .github/workflows/deploy.yml has its settings (docs/runbooks/trien-khai-production.md).
     "production": {
       "services": [
         {

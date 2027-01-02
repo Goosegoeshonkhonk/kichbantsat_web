@@ -6,8 +6,8 @@ Trả lời và viết tài liệu bằng tiếng Việt. Giao diện chỉ ti�
 
 ## Đọc trước khi làm
 
-1. `docs/notes/dot-0-kien-thuc.md`: trạng thái, bản đồ code, cách chạy, biến môi trường, quy ước, kiến thức Next 16 / Supabase, việc để lại, lưu ý cho Task 11–15.
-2. Plan đang chạy: `docs/superpowers/plans/2026-11-16-dot-0-nen-tang.md` (Task 1–10 xong, Task 11–15 chờ Cloudflare). Lộ trình: `docs/superpowers/plans/2026-11-29-lo-trinh-hoan-thien-website.md`.
+1. `docs/tong-quan-he-thong.md`: hiện trạng, cấu trúc, kiến trúc, vận hành, sự cố thường gặp, việc còn lại. Cài máy và kiến thức Supabase: `docs/notes/dot-0-kien-thuc.md` (trạng thái trong đó đã cũ).
+2. Đang ở M8 · Ra mắt: mục 10 của file tổng quan. Lộ trình: `docs/superpowers/plans/2026-11-29-lo-trinh-hoan-thien-website.md`.
 3. Nguồn sự thật: thiết kế kỹ thuật `docs/superpowers/specs/2026-11-16-kien-truc-ky-thuat-design.md`, spec nghiệp vụ `spec-v0.1.md`, `PRODUCT.md`, `DESIGN.md`.
 4. Mỗi quyết định lệch plan ghi vào `docs/notes/dot-0-so-quyet-dinh.md` (dạng `Ruling: quyết định — lý do — cái giá nếu sai`).
 

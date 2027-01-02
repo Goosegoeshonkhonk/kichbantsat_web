@@ -10,7 +10,7 @@ Repo gồm hai phần:
 
 ## Bản thật
 
-**Đọc trước:** [`docs/notes/dot-0-kien-thuc.md`](docs/notes/dot-0-kien-thuc.md): trạng thái, bản đồ code, cách cài và chạy, biến môi trường, quy ước bắt buộc, kiến thức Next 16 / Supabase, việc để lại.
+**Đọc trước:** [`docs/tong-quan-he-thong.md`](docs/tong-quan-he-thong.md): hiện trạng, cấu trúc, kiến trúc, vận hành và việc còn lại. Cài máy lần đầu: [`docs/notes/dot-0-kien-thuc.md`](docs/notes/dot-0-kien-thuc.md).
 
 Trạng thái 31/12/2026: code M2–M7 và bản nhập vai đã vào `main`. Production chạy tại [kichbansat.vn](https://kichbansat.vn), deploy từ máy Nova bằng `pnpm deploy:production`; bản demo vẫn chạy trên Workers Free (`pnpm deploy:preview`). Workflow deploy và backup hằng đêm trên GitHub chưa bật: làm theo [`docs/runbooks/trien-khai-production.md`](docs/runbooks/trien-khai-production.md) (tài khoản, secret, tên miền, rollback) và [`docs/runbooks/khoi-phuc-backup.md`](docs/runbooks/khoi-phuc-backup.md) (backup hằng đêm, khôi phục).
 
@@ -53,11 +53,12 @@ Cấu trúc thư mục và luật import giữa các lớp (`app/`, `modules/`, 
 
 | File | Nội dung |
 |---|---|
+| `docs/tong-quan-he-thong.md` | Đọc đầu tiên: hệ thống gồm gì, chạy thế nào, vận hành ra sao, còn việc gì |
 | `spec-v0.1.md` | Spec nghiệp vụ: kiến trúc, data model, luật (BR), thuật ngữ (mục 1.5) |
 | `docs/superpowers/specs/2026-11-16-kien-truc-ky-thuat-design.md` | Thiết kế kỹ thuật bản thật: module, hiệu năng, bảo mật, hosting (đã duyệt 16/11/2026, phương án H-1) |
 | `docs/superpowers/plans/2026-11-29-lo-trinh-hoan-thien-website.md` | Lộ trình từ prototype tới ra mắt: các mốc M0–M8, việc của chủ dự án, checklist ra mắt |
 | `docs/superpowers/plans/2026-11-16-dot-0-nen-tang.md` | Plan triển khai Đợt 0: repo, DB, auth, trang chủ thật, cron, CI, deploy Cloudflare Workers, backup |
-| `docs/notes/dot-0-kien-thuc.md` | Kiến thức Đợt 0: trạng thái, cách chạy, quy ước, kiến thức kỹ thuật, kết quả review, việc để lại, lưu ý cho Task 11–15 |
+| `docs/notes/dot-0-kien-thuc.md` | Kiến thức Đợt 0: cách cài, biến môi trường, quy ước, kiến thức Supabase và công cụ. Phần trạng thái đã cũ |
 | `docs/notes/dot-0-so-quyet-dinh.md` | Sổ quyết định Đợt 0: từng quyết định lệch plan kèm lý do, bằng chứng kiểm tra, kết quả hai lượt review |
 | `CLAUDE.md`, `AGENTS.md` | Hướng dẫn cho AI làm việc trên repo (AGENTS.md do Next.js sinh) |
 | `PRODUCT.md` | Người dùng, mục tiêu, nguyên tắc sản phẩm |
